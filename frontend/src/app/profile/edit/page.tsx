@@ -16,16 +16,16 @@ export default function EditProfilePage() {
   const { profile, updateProfile, isUpdating } = useProfile(candidateId);
 
   return (
-    <div className="flex min-h-screen bg-slate-950 text-slate-100">
+    <div className="flex min-h-screen bg-[#FAF9F6] text-slate-900 selection:bg-indigo-100 selection:text-indigo-900">
       <Sidebar />
       <div className="flex-1 flex flex-col min-w-0">
         <Header />
         <PageWrapper
           title="Edit Profile Version"
-          subtitle="Modifying existing profile parameters creates a new version increment (e.g. v2 -> v3) and refreshes benchmarks."
+          subtitle="Modifying existing profile parameters creates a new version increment (e.g. v2 -> v3) and refreshes company benchmarks."
           actions={
             <Link href="/profile">
-              <Button variant="outline" className="gap-2 border-slate-700">
+              <Button variant="outline" className="gap-2 border-slate-200 text-xs font-semibold">
                 <ArrowLeft className="h-4 w-4" /> Back to Overview
               </Button>
             </Link>

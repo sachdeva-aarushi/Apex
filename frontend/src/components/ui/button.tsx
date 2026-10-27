@@ -10,22 +10,28 @@ export interface ButtonProps
 const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
   ({ className, variant = "default", size = "default", ...props }, ref) => {
     const baseStyles =
-      "inline-flex items-center justify-center whitespace-nowrap rounded-lg text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 disabled:pointer-events-none disabled:opacity-50 select-none";
+      "inline-flex items-center justify-center whitespace-nowrap rounded-xl text-sm font-medium transition-all duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 select-none cursor-pointer active:scale-[0.98]";
 
     const variantStyles = {
-      default: "bg-indigo-600 text-white shadow hover:bg-indigo-700 active:bg-indigo-800",
-      destructive: "bg-rose-600 text-white shadow-sm hover:bg-rose-700",
-      outline: "border border-slate-700 bg-transparent text-slate-100 hover:bg-slate-800",
-      secondary: "bg-slate-800 text-slate-100 shadow-sm hover:bg-slate-700",
-      ghost: "hover:bg-slate-800 text-slate-200 hover:text-white",
-      link: "text-indigo-400 underline-offset-4 hover:underline",
+      default:
+        "bg-indigo-600 text-white shadow-sm hover:bg-indigo-700 hover:shadow-md hover:shadow-indigo-500/20 active:bg-indigo-800",
+      destructive:
+        "bg-rose-600 text-white shadow-sm hover:bg-rose-700 hover:shadow-rose-500/20",
+      outline:
+        "border border-slate-200 bg-white text-slate-800 shadow-sm hover:bg-slate-50 hover:text-slate-900 hover:border-slate-300",
+      secondary:
+        "bg-slate-100 text-slate-800 hover:bg-slate-200/80 active:bg-slate-200",
+      ghost:
+        "text-slate-600 hover:bg-slate-100/80 hover:text-slate-900",
+      link:
+        "text-indigo-600 underline-offset-4 hover:underline hover:text-indigo-700 p-0 h-auto",
     };
 
     const sizeStyles = {
       default: "h-10 px-4 py-2",
-      sm: "h-8 rounded-md px-3 text-xs",
-      lg: "h-12 rounded-lg px-8 text-base",
-      icon: "h-10 w-10",
+      sm: "h-8 rounded-lg px-3 text-xs",
+      lg: "h-12 rounded-xl px-7 text-base font-semibold",
+      icon: "h-10 w-10 p-0",
     };
 
     return (

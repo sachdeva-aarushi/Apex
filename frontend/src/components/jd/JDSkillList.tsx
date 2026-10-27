@@ -2,6 +2,7 @@ import React from "react";
 import { Skill } from "@/types/apex";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { CheckCircle2, Layers } from "lucide-react";
 
 interface JDSkillListProps {
   skills: Skill[];
@@ -10,8 +11,8 @@ interface JDSkillListProps {
 export function JDSkillList({ skills }: JDSkillListProps) {
   if (!skills || skills.length === 0) {
     return (
-      <div className="text-center py-8 text-slate-500 text-sm">
-        No skills extracted yet. Upload a job description to inspect required competencies.
+      <div className="text-center py-10 rounded-2xl bg-white border border-slate-200 text-slate-500 text-sm">
+        No skills extracted yet. Upload a job description above to inspect required competencies.
       </div>
     );
   }
@@ -27,35 +28,39 @@ export function JDSkillList({ skills }: JDSkillListProps) {
   return (
     <div className="space-y-4">
       <div className="flex items-center justify-between">
-        <h3 className="text-base font-semibold text-white">
-          Extracted Skills ({skills.length})
-        </h3>
-        <span className="text-xs text-slate-400">Classified across 12 categories</span>
+        <div className="flex items-center gap-2">
+          <Layers className="h-4 w-4 text-violet-600" />
+          <h3 className="text-base font-bold text-slate-900">
+            Extracted Technical Competencies ({skills.length})
+          </h3>
+        </div>
+        <span className="text-xs text-slate-500 font-medium">Classified across 12 disciplines</span>
       </div>
 
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
         {Object.entries(grouped).map(([category, catSkills]) => (
-          <Card key={category} className="bg-slate-900/60 border-slate-800">
-            <CardHeader className="py-3 px-4 border-b border-slate-800/60 flex-row items-center justify-between">
-              <CardTitle className="text-sm font-semibold capitalize text-indigo-300">
+          <Card key={category} className="bg-white border-slate-200 shadow-xs hover:border-violet-200 transition-all">
+            <CardHeader className="py-3 px-4 border-b border-slate-100 flex-row items-center justify-between bg-slate-50/50 rounded-t-2xl">
+              <CardTitle className="text-xs font-bold uppercase tracking-wider text-violet-800">
                 {category.replace("_", " ")}
               </CardTitle>
-              <span className="text-xs text-slate-400">{catSkills.length} skills</span>
+              <span className="text-[11px] font-semibold text-slate-500 px-2 py-0.5 rounded-full bg-slate-100">
+                {catSkills.length} {catSkills.length === 1 ? "skill" : "skills"}
+              </span>
             </CardHeader>
             <CardContent className="p-4 flex flex-wrap gap-2">
               {catSkills.map((s, idx) => (
-                <Badge
+                <div
                   key={`${s.name}-${idx}`}
-                  variant="secondary"
-                  className="bg-slate-800/80 hover:bg-slate-800 text-slate-200 border-slate-700/80 flex items-center gap-1.5 py-1 px-2.5"
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-50 border border-slate-200 text-slate-800 text-xs font-medium hover:border-violet-300 hover:bg-violet-50/30 transition-colors"
                 >
                   <span>{s.name}</span>
                   {s.level && (
-                    <span className="text-[10px] bg-slate-900 px-1.5 py-0.2 rounded text-indigo-400 font-bold">
+                    <span className="text-[10px] bg-violet-100 px-1.5 py-0.2 rounded-md text-violet-700 font-bold">
                       L{s.level}
                     </span>
                   )}
-                </Badge>
+                </div>
               ))}
             </CardContent>
           </Card>

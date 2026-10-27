@@ -10,7 +10,7 @@ import { ResumeContactInfo } from "@/components/resume/ResumeContactInfo";
 import { useResumeParser } from "@/hooks/useResumeParser";
 import { ResumeExtraction } from "@/types/apex";
 import { Card, CardContent } from "@/components/ui/card";
-import { GraduationCap } from "lucide-react";
+import { GraduationCap, Briefcase, Award } from "lucide-react";
 
 export default function ResumeParserPage() {
   const { mutateAsync: parseResume, isPending } = useResumeParser();
@@ -48,41 +48,63 @@ export default function ResumeParserPage() {
   };
 
   return (
-    <div className="flex min-h-screen bg-slate-950 text-slate-100">
+    <div className="flex min-h-screen bg-[#FAF9F6] text-slate-900 selection:bg-indigo-100 selection:text-indigo-900">
       <Sidebar />
       <div className="flex-1 flex flex-col min-w-0">
         <Header />
         <PageWrapper
-          title="Resume Parser Engine"
-          subtitle="Parse candidate resumes into structured skills, experience records, and verified competencies."
+          title="Resume Intelligence Parser"
+          subtitle="Upload any technical resume to extract structured experience, contact records, and skills mapped to canonical taxonomies."
         >
           {/* Upload Dropzone */}
           <ResumeUpload onFileSelect={handleFileSelect} isLoading={isPending} />
 
-          {/* Extracted Details */}
+          {/* Results Output */}
           {result && (
-            <div className="space-y-6 pt-4">
+            <div className="space-y-6 pt-2 animate-fadeIn">
+              {/* Contact Information */}
               <ResumeContactInfo contact={result.contact_info} />
 
-              {result.summary && (
-                <Card className="bg-slate-900/60 border-slate-800">
-                  <CardContent className="p-4 text-xs text-slate-300 leading-relaxed">
-                    <span className="font-semibold text-white block mb-1">Executive Summary</span>
-                    {result.summary}
-                  </CardContent>
-                </Card>
-              )}
+              {/* Experience & Education Highlights */}
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                {result.experience_years !== undefined && (
+                  <Card className="bg-white border-slate-200 shadow-xs">
+                    <CardContent className="p-5 flex items-center gap-3.5">
+                      <div className="w-10 h-10 rounded-xl bg-blue-50 border border-blue-100 flex items-center justify-center text-blue-600">
+                        <Briefcase className="h-5 w-5" />
+                      </div>
+                      <div>
+                        <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400 block">
+                          Total Industry Experience
+                        </span>
+                        <span className="text-lg font-extrabold text-slate-900">
+                          {result.experience_years} Years
+                        </span>
+                      </div>
+                    </CardContent>
+                  </Card>
+                )}
 
-              {result.education && result.education.length > 0 && (
-                <div className="p-4 rounded-xl border border-slate-800 bg-slate-900/60 flex items-center gap-3">
-                  <GraduationCap className="h-5 w-5 text-indigo-400 shrink-0" />
-                  <div className="text-xs text-slate-300">
-                    <span className="font-semibold text-white">Education: </span>
-                    {result.education.join(" • ")}
-                  </div>
-                </div>
-              )}
+                {result.education && result.education.length > 0 && (
+                  <Card className="bg-white border-slate-200 shadow-xs">
+                    <CardContent className="p-5 flex items-center gap-3.5">
+                      <div className="w-10 h-10 rounded-xl bg-violet-50 border border-violet-100 flex items-center justify-center text-violet-600">
+                        <GraduationCap className="h-5 w-5" />
+                      </div>
+                      <div>
+                        <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400 block">
+                          Academic Background
+                        </span>
+                        <span className="text-xs font-semibold text-slate-800 line-clamp-1">
+                          {result.education[0]}
+                        </span>
+                      </div>
+                    </CardContent>
+                  </Card>
+                )}
+              </div>
 
+              {/* Parsed Skills */}
               <ResumeSkillList skills={result.skills} />
             </div>
           )}

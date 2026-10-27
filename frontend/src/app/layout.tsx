@@ -1,14 +1,11 @@
 import type { Metadata } from "next";
-import { Inter } from "next/font/google";
 import "./globals.css";
 import { Providers } from "./providers";
 
-const inter = Inter({ subsets: ["latin"] });
-
 export const metadata: Metadata = {
-  title: "APEX - Adaptive Profile & Experience eXaminer",
+  title: "APEX - Career Intelligence & Talent Matching Platform",
   description:
-    "Candidate-facing Career Intelligence Platform: Talent Check Readiness, JD Analytics, Resume Parsing, and AI Career Advisory.",
+    "AI-Powered Career Intelligence: JD Analytics, Resume Parsing, Profile Builder, Talent Check, and Skill Matching.",
 };
 
 export default function RootLayout({
@@ -17,8 +14,8 @@ export default function RootLayout({
   children: React.ReactNode;
 }) {
   return (
-    <html lang="en" className="dark">
-      <body className={inter.className}>
+    <html lang="en">
+      <body className="font-sans antialiased text-slate-900 bg-[#FAF9F6]">
         <Providers>{children}</Providers>
       </body>
     </html>
