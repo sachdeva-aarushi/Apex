@@ -1,6 +1,7 @@
 import React from "react";
 import { CulturePreferences } from "@/types/apex";
 import { SkillLevelSlider } from "./SkillLevelSlider";
+import { Compass } from "lucide-react";
 
 interface CulturePreferenceFormProps {
   preferences: CulturePreferences;
@@ -20,22 +21,27 @@ export function CulturePreferenceForm({
 
   return (
     <div className="space-y-4">
-      <div className="border-b border-slate-800 pb-2">
-        <h3 className="text-base font-semibold text-white">Culture & Working Style Preferences</h3>
-        <p className="text-xs text-slate-400">
-          Used to calculate cosine similarity against organizational work cultures.
-        </p>
+      <div className="border-b border-slate-200 pb-3 flex items-center justify-between">
+        <div>
+          <div className="flex items-center gap-2">
+            <Compass className="h-4 w-4 text-violet-600" />
+            <h3 className="text-base font-bold text-slate-900">Workplace Culture & Alignment Parameters</h3>
+          </div>
+          <p className="text-xs text-slate-500 mt-0.5">
+            Evaluated via cosine similarity against engineering cultures (e.g. Google autonomy vs Amazon speed).
+          </p>
+        </div>
       </div>
 
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
         <SkillLevelSlider
-          label="Burnout & Crunch Tolerance"
+          label="Sprint & Crunch Tolerance"
           description="Tolerance for fast-paced sprint crunch vs predictable work-life balance"
           value={preferences.burnout_tolerance}
           onChange={(val) => handleUpdate("burnout_tolerance", val)}
         />
         <SkillLevelSlider
-          label="Remote vs On-Site Preference"
+          label="Remote vs On-Site Dynamics"
           description="1 = Strict In-Office, 10 = Fully Remote / Async-First"
           value={preferences.remote_preference}
           onChange={(val) => handleUpdate("remote_preference", val)}
@@ -53,7 +59,7 @@ export function CulturePreferenceForm({
           onChange={(val) => handleUpdate("pace_of_work", val)}
         />
         <SkillLevelSlider
-          label="Innovation & Bleeding-Edge Appetite"
+          label="Nascent Tech & Bleeding-Edge Appetite"
           description="Desire to test nascent tech vs battle-tested enterprise stacks"
           value={preferences.innovation_appetite}
           onChange={(val) => handleUpdate("innovation_appetite", val)}

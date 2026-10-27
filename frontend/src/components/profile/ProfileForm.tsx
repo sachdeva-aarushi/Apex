@@ -8,7 +8,7 @@ import { Card, CardContent } from "@/components/ui/card";
 import { SkillLevelSlider } from "./SkillLevelSlider";
 import { CulturePreferenceForm } from "./CulturePreferenceForm";
 import { ProfileVersionBadge } from "./ProfileVersionBadge";
-import { Save, Plus, Trash2, CheckCircle2 } from "lucide-react";
+import { Save, Plus, Trash2, CheckCircle2, User, Award, Layers } from "lucide-react";
 
 interface ProfileFormProps {
   initialProfile?: CandidateProfile;
@@ -17,9 +17,9 @@ interface ProfileFormProps {
 }
 
 const CATEGORIES = [
-  { id: "frontend", label: "Frontend Development", desc: "React, Next.js, Web Vitals, CSS" },
+  { id: "frontend", label: "Frontend Development", desc: "React, Next.js, Web Vitals, CSS architecture" },
   { id: "backend", label: "Backend Architecture", desc: "APIs, microservices, concurrency, Go/Python" },
-  { id: "cloud_devops", label: "Cloud & DevOps", desc: "Kubernetes, Docker, Terraform, CI/CD" },
+  { id: "cloud_devops", label: "Cloud & DevOps", desc: "Kubernetes, Docker, Terraform, CI/CD pipelines" },
   { id: "database", label: "Database Systems", desc: "PostgreSQL, indexing, caching, SQL tuning" },
   { id: "ml_ai", label: "Machine Learning & AI", desc: "PyTorch, LLMs, embeddings, RAG architectures" },
   { id: "data_engineering", label: "Data Engineering", desc: "Spark, Kafka, data pipelines, warehousing" },
@@ -98,30 +98,38 @@ export function ProfileForm({ initialProfile, onSave, isSaving }: ProfileFormPro
   return (
     <form onSubmit={handleSubmit} className="space-y-8">
       {/* Top Header Card */}
-      <Card className="bg-slate-900/60 border-slate-800">
+      <Card className="bg-white border-slate-200/90 shadow-sm">
         <CardContent className="p-6 space-y-4">
-          <div className="flex items-center justify-between">
-            <h3 className="text-base font-semibold text-white">Headline & Executive Summary</h3>
+          <div className="flex items-center justify-between border-b border-slate-100 pb-3">
+            <div className="flex items-center gap-2">
+              <User className="h-4 w-4 text-indigo-600" />
+              <h3 className="text-base font-bold text-slate-900">Headline & Executive Summary</h3>
+            </div>
             <ProfileVersionBadge version={initialProfile?.version || 1} />
           </div>
 
-          <div className="space-y-3">
+          <div className="space-y-3.5">
             <div>
-              <label className="text-xs text-slate-400 mb-1 block">Professional Headline</label>
+              <label className="text-[11px] font-bold uppercase tracking-wider text-slate-500 mb-1 block">
+                Professional Headline
+              </label>
               <Input
                 value={headline}
                 onChange={(e) => setHeadline(e.target.value)}
                 placeholder="e.g. Senior Software Engineer • Distributed Systems"
+                className="bg-white"
               />
             </div>
             <div>
-              <label className="text-xs text-slate-400 mb-1 block">Bio & Technical Summary</label>
+              <label className="text-[11px] font-bold uppercase tracking-wider text-slate-500 mb-1 block">
+                Bio & Technical Summary
+              </label>
               <textarea
                 value={summary}
                 onChange={(e) => setSummary(e.target.value)}
                 rows={3}
-                className="w-full rounded-lg border border-slate-700 bg-slate-900/80 px-3 py-2 text-sm text-slate-100 placeholder:text-slate-500 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500"
-                placeholder="Highlight your domain strengths..."
+                className="w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/20 focus-visible:border-indigo-500 shadow-xs leading-relaxed"
+                placeholder="Highlight your domain strengths, key projects, and architecture specializations..."
               />
             </div>
           </div>
@@ -129,12 +137,15 @@ export function ProfileForm({ initialProfile, onSave, isSaving }: ProfileFormPro
       </Card>
 
       {/* 12 Skill Categories */}
-      <Card className="bg-slate-900/60 border-slate-800">
+      <Card className="bg-white border-slate-200/90 shadow-sm">
         <CardContent className="p-6 space-y-4">
-          <div className="border-b border-slate-800 pb-2">
-            <h3 className="text-base font-semibold text-white">12 Core Technical Competencies</h3>
-            <p className="text-xs text-slate-400">
-              Score yourself from 1 to 10. These ratings drive the Readiness Radar against top engineering benchmarks.
+          <div className="border-b border-slate-100 pb-3">
+            <div className="flex items-center gap-2">
+              <Layers className="h-4 w-4 text-emerald-600" />
+              <h3 className="text-base font-bold text-slate-900">12 Core Technical Competencies</h3>
+            </div>
+            <p className="text-xs text-slate-500 mt-0.5">
+              Score yourself from 1 (Novice) to 10 (Principal). These ratings drive the Readiness Radar against top engineering benchmarks.
             </p>
           </div>
 
@@ -153,32 +164,37 @@ export function ProfileForm({ initialProfile, onSave, isSaving }: ProfileFormPro
       </Card>
 
       {/* Culture Preferences */}
-      <Card className="bg-slate-900/60 border-slate-800">
+      <Card className="bg-white border-slate-200/90 shadow-sm">
         <CardContent className="p-6">
           <CulturePreferenceForm preferences={culture} onChange={setCulture} />
         </CardContent>
       </Card>
 
       {/* Key Achievements */}
-      <Card className="bg-slate-900/60 border-slate-800">
+      <Card className="bg-white border-slate-200/90 shadow-sm">
         <CardContent className="p-6 space-y-4">
-          <h3 className="text-base font-semibold text-white">Verified Achievements & Key Highlights</h3>
+          <div className="flex items-center gap-2 border-b border-slate-100 pb-3">
+            <Award className="h-4 w-4 text-amber-600" />
+            <h3 className="text-base font-bold text-slate-900">Verified Achievements & Key Career Highlights</h3>
+          </div>
+
           <div className="flex gap-2">
             <Input
               value={newAchievement}
               onChange={(e) => setNewAchievement(e.target.value)}
-              placeholder="e.g. Architected Kubernetes cluster supporting 50k DAU..."
+              placeholder="e.g. Architected Kubernetes cluster supporting 50k DAU with zero SLA breaches..."
+              className="bg-white"
             />
-            <Button type="button" onClick={handleAddAchievement} variant="secondary">
-              <Plus className="h-4 w-4 mr-1" /> Add
+            <Button type="button" onClick={handleAddAchievement} variant="secondary" className="shrink-0 font-semibold">
+              <Plus className="h-4 w-4 mr-1" /> Add Highlight
             </Button>
           </div>
 
-          <div className="space-y-2">
+          <div className="space-y-2 pt-1">
             {achievements.map((item, index) => (
               <div
                 key={index}
-                className="flex items-center justify-between p-3 rounded-lg bg-slate-900 border border-slate-800 text-xs text-slate-200"
+                className="flex items-center justify-between p-3.5 rounded-xl bg-slate-50 border border-slate-200/80 text-xs text-slate-700 font-medium"
               >
                 <span>• {item}</span>
                 <Button
@@ -186,7 +202,7 @@ export function ProfileForm({ initialProfile, onSave, isSaving }: ProfileFormPro
                   variant="ghost"
                   size="sm"
                   onClick={() => handleRemoveAchievement(index)}
-                  className="text-slate-500 hover:text-rose-400 h-7 w-7 p-0"
+                  className="text-slate-400 hover:text-rose-600 hover:bg-rose-50 h-7 w-7 p-0 rounded-lg"
                 >
                   <Trash2 className="h-3.5 w-3.5" />
                 </Button>
@@ -197,15 +213,15 @@ export function ProfileForm({ initialProfile, onSave, isSaving }: ProfileFormPro
       </Card>
 
       {/* Actions */}
-      <div className="flex items-center justify-between pt-4">
+      <div className="flex items-center justify-between pt-2">
         {savedSuccess && (
-          <div className="flex items-center gap-2 text-emerald-400 text-xs">
-            <CheckCircle2 className="h-4 w-4" />
-            <span>Profile version saved and benchmarks refreshed!</span>
+          <div className="flex items-center gap-2 text-emerald-700 font-semibold text-xs bg-emerald-50 px-3.5 py-2 rounded-xl border border-emerald-200 shadow-xs animate-fadeIn">
+            <CheckCircle2 className="h-4 w-4 text-emerald-600" />
+            <span>Profile version saved successfully & benchmarks recalibrated!</span>
           </div>
         )}
         <div className="ml-auto">
-          <Button type="submit" disabled={isSaving} className="gap-2">
+          <Button type="submit" disabled={isSaving} className="gap-2 bg-indigo-600 hover:bg-indigo-700 text-white shadow-sm font-semibold h-11 px-6">
             <Save className="h-4 w-4" />
             {isSaving ? "Saving Version..." : "Save Profile Version"}
           </Button>

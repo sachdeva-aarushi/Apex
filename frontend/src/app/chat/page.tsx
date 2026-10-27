@@ -14,17 +14,17 @@ export default function ChatPage() {
   const { messages, sendMessage, isStreaming, error } = useChat(candidateId);
 
   return (
-    <div className="flex min-h-screen bg-slate-950 text-slate-100">
+    <div className="flex min-h-screen bg-[#FAF9F6] text-slate-900 selection:bg-indigo-100 selection:text-indigo-900">
       <Sidebar />
       <div className="flex-1 flex flex-col min-w-0">
         <Header />
         <PageWrapper
-          title="AI Career Advisor"
-          subtitle="Interactive RAG agent powered by Groq LLMs. Grounded in your profile metrics, company benchmarks, and gap remediation."
+          title="AI Career Intelligence Advisor"
+          subtitle="Interactive RAG agent powered by high-throughput LLMs. Grounded in your profile metrics, company benchmarks, and gap remediation."
           className="max-w-5xl"
         >
           {error && (
-            <div className="p-3 rounded-xl bg-rose-500/10 border border-rose-500/20 text-rose-400 text-xs">
+            <div className="p-3.5 rounded-2xl bg-rose-50 border border-rose-200 text-rose-700 text-xs font-semibold shadow-xs">
               Notice: {error}
             </div>
           )}

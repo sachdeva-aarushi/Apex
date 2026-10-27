@@ -4,38 +4,77 @@
 
 @layer base {
   :root {
-    --background: 222 47% 4%;
-    --foreground: 210 40% 98%;
-    --card: 222 47% 7%;
-    --card-foreground: 210 40% 98%;
-    --border: 217 33% 17%;
-    --input: 217 33% 17%;
-    --primary: 239 84% 67%;
+    /* Light-first theme: warm ivory / cream background with deep navy text */
+    --background: 40 25% 98%;          /* #FAF9F6 */
+    --foreground: 222 47% 11%;         /* #0F172A */
+    
+    --card: 0 0% 100%;                 /* #FFFFFF */
+    --card-foreground: 222 47% 11%;    /* #0F172A */
+    
+    --border: 220 13% 91%;             /* #E2E8F0 */
+    --input: 220 13% 91%;              /* #E2E8F0 */
+    
+    --primary: 239 84% 60%;            /* #4F46E5 Vivid Indigo */
     --primary-foreground: 0 0% 100%;
-    --secondary: 217 33% 17%;
-    --secondary-foreground: 210 40% 98%;
-    --muted: 217 33% 17%;
-    --muted-foreground: 215 20% 65%;
-    --accent: 217 33% 17%;
-    --accent-foreground: 210 40% 98%;
-    --destructive: 0 63% 31%;
-    --destructive-foreground: 210 40% 98%;
-    --ring: 239 84% 67%;
-    --radius: 0.75rem;
+    
+    --secondary: 220 14% 96%;          /* #F1F5F9 */
+    --secondary-foreground: 222 47% 11%;
+    
+    --muted: 220 14% 96%;              /* #F1F5F9 */
+    --muted-foreground: 215 16% 47%;   /* #64748B */
+    
+    --accent: 243 75% 97%;             /* #EEF2FF */
+    --accent-foreground: 239 84% 60%;
+    
+    --destructive: 0 84% 60%;          /* #EF4444 */
+    --destructive-foreground: 0 0% 100%;
+    
+    --ring: 239 84% 60%;
+    --radius: 0.875rem;
   }
 }
 
 body {
   color: hsl(var(--foreground));
-  background: radial-gradient(circle at 50% 0%, #111827 0%, #030712 100%);
+  background-color: #FAF9F6;
+  background-image: 
+    radial-gradient(at 0% 0%, rgba(99, 102, 241, 0.05) 0px, transparent 50%),
+    radial-gradient(at 100% 0%, rgba(168, 85, 247, 0.05) 0px, transparent 50%),
+    radial-gradient(at 50% 100%, rgba(14, 165, 233, 0.04) 0px, transparent 50%);
+  background-attachment: fixed;
   min-height: 100vh;
   font-feature-settings: "rlig" 1, "calt" 1;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* Custom delicate glass & shadows */
+.glass-panel {
+  background: rgba(255, 255, 255, 0.85);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border: 1px solid rgba(226, 232, 240, 0.8);
+}
+
+.shadow-card-soft {
+  box-shadow: 0 1px 3px 0 rgba(0, 0, 0, 0.03), 0 10px 25px -5px rgba(15, 23, 42, 0.04), 0 8px 10px -6px rgba(15, 23, 42, 0.02);
+}
+
+.shadow-card-hover {
+  box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.04), 0 20px 30px -10px rgba(79, 70, 229, 0.08), 0 10px 15px -5px rgba(15, 23, 42, 0.04);
+}
+
+.shadow-glow-indigo {
+  box-shadow: 0 0 40px -10px rgba(79, 70, 229, 0.25);
+}
+
+.shadow-glow-violet {
+  box-shadow: 0 0 40px -10px rgba(139, 92, 246, 0.25);
 }
 
 @keyframes fadeIn {
   from {
     opacity: 0;
-    transform: translateY(6px);
+    transform: translateY(8px);
   }
   to {
     opacity: 1;
@@ -44,5 +83,18 @@ body {
 }
 
 .animate-fadeIn {
-  animation: fadeIn 0.3s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+  animation: fadeIn 0.35s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+@keyframes floatSlow {
+  0%, 100% {
+    transform: translateY(0px);
+  }
+  50% {
+    transform: translateY(-6px);
+  }
+}
+
+.animate-float {
+  animation: floatSlow 4s ease-in-out infinite;
 }
