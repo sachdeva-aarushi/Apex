@@ -1,0 +1,17 @@
+Job Title: Senior Data Scientist, Search & Discovery
+Company: Google LLC
+Location: New York, NY / Hybrid
+
+About the Role:
+Google is seeking an experienced Data Scientist to advance our search ranking algorithms, recommendation engines, and large-scale NLP pipelines.
+
+Key Responsibilities:
+- Develop deep learning models using PyTorch, TensorFlow, and Hugging Face Transformers.
+- Design A/B experimentation frameworks, statistical hypothesis testing, and causal inference.
+- Process petabyte-scale data using Apache Spark, BigQuery, and SQL.
+- Deploy machine learning models with Kubeflow and vertex AI endpoints.
+
+Requirements:
+- MS or PhD in Computer Science, Statistics, Machine Learning, or related quantitative field.
+- 4+ years practical experience in ML modeling, feature engineering, and statistical analysis.
+- Advanced proficiency in Python, SQL, and distributed data processing.

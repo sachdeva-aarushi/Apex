@@ -1,0 +1,14 @@
+Job Title: Data Analyst II, Customer Experience & AI
+Company: Microsoft
+Location: Atlanta, GA / Hybrid
+
+Responsibilities:
+- Build enterprise Power BI dashboards and interactive telemetry visualizations.
+- Query Synapse Analytics, Azure SQL, and Databricks clusters using advanced SQL.
+- Formulate cohort analysis, funnel metrics, and customer churn forecasting models.
+- Translate quantitative findings into business recommendations for executive leadership.
+
+Qualifications:
+- Bachelor's in Business Analytics, Statistics, Information Systems, or STEM field.
+- 2+ years experience writing complex SQL and building Power BI reports.
+- Working knowledge of Python or R for statistical analysis.

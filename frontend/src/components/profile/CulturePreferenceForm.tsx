@@ -1,0 +1,64 @@
+import React from "react";
+import { CulturePreferences } from "@/types/apex";
+import { SkillLevelSlider } from "./SkillLevelSlider";
+
+interface CulturePreferenceFormProps {
+  preferences: CulturePreferences;
+  onChange: (updated: CulturePreferences) => void;
+}
+
+export function CulturePreferenceForm({
+  preferences,
+  onChange,
+}: CulturePreferenceFormProps) {
+  const handleUpdate = (field: keyof CulturePreferences, value: number) => {
+    onChange({
+      ...preferences,
+      [field]: value,
+    });
+  };
+
+  return (
+    <div className="space-y-4">
+      <div className="border-b border-slate-800 pb-2">
+        <h3 className="text-base font-semibold text-white">Culture & Working Style Preferences</h3>
+        <p className="text-xs text-slate-400">
+          Used to calculate cosine similarity against organizational work cultures.
+        </p>
+      </div>
+
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <SkillLevelSlider
+          label="Burnout & Crunch Tolerance"
+          description="Tolerance for fast-paced sprint crunch vs predictable work-life balance"
+          value={preferences.burnout_tolerance}
+          onChange={(val) => handleUpdate("burnout_tolerance", val)}
+        />
+        <SkillLevelSlider
+          label="Remote vs On-Site Preference"
+          description="1 = Strict In-Office, 10 = Fully Remote / Async-First"
+          value={preferences.remote_preference}
+          onChange={(val) => handleUpdate("remote_preference", val)}
+        />
+        <SkillLevelSlider
+          label="Collaboration vs Solo Autonomy"
+          description="Preference for pair programming & team consensus vs solo execution"
+          value={preferences.collaboration_level}
+          onChange={(val) => handleUpdate("collaboration_level", val)}
+        />
+        <SkillLevelSlider
+          label="Pace of Work & Velocity"
+          description="High frequency rapid shipping vs methodical multi-quarter roadmaps"
+          value={preferences.pace_of_work}
+          onChange={(val) => handleUpdate("pace_of_work", val)}
+        />
+        <SkillLevelSlider
+          label="Innovation & Bleeding-Edge Appetite"
+          description="Desire to test nascent tech vs battle-tested enterprise stacks"
+          value={preferences.innovation_appetite}
+          onChange={(val) => handleUpdate("innovation_appetite", val)}
+        />
+      </div>
+    </div>
+  );
+}

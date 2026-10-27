@@ -1,0 +1,157 @@
+{
+  "categories": [
+    { "id": "frontend", "name": "Frontend Development" },
+    { "id": "backend", "name": "Backend Architecture" },
+    { "id": "cloud_devops", "name": "Cloud & DevOps" },
+    { "id": "database", "name": "Database Systems" },
+    { "id": "ml_ai", "name": "Machine Learning & AI" },
+    { "id": "data_engineering", "name": "Data Engineering" },
+    { "id": "system_design", "name": "System Design & Scalability" },
+    { "id": "security", "name": "Security & Authentication" },
+    { "id": "testing_qa", "name": "Testing & QA" },
+    { "id": "algorithms", "name": "Algorithms & Data Structures" },
+    { "id": "leadership", "name": "Leadership & Collaboration" },
+    { "id": "product_thinking", "name": "Product & Business Thinking" }
+  ],
+  "companies": [
+    {
+      "company_id": "google",
+      "company_name": "Google",
+      "requirements": {
+        "frontend": 7,
+        "backend": 9,
+        "cloud_devops": 8,
+        "database": 8,
+        "ml_ai": 8,
+        "data_engineering": 8,
+        "system_design": 9,
+        "security": 8,
+        "testing_qa": 9,
+        "algorithms": 10,
+        "leadership": 8,
+        "product_thinking": 7
+      },
+      "culture_profile": {
+        "burnout_tolerance": 7,
+        "remote_preference": 5,
+        "collaboration_level": 9,
+        "pace_of_work": 8,
+        "innovation_appetite": 9
+      }
+    },
+    {
+      "company_id": "microsoft",
+      "company_name": "Microsoft",
+      "requirements": {
+        "frontend": 8,
+        "backend": 9,
+        "cloud_devops": 9,
+        "database": 8,
+        "ml_ai": 8,
+        "data_engineering": 7,
+        "system_design": 8,
+        "security": 9,
+        "testing_qa": 8,
+        "algorithms": 8,
+        "leadership": 8,
+        "product_thinking": 8
+      },
+      "culture_profile": {
+        "burnout_tolerance": 6,
+        "remote_preference": 7,
+        "collaboration_level": 9,
+        "pace_of_work": 7,
+        "innovation_appetite": 8
+      }
+    },
+    {
+      "company_id": "oracle",
+      "company_name": "Oracle",
+      "requirements": {
+        "frontend": 6,
+        "backend": 8,
+        "cloud_devops": 8,
+        "database": 10,
+        "ml_ai": 6,
+        "data_engineering": 8,
+        "system_design": 8,
+        "security": 9,
+        "testing_qa": 8,
+        "algorithms": 7,
+        "leadership": 7,
+        "product_thinking": 6
+      },
+      "culture_profile": {
+        "burnout_tolerance": 7,
+        "remote_preference": 6,
+        "collaboration_level": 7,
+        "pace_of_work": 7,
+        "innovation_appetite": 7
+      }
+    },
+    {
+      "company_id": "amazon",
+      "company_name": "Amazon",
+      "requirements": {
+        "frontend": 7,
+        "backend": 9,
+        "cloud_devops": 10,
+        "database": 9,
+        "ml_ai": 7,
+        "data_engineering": 8,
+        "system_design": 9,
+        "security": 8,
+        "testing_qa": 8,
+        "algorithms": 9,
+        "leadership": 10,
+        "product_thinking": 9
+      },
+      "culture_profile": {
+        "burnout_tolerance": 9,
+        "remote_preference": 4,
+        "collaboration_level": 8,
+        "pace_of_work": 10,
+        "innovation_appetite": 9
+      }
+    },
+    {
+      "company_id": "meta",
+      "company_name": "Meta",
+      "requirements": {
+        "frontend": 9,
+        "backend": 9,
+        "cloud_devops": 8,
+        "database": 8,
+        "ml_ai": 9,
+        "data_engineering": 8,
+        "system_design": 9,
+        "security": 7,
+        "testing_qa": 7,
+        "algorithms": 9,
+        "leadership": 8,
+        "product_thinking": 9
+      },
+      "culture_profile": {
+        "burnout_tolerance": 8,
+        "remote_preference": 6,
+        "collaboration_level": 8,
+        "pace_of_work": 9,
+        "innovation_appetite": 10
+      }
+    }
+  ],
+  "study_topics": {
+    "frontend": ["Modern React Patterns", "Web Performance & Core Vitals", "State Management Architecture"],
+    "backend": ["Distributed Concurrency", "Event-Driven Microservices", "gRPC and High-Performance APIs"],
+    "cloud_devops": ["Kubernetes Fleet Orchestration", "Terraform Infrastructure as Code", "CI/CD Deployment Strategies"],
+    "database": ["Indexing Strategies & Query Optimization", "Distributed Transactions & ACID vs BASE", "Database Sharding Patterns"],
+    "ml_ai": ["Transformer Architectures & Attention", "Vector Search & Retrieval Augmented Generation", "Model Quantization & Fine-Tuning"],
+    "data_engineering": ["Apache Spark Streaming & Batch", "Data Lakehouse Table Formats (Iceberg/Delta)", "ETL Orchestration with Dagster/Airflow"],
+    "system_design": ["High-Availability Caching Strategies", "Consistent Hashing & Partitioning", "Rate Limiting & Circuit Breakers"],
+    "security": ["OAuth 2.0 & OpenID Connect Deep Dive", "Zero-Trust Network Architecture", "Cryptographic Key Management"],
+    "testing_qa": ["Contract Testing with Pact", "End-to-End Test Automation with Playwright", "Chaos Engineering Principles"],
+    "algorithms": ["Dynamic Programming & Memoization", "Graph Search & Shortest Paths", "Bit Manipulation & Trie Implementations"],
+    "leadership": ["Managing Cross-Functional Stakeholders", "Technical Design Document RFC Writing", "Sprint Cadence & Mentorship"],
+    "product_thinking": ["Hypothesis-Driven Development", "North Star Metric Definition", "Customer Problem Validation"]
+  }
+}
