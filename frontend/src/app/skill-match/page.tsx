@@ -21,7 +21,7 @@ const SAMPLE_ROLES = [
   { id: "oracle-ase", name: "Oracle - Associate Software Engineer (OCI)" },
 ];
 
-export function SkillMatchPage() {
+export default function SkillMatchPage() {
   const { candidateId } = useAuth();
   const { runMatch, result, isMatching } = useSkillMatch();
   const [selectedJdId, setSelectedJdId] = useState(SAMPLE_ROLES[0].id);
@@ -108,5 +108,3 @@ export function SkillMatchPage() {
     </div>
   );
 }
-
-export default SkillMatchPage;
