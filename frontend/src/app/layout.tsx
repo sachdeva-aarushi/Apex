@@ -3,9 +3,14 @@ import "./globals.css";
 import { Providers } from "./providers";
 
 export const metadata: Metadata = {
-  title: "APEX - Career Intelligence & Talent Matching Platform",
+  title: "APEX - Career Intelligence & Precision Talent Matching",
   description:
-    "AI-Powered Career Intelligence: JD Analytics, Resume Parsing, Profile Builder, Talent Check, and Skill Matching.",
+    "Autonomous Career Intelligence platform: JD Analytics, Resume Parsing, Profile Builder, Talent Check, and Skill Matching.",
+  icons: {
+    icon: "/images/apex-logo.png",
+    shortcut: "/images/apex-logo.png",
+    apple: "/images/apex-logo.png",
+  },
 };
 
 export default function RootLayout({
@@ -14,8 +19,8 @@ export default function RootLayout({
   children: React.ReactNode;
 }) {
   return (
-    <html lang="en">
-      <body className="font-sans antialiased text-slate-900 bg-[#FAF9F6]">
+    <html lang="en" className="scroll-smooth">
+      <body className="font-sans antialiased text-[#111413] bg-[#F4F0E8] selection:bg-[#E85D26] selection:text-white">
         <Providers>{children}</Providers>
       </body>
     </html>

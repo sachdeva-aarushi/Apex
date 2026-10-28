@@ -2,6 +2,7 @@
 
 import React from "react";
 import Link from "next/link";
+import Image from "next/image";
 import { usePathname } from "next/navigation";
 import {
   LayoutDashboard,
@@ -77,8 +78,14 @@ export function Sidebar() {
       {/* Brand Header */}
       <div className="flex items-center gap-3 px-6 h-16 border-b border-slate-200/80 bg-white/50">
         <Link href="/" className="flex items-center gap-2.5 group">
-          <div className="w-9 h-9 rounded-xl bg-gradient-to-tr from-indigo-600 via-indigo-500 to-violet-500 flex items-center justify-center shadow-md shadow-indigo-500/20 group-hover:scale-105 transition-transform duration-200">
-            <Zap className="h-5 w-5 text-white" />
+          <div className="w-9 h-9 rounded-xl bg-white border border-slate-200 flex items-center justify-center shadow-xs overflow-hidden p-1 group-hover:scale-105 transition-transform duration-200">
+            <Image
+              src="/images/apex-logo.png"
+              alt="APEX Logo"
+              width={28}
+              height={28}
+              className="w-full h-full object-contain"
+            />
           </div>
           <div>
             <span className="font-extrabold text-lg tracking-tight text-slate-900 group-hover:text-indigo-600 transition-colors">
