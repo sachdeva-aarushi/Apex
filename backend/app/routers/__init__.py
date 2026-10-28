@@ -8,6 +8,7 @@ from .best_fit import router as best_fit_router
 from .chat import router as chat_router
 from .companies import router as companies_router
 from .auth import router as auth_router
+from .rag_router import router as rag_router
 
 __all__ = [
     "jd_router",
@@ -19,4 +20,5 @@ __all__ = [
     "chat_router",
     "companies_router",
     "auth_router",
+    "rag_router",
 ]

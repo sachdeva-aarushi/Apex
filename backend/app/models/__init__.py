@@ -2,11 +2,16 @@
 from .contract import (
     Skill,
     JDExtraction,
+    JDAnalyzeRequest,
     CandidateProfile,
     TalentCheckResult,
     SkillMatchResult,
     BestFitRanking,
     ResumeExtraction,
+    ResumeContact,
+    EducationDetail,
+    WorkExperience,
+    ProjectDetail,
     ChatMessage,
 )
 from .db_models import (
@@ -21,11 +26,16 @@ from .db_models import (
 __all__ = [
     "Skill",
     "JDExtraction",
+    "JDAnalyzeRequest",
     "CandidateProfile",
     "TalentCheckResult",
     "SkillMatchResult",
     "BestFitRanking",
     "ResumeExtraction",
+    "ResumeContact",
+    "EducationDetail",
+    "WorkExperience",
+    "ProjectDetail",
     "ChatMessage",
     "CandidateDB",
     "ProfileDB",
