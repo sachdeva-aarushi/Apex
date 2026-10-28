@@ -35,6 +35,20 @@
   animation: floatingPath linear infinite;
 }
 
+@keyframes movingDashLine {
+  from {
+    stroke-dashoffset: 0;
+  }
+  to {
+    stroke-dashoffset: -16;
+  }
+}
+
+.anim-moving-dash {
+  stroke-dasharray: 8 8;
+  animation: movingDashLine 1.2s linear infinite;
+}
+
 .animate-marquee {
   display: flex;
   width: max-content;

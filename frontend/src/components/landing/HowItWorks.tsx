@@ -191,10 +191,19 @@ export function HowItWorks() {
 
         {/* Horizontal Process Stepper Flow */}
         <div className="relative">
-          {/* Horizontal connecting track */}
-          <div className="hidden md:block absolute top-[228px] left-[16.66%] right-[16.66%] h-0.5 z-0 pointer-events-none">
-            {/* Base dashed line */}
-            <div className="w-full h-full border-t-2 border-dashed border-white/20" />
+          {/* Horizontal connecting track with moving dashed flow */}
+          <div className="hidden md:block absolute top-[228px] left-[16.66%] right-[16.66%] h-2 z-0 pointer-events-none">
+            <svg className="w-full h-full overflow-visible" preserveAspectRatio="none">
+              <line
+                x1="0"
+                y1="1"
+                x2="100%"
+                y2="1"
+                stroke="rgba(255, 255, 255, 0.28)"
+                strokeWidth="2"
+                className="anim-moving-dash"
+              />
+            </svg>
           </div>
 
           {/* 3 Step Columns in Horizontal Row */}
