@@ -29,7 +29,7 @@ const suggestions = [
     description: "Build a personalized learning roadmap.",
     prompt:
       "Analyze my current skills and suggest a roadmap to close my most important skill gaps.",
-    color: "bg-indigo-50 text-indigo-600",
+    color: "bg-neutral-100 text-[#141414]",
   },
   {
     icon: Users,
@@ -37,7 +37,7 @@ const suggestions = [
     description: "Explore which workplace suits me.",
     prompt:
       "Help me compare company culture and work expectations at Google, Microsoft, and Amazon.",
-    color: "bg-violet-50 text-violet-600",
+    color: "bg-neutral-100 text-[#141414]",
   },
   {
     icon: Map,
@@ -45,7 +45,7 @@ const suggestions = [
     description: "Find the next steps for my career.",
     prompt:
       "Create a practical career roadmap based on my profile and software engineering goals.",
-    color: "bg-emerald-50 text-emerald-600",
+    color: "bg-neutral-100 text-[#141414]",
   },
   {
     icon: FileText,
@@ -53,7 +53,7 @@ const suggestions = [
     description: "Get actionable resume feedback.",
     prompt:
       "Review my resume against my target software engineering role and suggest improvements.",
-    color: "bg-amber-50 text-amber-600",
+    color: "bg-neutral-100 text-[#141414]",
   },
 ];
 
@@ -78,7 +78,7 @@ export default function ChatPage() {
   };
 
   return (
-    <div className="flex h-screen min-h-[560px] overflow-hidden bg-white text-slate-900">
+    <div className="flex min-h-screen bg-[#FAFAFA] text-[#141414] selection:bg-neutral-200 selection:text-black">
       <Sidebar />
 
       <div className="flex min-w-0 flex-1 flex-col overflow-hidden">
@@ -86,17 +86,17 @@ export default function ChatPage() {
 
         <main className="relative flex min-h-0 flex-1 flex-col bg-white">
           {/* Chat heading */}
-          <div className="flex h-14 shrink-0 items-center justify-between border-b border-slate-100 px-5 sm:px-8">
+          <div className="flex h-14 shrink-0 items-center justify-between border-b border-[#E4E4E7] px-5 sm:px-8">
             <div className="flex min-w-0 items-center gap-2">
-              <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-indigo-50 text-indigo-600">
+              <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-neutral-100 text-[#141414]">
                 <Sparkles size={17} />
               </div>
 
               <div className="min-w-0">
-                <h1 className="truncate text-sm font-semibold text-slate-800">
+                <h1 className="truncate text-sm font-semibold text-[#141414]">
                   APEX Career Advisor
                 </h1>
-                <p className="hidden text-[11px] text-slate-400 sm:block">
+                <p className="hidden text-[11px] text-neutral-400 sm:block">
                   Your personal AI career assistant
                 </p>
               </div>
@@ -104,7 +104,7 @@ export default function ChatPage() {
 
             <Link
               href="/dashboard"
-              className="rounded-lg px-3 py-2 text-xs font-medium text-slate-500 transition hover:bg-slate-100 hover:text-slate-900"
+              className="rounded-lg px-3 py-2 text-xs font-medium text-neutral-500 transition hover:bg-neutral-100 hover:text-black"
             >
               Dashboard
             </Link>
@@ -114,20 +114,20 @@ export default function ChatPage() {
           <div className="min-h-0 flex-1 overflow-y-auto">
             {!hasMessages ? (
               <div className="mx-auto flex min-h-full w-full max-w-4xl flex-col items-center justify-center px-5 py-10 sm:px-8">
-                <div className="mb-6 flex h-14 w-14 items-center justify-center rounded-2xl bg-gradient-to-br from-indigo-500 to-violet-600 text-white shadow-lg shadow-indigo-200">
+                <div className="mb-6 flex h-14 w-14 items-center justify-center rounded-2xl bg-[#141414] text-white shadow-sm">
                   <Sparkles size={27} />
                 </div>
 
-                <p className="mb-3 text-xs font-semibold uppercase tracking-[0.2em] text-indigo-600">
+                <p className="mb-3 text-xs font-semibold uppercase tracking-[0.2em] text-neutral-500">
                   APEX Career Intelligence
                 </p>
 
-                <h2 className="max-w-2xl text-center text-3xl font-semibold tracking-tight text-slate-900 sm:text-4xl">
+                <h2 className="max-w-2xl text-center text-3xl font-semibold tracking-tight text-[#141414] sm:text-4xl">
                   What would you like to{" "}
-                  <span className="text-indigo-600">work on?</span>
+                  <span className="text-neutral-500">work on?</span>
                 </h2>
 
-                <p className="mt-4 max-w-lg text-center text-sm leading-7 text-slate-500 sm:text-base">
+                <p className="mt-4 max-w-lg text-center text-sm leading-7 text-neutral-500 sm:text-base">
                   Get personalized guidance on your skills, resume, interview
                   preparation, and next career move.
                 </p>
@@ -143,7 +143,7 @@ export default function ChatPage() {
                           type="button"
                           disabled={isStreaming}
                           onClick={() => handleSuggestion(item.prompt)}
-                          className="group flex min-h-[112px] items-start gap-3 rounded-2xl border border-slate-200 bg-white p-4 text-left transition duration-200 hover:-translate-y-0.5 hover:border-indigo-200 hover:bg-indigo-50/30 hover:shadow-md disabled:cursor-not-allowed disabled:opacity-50"
+                          className="group flex min-h-[112px] items-start gap-3 rounded-2xl border border-[#E4E4E7] bg-white p-4 text-left transition duration-200 hover:-translate-y-0.5 hover:border-black hover:bg-neutral-50 hover:shadow-md disabled:cursor-not-allowed disabled:opacity-50"
                         >
                           <span
                             className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl ${item.color}`}
@@ -152,11 +152,11 @@ export default function ChatPage() {
                           </span>
 
                           <span className="min-w-0 flex-1">
-                            <span className="block text-sm font-semibold text-slate-800 group-hover:text-indigo-700">
+                            <span className="block text-sm font-semibold text-[#141414] group-hover:text-black">
                               {item.title}
                             </span>
 
-                            <span className="mt-1 block text-xs leading-5 text-slate-500">
+                            <span className="mt-1 block text-xs leading-5 text-neutral-500">
                               {item.description}
                             </span>
                           </span>
@@ -173,7 +173,7 @@ export default function ChatPage() {
                   isStreaming={isStreaming}
                 />
                 {isStreaming && (
-                  <div className="mt-4 flex items-center gap-2 text-xs text-slate-400">
+                  <div className="mt-4 flex items-center gap-2 text-xs text-neutral-400">
                     <LoaderCircle size={14} className="animate-spin" />
                     APEX is thinking...
                   </div>
@@ -187,9 +187,9 @@ export default function ChatPage() {
           {error && (
             <div
               role="alert"
-              className="mx-auto mb-2 flex w-[calc(100%-2rem)] max-w-3xl items-start gap-2 rounded-xl border border-rose-200 bg-rose-50 p-3 text-sm text-rose-700"
+              className="mx-auto mb-2 flex w-[calc(100%-2rem)] max-w-3xl items-start gap-2 rounded-xl border border-neutral-200 bg-neutral-50 p-3 text-xs font-semibold text-[#141414]"
             >
-              <AlertCircle size={17} className="mt-0.5 shrink-0" />
+              <AlertCircle size={17} className="mt-0.5 shrink-0 text-neutral-600" />
               <span>{error}</span>
             </div>
           )}
@@ -197,7 +197,7 @@ export default function ChatPage() {
           {/* Bottom composer */}
           <div className="shrink-0 bg-white px-4 pb-3 pt-2 sm:px-8 sm:pb-5">
             <div className="mx-auto w-full max-w-3xl">
-              <div className="rounded-2xl border border-slate-200 bg-white p-2 shadow-sm transition focus-within:border-indigo-300 focus-within:shadow-md focus-within:shadow-indigo-100">
+              <div className="rounded-2xl border border-[#E4E4E7] bg-white p-2 shadow-xs transition focus-within:border-black">
                 <ChatInput
                   onSend={(message) => {
                     setShowSuggestions(false);
@@ -207,7 +207,7 @@ export default function ChatPage() {
                 />
               </div>
 
-              <p className="mt-3 text-center text-[10px] leading-4 text-slate-400 sm:text-xs">
+              <p className="mt-3 text-center text-[10px] leading-4 text-neutral-400 sm:text-xs">
                 <Bot size={13} className="mr-1 inline-block" />
                 APEX can make mistakes. Verify important career decisions.
               </p>

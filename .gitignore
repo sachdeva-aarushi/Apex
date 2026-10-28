@@ -14,6 +14,7 @@ dist/
 *.tsbuildinfo
 
 # Python
+.pytest_cache
 __pycache__/
 *.py[cod]
 *$py.class
@@ -37,7 +38,8 @@ frontend/.env.local
 # IDE & OS
 .DS_Store
 *.pem
-.vscode/
+.vscode/*
+!.vscode/settings.json
 .idea/
 Thumbs.db
 

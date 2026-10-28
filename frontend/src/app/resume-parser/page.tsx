@@ -1,4 +1,3 @@
-
 "use client";
 
 import React, { useState } from "react";
@@ -10,6 +9,7 @@ import { ResumeSkillList } from "@/components/resume/ResumeSkillList";
 import { ResumeContactInfo } from "@/components/resume/ResumeContactInfo";
 import { useResumeParser } from "@/hooks/useResumeParser";
 import { ResumeExtraction } from "@/types/apex";
+import { SpotlightCard } from "@/components/ui/spotlight-card";
 import { Card, CardContent } from "@/components/ui/card";
 import {
   Sparkles,
@@ -31,33 +31,23 @@ import {
 const features = [
   {
     icon: BrainCircuit,
-    title: "AI-powered parsing",
-    description: "Turn resume content into structured information.",
-    color: "bg-indigo-50 text-indigo-600",
+    title: "AI-Powered Parsing",
+    description: "Turn resume content into structured vector signals.",
   },
   {
     icon: Code2,
-    title: "Skills & technologies",
-    description: "Explore extracted technical competencies.",
-    color: "bg-sky-50 text-sky-600",
+    title: "Skills & Technologies",
+    description: "Explore extracted technical competencies mapped to taxonomy.",
   },
   {
     icon: Briefcase,
-    title: "Experience timeline",
-    description: "Review your professional background.",
-    color: "bg-violet-50 text-violet-600",
-  },
-  {
-    icon: Trophy,
-    title: "Achievement insights",
-    description: "Review the information captured from your resume.",
-    color: "bg-amber-50 text-amber-600",
+    title: "Experience Timeline",
+    description: "Review professional tenure and leadership trajectory.",
   },
   {
     icon: Target,
-    title: "Career preparation",
-    description: "Use your extracted profile as a starting point.",
-    color: "bg-emerald-50 text-emerald-600",
+    title: "Career Preparation",
+    description: "Ground APEX benchmark assessments with live signals.",
   },
 ];
 
@@ -130,7 +120,7 @@ export default function ResumeParserPage() {
   };
 
   return (
-    <div className="flex min-h-screen bg-[#F7F8FC] text-slate-900 selection:bg-indigo-100 selection:text-indigo-900">
+    <div className="flex min-h-screen bg-[#FAFAFA] text-[#141414] selection:bg-neutral-200 selection:text-black">
       <Sidebar />
 
       <div className="flex min-w-0 flex-1 flex-col">
@@ -145,106 +135,99 @@ export default function ResumeParserPage() {
               {/* Upload and capabilities */}
               <section>
                 <div className="mb-4">
-                  <h2 className="text-lg font-bold tracking-tight text-slate-900">
+                  <h2 className="text-base font-bold tracking-tight text-[#141414]">
                     Upload your resume
                   </h2>
-                  <p className="mt-1 text-sm text-slate-500">
-                    Start with your existing resume and let APEX organize
-                    the information.
+                  <p className="mt-1 text-xs text-neutral-500">
+                    Upload any technical resume in PDF or DOCX format to extract structured experience and skills.
                   </p>
                 </div>
 
                 <div className="grid grid-cols-1 items-stretch gap-5 xl:grid-cols-[minmax(0,1.65fr)_minmax(280px,0.9fr)]">
-                  {/* Existing upload component: behavior preserved */}
-                  <Card className="overflow-hidden rounded-2xl border-slate-200/80 bg-white shadow-sm transition-shadow duration-300 hover:shadow-md">
-                    <CardContent className="p-3 sm:p-5">
-                      <div className="mb-4 flex items-center gap-3 px-2 pt-1">
-                        <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-indigo-50 text-indigo-600">
-                          <WandSparkles className="h-5 w-5" />
-                        </div>
-                        <div>
-                          <h3 className="text-sm font-bold text-slate-900">
-                            Resume parser
-                          </h3>
-                          <p className="text-xs text-slate-500">
-                            PDF and DOCX supported by your upload component
-                          </p>
-                        </div>
+                  {/* Upload Dropzone Spotlight Card */}
+                  <SpotlightCard className="p-5 sm:p-6 rounded-2xl bg-white border border-[#E4E4E7] shadow-xs">
+                    <div className="mb-4 flex items-center gap-3">
+                      <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-neutral-100 text-[#141414]">
+                        <WandSparkles className="h-5 w-5" />
                       </div>
+                      <div>
+                        <h3 className="text-sm font-bold text-[#141414]">
+                          Resume Ingestion Engine
+                        </h3>
+                        <p className="text-xs text-neutral-400">
+                          PDF and DOCX supported
+                        </p>
+                      </div>
+                    </div>
 
-                      <div className="rounded-2xl border border-dashed border-indigo-300 bg-gradient-to-br from-indigo-50/70 via-white to-violet-50/70 p-2 transition-colors sm:p-3">
-                        <ResumeUpload
-                          onFileSelect={handleFileSelect}
-                          isLoading={isPending}
-                        />
-                      </div>
+                    <div className="rounded-2xl border border-dashed border-[#E4E4E7] bg-neutral-50/50 p-2 sm:p-3">
+                      <ResumeUpload
+                        onFileSelect={handleFileSelect}
+                        isLoading={isPending}
+                      />
+                    </div>
 
-                      <div className="mt-4 flex flex-wrap items-center justify-center gap-x-4 gap-y-2 text-xs text-slate-500">
-                        <span className="inline-flex items-center gap-1.5">
-                          <CheckCircle2 className="h-3.5 w-3.5 text-emerald-500" />
-                          Structured extraction
-                        </span>
-                        <span className="inline-flex items-center gap-1.5">
-                          <ShieldCheck className="h-3.5 w-3.5 text-indigo-500" />
-                          Existing APEX processing
-                        </span>
-                      </div>
-                    </CardContent>
-                  </Card>
+                    <div className="mt-4 flex flex-wrap items-center justify-center gap-x-4 gap-y-2 text-xs text-neutral-500">
+                      <span className="inline-flex items-center gap-1.5">
+                        <CheckCircle2 className="h-3.5 w-3.5 text-neutral-800" />
+                        Structured extraction
+                      </span>
+                      <span className="inline-flex items-center gap-1.5">
+                        <ShieldCheck className="h-3.5 w-3.5 text-neutral-800" />
+                        RADIX taxonomy mapping
+                      </span>
+                    </div>
+                  </SpotlightCard>
 
                   {/* Feature list */}
-                  <Card className="rounded-2xl border-slate-200/80 bg-white shadow-sm">
-                    <CardContent className="p-5 sm:p-6">
-                      <div className="mb-5 flex items-center gap-3">
-                        <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-amber-50 text-amber-600">
-                          <Lightbulb className="h-5 w-5" />
-                        </div>
-                        <div>
-                          <h3 className="text-base font-bold text-slate-900">
-                            What you can explore
-                          </h3>
-                          <p className="mt-1 text-xs text-slate-500">
-                            Your resume information, organized.
-                          </p>
-                        </div>
+                  <SpotlightCard className="p-5 sm:p-6 rounded-2xl bg-white border border-[#E4E4E7] shadow-xs">
+                    <div className="mb-4 flex items-center gap-3">
+                      <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-neutral-100 text-[#141414]">
+                        <Lightbulb className="h-5 w-5" />
                       </div>
+                      <div>
+                        <h3 className="text-sm font-bold text-[#141414]">
+                          What You Can Explore
+                        </h3>
+                        <p className="mt-0.5 text-xs text-neutral-400">
+                          Extracted profile intelligence
+                        </p>
+                      </div>
+                    </div>
 
-                      <div className="space-y-3">
-                        {features.map((feature) => {
-                          const Icon = feature.icon;
+                    <div className="space-y-2.5">
+                      {features.map((feature) => {
+                        const Icon = feature.icon;
 
-                          return (
-                            <div
-                              key={feature.title}
-                              className="group flex items-start gap-3 rounded-xl border border-slate-100 bg-slate-50/70 p-3 transition duration-200 hover:border-indigo-100 hover:bg-indigo-50/50"
-                            >
-                              <div
-                                className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl ${feature.color}`}
-                              >
-                                <Icon className="h-5 w-5" />
-                              </div>
-
-                              <div className="min-w-0 pt-0.5">
-                                <p className="text-sm font-semibold text-slate-800">
-                                  {feature.title}
-                                </p>
-                                <p className="mt-1 text-xs leading-5 text-slate-500">
-                                  {feature.description}
-                                </p>
-                              </div>
+                        return (
+                          <div
+                            key={feature.title}
+                            className="group flex items-start gap-3 rounded-xl border border-[#E4E4E7] bg-neutral-50/50 p-3 transition duration-200 hover:border-black hover:bg-white"
+                          >
+                            <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-white border border-[#E4E4E7] text-[#141414]">
+                              <Icon className="h-4 w-4" />
                             </div>
-                          );
-                        })}
-                      </div>
 
-                      {isPending && (
-                        <div className="mt-4 flex items-center gap-2 rounded-xl bg-indigo-50 p-3 text-xs font-medium text-indigo-700">
-                          <span className="h-4 w-4 animate-spin rounded-full border-2 border-indigo-500 border-t-transparent" />
-                          Processing your resume...
-                        </div>
-                      )}
-                    </CardContent>
-                  </Card>
+                            <div className="min-w-0 pt-0.5">
+                              <p className="text-xs font-semibold text-[#141414]">
+                                {feature.title}
+                              </p>
+                              <p className="mt-0.5 text-[11px] leading-4 text-neutral-500">
+                                {feature.description}
+                              </p>
+                            </div>
+                          </div>
+                        );
+                      })}
+                    </div>
+
+                    {isPending && (
+                      <div className="mt-4 flex items-center gap-2 rounded-xl bg-neutral-100 p-3 text-xs font-medium text-[#141414]">
+                        <span className="h-4 w-4 animate-spin rounded-full border-2 border-[#141414] border-t-transparent" />
+                        Processing your resume vectors...
+                      </div>
+                    )}
+                  </SpotlightCard>
                 </div>
               </section>
 
@@ -253,110 +236,77 @@ export default function ResumeParserPage() {
                 <section className="space-y-6 animate-fadeIn">
                   <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-end">
                     <div>
-                      <div className="mb-2 inline-flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-emerald-700">
-                        <CheckCircle2 className="h-4 w-4" />
-                        Extraction ready
+                      <div className="mb-1 inline-flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-neutral-500">
+                        <CheckCircle2 className="h-3.5 w-3.5 text-[#141414]" />
+                        Extraction Ready
                       </div>
 
-                      <h2 className="text-xl font-bold tracking-tight text-slate-900 sm:text-2xl">
-                        Your professional profile
+                      <h2 className="text-xl font-bold tracking-tight text-[#141414]">
+                        Extracted Candidate Profile
                       </h2>
 
-                      <p className="mt-1 text-sm text-slate-500">
-                        Review the contact information and skills extracted
-                        from your resume.
+                      <p className="mt-0.5 text-xs text-neutral-500">
+                        Review the contact information, experience tenure, and competency signals extracted from your resume.
                       </p>
                     </div>
 
-                    <span className="inline-flex w-fit items-center gap-2 rounded-full border border-emerald-200 bg-emerald-50 px-3 py-1.5 text-xs font-semibold text-emerald-700">
+                    <span className="inline-flex w-fit items-center gap-2 rounded-full border border-[#E4E4E7] bg-neutral-100 px-3 py-1.5 text-xs font-semibold text-[#141414]">
                       <CheckCircle2 className="h-3.5 w-3.5" />
-                      Results available
+                      Signals Normalized
                     </span>
                   </div>
 
-                  {/* Existing contact component */}
-                  <ResumeContactInfo contact={result.contact_info} />
-
-                  {/* Experience and education */}
+                  {/* Experience and education highlights */}
                   <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
                     {result.experience_years !== undefined && (
-                      <Card className="group overflow-hidden rounded-2xl border-slate-200/80 bg-white shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:shadow-md">
-                        <CardContent className="flex items-center gap-4 p-5 sm:p-6">
-                          <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-blue-50 to-indigo-100 text-blue-600">
-                            <Briefcase className="h-6 w-6" />
-                          </div>
+                      <SpotlightCard className="p-5 sm:p-6 rounded-2xl bg-white border border-[#E4E4E7] shadow-xs flex items-center gap-4">
+                        <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-neutral-100 border border-neutral-200/80 text-[#141414]">
+                          <Briefcase className="h-5 w-5" />
+                        </div>
 
-                          <div className="min-w-0 flex-1">
-                            <p className="text-xs font-semibold uppercase tracking-wider text-slate-500">
-                              Industry experience
-                            </p>
-                            <p className="mt-1 text-2xl font-bold tracking-tight text-slate-900">
-                              {result.experience_years}{" "}
-                              <span className="text-sm font-medium text-slate-500">
-                                years
-                              </span>
-                            </p>
-                            <p className="mt-1 text-xs text-slate-400">
-                              Extracted from your resume
-                            </p>
-                          </div>
-
-                          <Clock3 className="h-5 w-5 shrink-0 text-slate-300 transition-colors group-hover:text-indigo-400" />
-                        </CardContent>
-                      </Card>
+                        <div className="min-w-0 flex-1">
+                          <p className="text-[10px] font-semibold uppercase tracking-wider text-neutral-400">
+                            Industry Experience
+                          </p>
+                          <p className="mt-1 text-2xl font-bold tracking-tight text-[#141414]">
+                            {result.experience_years}{" "}
+                            <span className="text-xs font-medium text-neutral-500">
+                              years
+                            </span>
+                          </p>
+                          <p className="mt-0.5 text-[11px] text-neutral-400">
+                            Extracted from career chronology
+                          </p>
+                        </div>
+                      </SpotlightCard>
                     )}
 
                     {result.education && result.education.length > 0 && (
-                      <Card className="group overflow-hidden rounded-2xl border-slate-200/80 bg-white shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:shadow-md">
-                        <CardContent className="flex items-center gap-4 p-5 sm:p-6">
-                          <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-violet-50 to-fuchsia-100 text-violet-600">
-                            <GraduationCap className="h-6 w-6" />
-                          </div>
+                      <SpotlightCard className="p-5 sm:p-6 rounded-2xl bg-white border border-[#E4E4E7] shadow-xs flex items-center gap-4">
+                        <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-neutral-100 border border-neutral-200/80 text-[#141414]">
+                          <GraduationCap className="h-5 w-5" />
+                        </div>
 
-                          <div className="min-w-0 flex-1">
-                            <p className="text-xs font-semibold uppercase tracking-wider text-slate-500">
-                              Academic background
-                            </p>
-                            <p className="mt-2 line-clamp-2 text-sm font-semibold leading-5 text-slate-800">
-                              {result.education[0]}
-                            </p>
-                            <p className="mt-1 text-xs text-slate-400">
-                              Extracted education details
-                            </p>
-                          </div>
-                        </CardContent>
-                      </Card>
+                        <div className="min-w-0 flex-1">
+                          <p className="text-[10px] font-semibold uppercase tracking-wider text-neutral-400">
+                            Academic Background
+                          </p>
+                          <p className="mt-1 text-sm font-semibold text-[#141414] line-clamp-1">
+                            {result.education[0]}
+                          </p>
+                          <p className="mt-0.5 text-[11px] text-neutral-400">
+                            Extracted degree credentials
+                          </p>
+                        </div>
+                      </SpotlightCard>
                     )}
                   </div>
 
-                  {/* Existing skill list */}
-                  <div className="overflow-hidden rounded-2xl">
-                    <ResumeSkillList skills={result.skills} />
-                  </div>
+                  {/* Contact Component */}
+                  <ResumeContactInfo contact={result.contact_info} />
 
-                  {/* Next steps */}
-                  <div className="flex flex-col gap-4 rounded-2xl border border-indigo-100 bg-gradient-to-r from-indigo-50 to-violet-50 p-5 sm:flex-row sm:items-center sm:justify-between sm:p-6">
-                    <div className="flex items-start gap-3">
-                      <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-white text-indigo-600 shadow-sm">
-                        <Sparkles className="h-5 w-5" />
-                      </div>
-
-                      <div>
-                        <h3 className="text-sm font-bold text-slate-900">
-                          Make your profile work for you
-                        </h3>
-                        <p className="mt-1 max-w-xl text-xs leading-5 text-slate-600 sm:text-sm">
-                          Review your extracted skills and experience before
-                          using them to plan your next career move.
-                        </p>
-                      </div>
-                    </div>
-
-                    <span className="inline-flex shrink-0 items-center gap-2 text-xs font-semibold text-indigo-700">
-                      Profile extracted
-                      <ArrowRight className="h-4 w-4" />
-                    </span>
-                  </div>
+                  {/* Parsed Skills */}
+                  <ResumeSkillList skills={result.skills} />
                 </section>
               )}
             </div>

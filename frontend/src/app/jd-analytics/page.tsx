@@ -9,7 +9,7 @@ import { JDSkillList } from "@/components/jd/JDSkillList";
 import { JDCultureHints } from "@/components/jd/JDCultureHints";
 import { useJDAnalysis } from "@/hooks/useJDAnalysis";
 import { JDExtraction } from "@/types/apex";
-import { Card, CardContent } from "@/components/ui/card";
+import { SpotlightCard } from "@/components/ui/spotlight-card";
 import { Briefcase, Building, Clock, Sparkles, CheckCircle2 } from "lucide-react";
 
 export default function JDAnalyticsPage() {
@@ -41,7 +41,7 @@ export default function JDAnalyticsPage() {
   };
 
   return (
-    <div className="flex min-h-screen bg-[#FAF9F6] text-slate-900 selection:bg-indigo-100 selection:text-indigo-900">
+    <div className="flex min-h-screen bg-[#FAFAFA] text-[#141414] selection:bg-neutral-200 selection:text-black">
       <Sidebar />
       <div className="flex-1 flex flex-col min-w-0">
         <Header />
@@ -56,39 +56,37 @@ export default function JDAnalyticsPage() {
           {result && (
             <div className="space-y-6 pt-2 animate-fadeIn">
               {/* Role Metadata Header */}
-              <Card className="bg-white border-slate-200 shadow-sm overflow-hidden">
-                <CardContent className="p-6 space-y-4">
-                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-                    <div className="flex items-center gap-3.5">
-                      <div className="w-12 h-12 rounded-2xl bg-gradient-to-tr from-violet-50 to-indigo-50 border border-violet-100 flex items-center justify-center text-violet-600 shadow-xs">
-                        <Briefcase className="h-6 w-6" />
-                      </div>
-                      <div>
-                        <h2 className="text-xl font-bold text-slate-900">{result.job_title}</h2>
-                        {result.company_name && (
-                          <p className="text-xs text-slate-500 flex items-center gap-1.5 mt-0.5">
-                            <Building className="h-3.5 w-3.5 text-slate-400" />
-                            <span className="font-medium text-slate-700">{result.company_name}</span>
-                          </p>
-                        )}
-                      </div>
+              <SpotlightCard className="bg-white border-[#E4E4E7] shadow-xs overflow-hidden p-6 space-y-4">
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                  <div className="flex items-center gap-3.5">
+                    <div className="w-12 h-12 rounded-2xl bg-neutral-100 border border-neutral-200/80 flex items-center justify-center text-[#141414] shadow-2xs">
+                      <Briefcase className="h-5 w-5" />
                     </div>
-
-                    {result.experience_years_required && (
-                      <div className="flex items-center gap-2 px-3.5 py-1.5 rounded-xl bg-slate-100 text-xs font-semibold text-slate-700 w-fit">
-                        <Clock className="h-4 w-4 text-violet-600" />
-                        <span>{result.experience_years_required}+ Years Required Experience</span>
-                      </div>
-                    )}
+                    <div>
+                      <h2 className="text-xl font-bold tracking-tight text-[#141414]">{result.job_title}</h2>
+                      {result.company_name && (
+                        <p className="text-xs text-neutral-500 flex items-center gap-1.5 mt-0.5">
+                          <Building className="h-3.5 w-3.5 text-neutral-400" />
+                          <span className="font-medium text-neutral-700">{result.company_name}</span>
+                        </p>
+                      )}
+                    </div>
                   </div>
 
-                  {result.raw_summary && (
-                    <p className="text-xs text-slate-600 pt-3 border-t border-slate-100 leading-relaxed italic">
-                      &ldquo;{result.raw_summary}&rdquo;
-                    </p>
+                  {result.experience_years_required && (
+                    <div className="flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-neutral-100 text-xs font-semibold text-neutral-800 border border-neutral-200 w-fit">
+                      <Clock className="h-3.5 w-3.5 text-neutral-700" />
+                      <span>{result.experience_years_required}+ Years Required Experience</span>
+                    </div>
                   )}
-                </CardContent>
-              </Card>
+                </div>
+
+                {result.raw_summary && (
+                  <p className="text-xs text-neutral-600 pt-3 border-t border-[#E4E4E7] leading-relaxed italic">
+                    &ldquo;{result.raw_summary}&rdquo;
+                  </p>
+                )}
+              </SpotlightCard>
 
               {/* Culture signals */}
               <JDCultureHints hints={result.culture_hints} />

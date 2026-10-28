@@ -21,13 +21,13 @@ export function CulturePreferenceForm({
 
   return (
     <div className="space-y-4">
-      <div className="border-b border-slate-200 pb-3 flex items-center justify-between">
+      <div className="border-b border-[#E4E4E7] pb-3 flex items-center justify-between">
         <div>
           <div className="flex items-center gap-2">
-            <Compass className="h-4 w-4 text-violet-600" />
-            <h3 className="text-base font-bold text-slate-900">Workplace Culture & Alignment Parameters</h3>
+            <Compass className="h-4 w-4 text-[#141414]" />
+            <h3 className="text-base font-bold text-[#141414] tracking-tight">Workplace Culture & Alignment Parameters</h3>
           </div>
-          <p className="text-xs text-slate-500 mt-0.5">
+          <p className="text-xs text-neutral-500 mt-0.5">
             Evaluated via cosine similarity against engineering cultures (e.g. Google autonomy vs Amazon speed).
           </p>
         </div>

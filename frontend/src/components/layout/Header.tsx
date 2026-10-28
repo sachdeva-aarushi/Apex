@@ -10,49 +10,61 @@ export function Header() {
   const { user, signOut } = useAuth();
 
   return (
-    <header className="h-16 border-b border-slate-200/80 bg-white/80 backdrop-blur-md px-6 flex items-center justify-between sticky top-0 z-20">
+    <header className="h-16 border-b border-[#27272A] bg-[#0E0E11]/95 backdrop-blur-xl px-6 flex items-center justify-between sticky top-0 z-20 text-white">
+      {/* Left status badge */}
       <div className="flex items-center gap-3">
-        <span className="inline-flex items-center gap-1.5 text-xs px-3 py-1 rounded-full bg-indigo-50 text-indigo-700 border border-indigo-200/80 font-semibold shadow-xs">
-          <Sparkles className="h-3.5 w-3.5 text-indigo-500" />
-          <span>APEX v1.2</span>
-          <span className="text-slate-300">•</span>
-          <span className="text-slate-600 font-normal">Candidate Intelligence</span>
-        </span>
+        <div className="inline-flex items-center gap-2 text-xs px-3 py-1 rounded-full bg-[#18181C] text-neutral-300 border border-[#27272A] font-medium shadow-2xs">
+          <div className="w-4 h-4 rounded-sm bg-white flex items-center justify-center p-0.5">
+            <img src="/apex-logo.png" alt="APEX" className="h-full w-full object-contain" />
+          </div>
+          <span className="text-white font-semibold">APEX</span>
+          <span className="text-neutral-600">•</span>
+          <span className="text-neutral-400 font-normal">Career Intelligence Platform</span>
+        </div>
       </div>
 
+      {/* Right controls */}
       <div className="flex items-center gap-3">
         <Link href="/talent-check">
-          <Button size="sm" variant="outline" className="hidden sm:inline-flex text-xs font-semibold border-slate-200 hover:border-indigo-300 hover:text-indigo-600">
+          <Button
+            size="sm"
+            variant="outline"
+            className="hidden sm:inline-flex text-xs font-semibold bg-[#18181C] text-neutral-200 border-[#27272A] hover:bg-[#222226] hover:text-white hover:border-neutral-600 rounded-full shadow-2xs"
+          >
             Quick Benchmark
           </Button>
         </Link>
 
-        <Button variant="ghost" size="icon" className="text-slate-500 hover:text-slate-800 hover:bg-slate-100 rounded-xl">
+        <button
+          type="button"
+          aria-label="Notifications"
+          className="p-2 text-neutral-400 hover:text-white hover:bg-[#1E1E22] rounded-full transition-colors cursor-pointer"
+        >
           <Bell className="h-4 w-4" />
-        </Button>
+        </button>
 
-        <div className="flex items-center gap-3 pl-3 border-l border-slate-200">
+        <div className="flex items-center gap-3 pl-3 border-l border-[#27272A]">
           <Link href="/profile" className="flex items-center gap-2.5 group">
-            <div className="w-8 h-8 rounded-full bg-gradient-to-tr from-indigo-600 to-violet-600 flex items-center justify-center text-white text-xs font-bold shadow-xs group-hover:scale-105 transition-transform">
-              {user?.email ? user.email.slice(0, 2).toUpperCase() : <User className="h-4 w-4" />}
+            <div className="w-8 h-8 rounded-full bg-[#1F1F24] border border-[#2E2E34] flex items-center justify-center text-white text-xs font-bold shadow-2xs group-hover:border-neutral-500 transition-all">
+              {user?.email ? user.email.slice(0, 2).toUpperCase() : <User className="h-4 w-4 text-neutral-300" />}
             </div>
             <div className="hidden md:block text-left">
-              <p className="text-xs font-semibold text-slate-800 group-hover:text-indigo-600 transition-colors">
+              <p className="text-xs font-semibold text-neutral-200 group-hover:text-white transition-colors">
                 {user?.email || "Candidate"}
               </p>
-              <p className="text-[10.5px] text-slate-500">Software Engineer</p>
+              <p className="text-[10px] text-neutral-500 uppercase tracking-wider font-medium">Software Engineer</p>
             </div>
           </Link>
 
-          <Button
-            variant="ghost"
-            size="sm"
+          <button
+            type="button"
             onClick={signOut}
             title="Sign out"
-            className="text-slate-400 hover:text-rose-600 hover:bg-rose-50 p-2 h-8 w-8 rounded-lg ml-1"
+            aria-label="Sign out"
+            className="text-neutral-400 hover:text-white hover:bg-[#1E1E22] p-2 h-8 w-8 rounded-full flex items-center justify-center transition-colors ml-1 cursor-pointer"
           >
-            <LogOut className="h-4 w-4" />
-          </Button>
+            <LogOut className="h-3.5 w-3.5" />
+          </button>
         </div>
       </div>
     </header>
