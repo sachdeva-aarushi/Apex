@@ -2,7 +2,7 @@
 
 import React, { useEffect, useRef } from "react";
 import { ChatMessage } from "@/types/apex";
-import { Bot, User, Loader2, Sparkles } from "lucide-react";
+import { Bot, User, Loader2 } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 interface ChatWindowProps {
@@ -18,15 +18,15 @@ export function ChatWindow({ messages, isStreaming }: ChatWindowProps) {
   }, [messages]);
 
   return (
-    <div className="flex-1 overflow-y-auto p-4 sm:p-6 space-y-4 rounded-3xl border border-slate-200/90 bg-white/90 backdrop-blur-md min-h-[440px] max-h-[600px] shadow-sm">
+    <div className="flex-1 overflow-y-auto p-4 sm:p-6 space-y-4 rounded-3xl border border-[#E4E4E7] bg-white min-h-[440px] max-h-[600px] shadow-xs">
       {messages.length === 0 && (
-        <div className="h-full flex flex-col items-center justify-center text-center p-8 text-slate-400 space-y-3">
-          <div className="w-12 h-12 rounded-2xl bg-indigo-50 border border-indigo-100 flex items-center justify-center text-indigo-600">
+        <div className="h-full flex flex-col items-center justify-center text-center p-8 text-neutral-400 space-y-3">
+          <div className="w-12 h-12 rounded-xl bg-neutral-100 border border-neutral-200/80 flex items-center justify-center text-[#141414]">
             <Bot className="h-6 w-6" />
           </div>
           <div>
-            <h4 className="text-sm font-bold text-slate-800">APEX AI Career Intelligence Assistant</h4>
-            <p className="text-xs text-slate-500 max-w-sm mt-1">
+            <h4 className="text-sm font-bold text-[#141414] tracking-tight">APEX AI Career Intelligence Assistant</h4>
+            <p className="text-xs text-neutral-500 max-w-sm mt-1">
               Ask about technical benchmarks, remediation paths, behavioral culture alignment, or interview simulations.
             </p>
           </div>
@@ -49,8 +49,8 @@ export function ChatWindow({ messages, isStreaming }: ChatWindowProps) {
               className={cn(
                 "w-8 h-8 rounded-full flex items-center justify-center shrink-0 mt-0.5 shadow-xs",
                 isAssistant
-                  ? "bg-gradient-to-tr from-indigo-600 to-violet-600 text-white"
-                  : "bg-slate-200 text-slate-700"
+                  ? "bg-[#141414] text-white"
+                  : "bg-neutral-200 text-[#141414]"
               )}
             >
               {isAssistant ? <Bot className="h-4 w-4" /> : <User className="h-4 w-4" />}
@@ -61,13 +61,13 @@ export function ChatWindow({ messages, isStreaming }: ChatWindowProps) {
               className={cn(
                 "p-4 rounded-2xl text-sm leading-relaxed whitespace-pre-wrap shadow-xs",
                 isAssistant
-                  ? "bg-slate-50 border border-slate-200/80 text-slate-800 rounded-tl-sm"
-                  : "bg-indigo-600 text-white rounded-tr-sm shadow-indigo-500/10 font-normal"
+                  ? "bg-neutral-100 border border-[#E4E4E7] text-[#141414] rounded-tl-sm"
+                  : "bg-[#141414] text-white rounded-tr-sm font-normal"
               )}
             >
               {msg.content || (
-                <span className="flex items-center gap-2 text-slate-500 font-medium">
-                  <Loader2 className="h-4 w-4 animate-spin text-indigo-600" /> Grounding response in your profile benchmarks...
+                <span className="flex items-center gap-2 text-neutral-500 font-medium">
+                  <Loader2 className="h-4 w-4 animate-spin text-[#141414]" /> Grounding response in your profile benchmarks...
                 </span>
               )}
             </div>

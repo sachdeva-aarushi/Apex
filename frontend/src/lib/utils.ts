@@ -9,7 +9,8 @@ export function cn(...inputs: ClassValue[]): string {
 }
 
 /**
- * Returns color classes depending on 0-100 score threshold (light-first optimized)
+ * Returns monochrome score styling tokens based on 0-100 score threshold
+ * Uses contrast, weight, and neutral surface fills instead of chromatic red/green
  */
 export function getScoreColor(score: number): {
   text: string;
@@ -20,28 +21,28 @@ export function getScoreColor(score: number): {
 } {
   if (score >= 80) {
     return {
-      text: "text-emerald-700",
-      bg: "bg-emerald-50",
-      border: "border-emerald-200",
-      badge: "bg-emerald-50 text-emerald-700 border-emerald-200",
-      accent: "#059669",
+      text: "text-neutral-950",
+      bg: "bg-neutral-100",
+      border: "border-neutral-300",
+      badge: "bg-neutral-900 text-white border-neutral-900",
+      accent: "#141414",
     };
   }
   if (score >= 60) {
     return {
-      text: "text-amber-700",
-      bg: "bg-amber-50",
-      border: "border-amber-200",
-      badge: "bg-amber-50 text-amber-700 border-amber-200",
-      accent: "#D97706",
+      text: "text-neutral-800",
+      bg: "bg-neutral-50",
+      border: "border-neutral-200",
+      badge: "bg-neutral-100 text-neutral-800 border-neutral-200",
+      accent: "#52525b",
     };
   }
   return {
-    text: "text-rose-700",
-    bg: "bg-rose-50",
-    border: "border-rose-200",
-    badge: "bg-rose-50 text-rose-700 border-rose-200",
-    accent: "#E11D48",
+    text: "text-neutral-600",
+    bg: "bg-neutral-50",
+    border: "border-neutral-200",
+    badge: "bg-neutral-50 text-neutral-600 border-neutral-200",
+    accent: "#71717a",
   };
 }
 

@@ -3,9 +3,9 @@ import "./globals.css";
 import { Providers } from "./providers";
 
 export const metadata: Metadata = {
-  title: "APEX - Career Intelligence & Talent Matching Platform",
+  title: "APEX | Know Your Readiness. Find Your Best Fit.",
   description:
-    "AI-Powered Career Intelligence: JD Analytics, Resume Parsing, Profile Builder, Talent Check, and Skill Matching.",
+    "An AI-powered career intelligence platform to understand your skills, identify gaps, compare role requirements, and explore best-fit companies.",
 };
 
 export default function RootLayout({
@@ -15,7 +15,7 @@ export default function RootLayout({
 }) {
   return (
     <html lang="en">
-      <body className="font-sans antialiased text-slate-900 bg-[#FAF9F6]">
+      <body className="font-sans antialiased text-[#141414] bg-[#FAFAFA] selection:bg-neutral-200 selection:text-black">
         <Providers>{children}</Providers>
       </body>
     </html>
