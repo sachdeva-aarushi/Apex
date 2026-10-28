@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import io
+import logging
 import os
 import re
 import zipfile
@@ -11,14 +12,18 @@ from typing import List, Optional
 
 import docx
 
+logger = logging.getLogger(__name__)
+
 try:
     import fitz  # type: ignore
-except Exception:  # pragma: no cover - runtime fallback for missing native dependency
+except Exception as exc:  # pragma: no cover - runtime fallback for missing native dependency
+    logger.warning("PyMuPDF (fitz) import failed: %s. Relying on pypdf fallback.", exc)
     fitz = None
 
 try:
     from pypdf import PdfReader  # type: ignore
-except Exception:  # pragma: no cover
+except Exception as exc:  # pragma: no cover
+    logger.warning("pypdf import failed: %s.", exc)
     PdfReader = None
 
 MAX_DOCUMENT_SIZE_BYTES = 10 * 1024 * 1024
@@ -33,6 +38,15 @@ class ParsedDocument:
     is_empty: bool
     ocr_likely: bool = False
     warnings: List[str] = field(default_factory=list)
+
+
+def get_active_pdf_backend() -> str:
+    """Return the name of the active PDF parser library."""
+    if fitz is not None:
+        return "fitz"
+    if PdfReader is not None:
+        return "pypdf"
+    return "none"
 
 
 def _clean_text(raw_text: str) -> str:
@@ -68,32 +82,39 @@ def _ensure_supported_type(filename: str, file_bytes: bytes) -> str:
 
 
 def _extract_pdf_text(file_bytes: bytes) -> str:
+    errors: List[str] = []
+
+    # 1. Primary engine: PyMuPDF (fitz) - high-speed C-native extraction
     if fitz is not None:
         try:
             document = fitz.open(stream=file_bytes, filetype="pdf")
-        except Exception as exc:  # pragma: no cover - exercised by validation tests
-            raise ValueError("Unable to read PDF content.") from exc
+            try:
+                pages: List[str] = []
+                for page in document:
+                    pages.append(page.get_text("text"))
+                return "\n".join(pages)
+            finally:
+                document.close()
+        except Exception as exc:
+            errors.append(f"PyMuPDF: {exc}")
 
-        pages: List[str] = []
-        try:
-            for page in document:
-                pages.append(page.get_text("text"))
-            return "\n".join(pages)
-        finally:
-            document.close()
-
+    # 2. Resilient fallback: pypdf - pure-Python zero-native-dependency reader
     if PdfReader is not None:
         try:
             reader = PdfReader(io.BytesIO(file_bytes))
-            pages: List[str] = []
+            pages = []
             for page in reader.pages:
                 text = page.extract_text() or ""
                 pages.append(text)
             return "\n".join(pages)
-        except Exception as exc:  # pragma: no cover
-            raise ValueError("Unable to read PDF content.") from exc
+        except Exception as exc:
+            errors.append(f"pypdf: {exc}")
 
-    raise ValueError("No PDF parser is available in the current environment.")
+    if fitz is None and PdfReader is None:
+        raise ValueError("No PDF parser is available in the current environment.")
+
+    err_details = "; ".join(errors)
+    raise ValueError(f"Unable to read PDF content: {err_details}" if err_details else "Unable to read PDF content.")
 
 
 def _extract_docx_text(file_bytes: bytes) -> str:

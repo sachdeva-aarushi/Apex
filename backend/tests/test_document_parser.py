@@ -6,9 +6,11 @@ import io
 import pytest
 from app.services.document_parser_service import (
     MAX_DOCUMENT_SIZE_BYTES,
+    get_active_pdf_backend,
     parse_document_bytes,
     parse_file_to_text,
 )
+import app.services.document_parser_service as dps
 
 
 def test_parse_valid_pdf(sample_pdf_bytes: bytes):
@@ -20,6 +22,34 @@ def test_parse_valid_pdf(sample_pdf_bytes: bytes):
     assert "Kubernetes" in parsed.text
     assert not parsed.ocr_likely
     assert len(parsed.warnings) == 0
+
+
+def test_parse_pdf_via_pypdf_fallback(sample_pdf_bytes: bytes, monkeypatch):
+    """Verify that when fitz is unavailable, pypdf seamlessly parses the PDF."""
+    monkeypatch.setattr(dps, "fitz", None)
+    assert dps.get_active_pdf_backend() == "pypdf"
+
+    parsed = parse_document_bytes("resume_fallback.pdf", sample_pdf_bytes)
+    assert not parsed.is_empty
+    assert parsed.file_type == ".pdf"
+    assert "Alex Rivera" in parsed.text
+    assert "Kubernetes" in parsed.text
+
+
+def test_no_pdf_parser_available_error(sample_pdf_bytes: bytes, monkeypatch):
+    """Verify that if neither fitz nor pypdf is available, a clear error is raised."""
+    monkeypatch.setattr(dps, "fitz", None)
+    monkeypatch.setattr(dps, "PdfReader", None)
+    assert dps.get_active_pdf_backend() == "none"
+
+    with pytest.raises(ValueError, match="No PDF parser is available in the current environment"):
+        parse_document_bytes("resume_fail.pdf", sample_pdf_bytes)
+
+
+def test_parse_file_to_text_pdf(sample_pdf_bytes: bytes):
+    text = parse_file_to_text("resume.pdf", sample_pdf_bytes)
+    assert "Alex Rivera" in text
+    assert "Kubernetes" in text
 
 
 def test_parse_valid_docx(sample_docx_bytes: bytes):
@@ -90,4 +120,3 @@ def test_scanned_pdf_detection_emits_warning():
     parsed = parse_document_bytes("scanned_doc.pdf", low_text_bytes)
     assert parsed.ocr_likely is True
     assert any("OCR may be required" in w for w in parsed.warnings)
-
