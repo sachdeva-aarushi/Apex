@@ -4,7 +4,9 @@ Tests request validation, status codes, file upload, error handling, and legacy 
 """
 
 import io
+import pytest
 from fastapi.testclient import TestClient
+import app.services.document_parser_service as dps
 
 
 def test_health_endpoint(client: TestClient):
@@ -105,11 +107,17 @@ def test_legacy_backward_compatible_routes(client: TestClient, sample_pdf_bytes:
     files = {"file": ("resume.pdf", sample_pdf_bytes, "application/pdf")}
     res_upload = client.post("/api/v1/resume/upload", files=files)
     assert res_upload.status_code == 200
+    data_upload = res_upload.json()
+    assert data_upload["contact_info"]["name"] == "Alex Rivera"
+    assert any(s["name"] == "Kubernetes" for s in data_upload["skills"])
 
     # Legacy /resume/upload (used by frontend)
     files2 = {"file": ("resume.pdf", sample_pdf_bytes, "application/pdf")}
     res_frontend = client.post("/resume/upload", files=files2)
     assert res_frontend.status_code == 200
+    data_frontend = res_frontend.json()
+    assert data_frontend["contact_info"]["name"] == "Alex Rivera"
+    assert any(s["name"] == "Go" for s in data_frontend["skills"])
 
     # Legacy /jd/upload (used by frontend)
     txt_content = b"Job Title: SWE\nCompany: Oracle\nRequirements: Java, SQL"
@@ -117,3 +125,27 @@ def test_legacy_backward_compatible_routes(client: TestClient, sample_pdf_bytes:
     res_jd_frontend = client.post("/jd/upload", files=files3)
     assert res_jd_frontend.status_code == 200
 
+
+def test_resume_upload_via_pypdf_when_fitz_unavailable(client: TestClient, sample_pdf_bytes: bytes, monkeypatch):
+    """Verify POST /resume/upload succeeds seamlessly via pypdf fallback when fitz is disabled."""
+    monkeypatch.setattr(dps, "fitz", None)
+    assert dps.get_active_pdf_backend() == "pypdf"
+
+    files = {"file": ("resume_fallback.pdf", sample_pdf_bytes, "application/pdf")}
+    res = client.post("/resume/upload", files=files)
+    assert res.status_code == 200
+    data = res.json()
+    assert data["contact_info"]["name"] == "Alex Rivera"
+    assert any(s["name"] == "Kubernetes" for s in data["skills"])
+
+
+def test_resume_upload_error_when_no_pdf_parser(client: TestClient, sample_pdf_bytes: bytes, monkeypatch):
+    """Verify POST /resume/upload returns HTTP 400 when neither parser is installed."""
+    monkeypatch.setattr(dps, "fitz", None)
+    monkeypatch.setattr(dps, "PdfReader", None)
+    assert dps.get_active_pdf_backend() == "none"
+
+    files = {"file": ("resume_none.pdf", sample_pdf_bytes, "application/pdf")}
+    res = client.post("/resume/upload", files=files)
+    assert res.status_code == 400
+    assert "No PDF parser is available in the current environment" in res.json()["detail"]
