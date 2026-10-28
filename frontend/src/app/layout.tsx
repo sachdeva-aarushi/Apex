@@ -5,7 +5,7 @@ import { Providers } from "./providers";
 export const metadata: Metadata = {
   title: "APEX - Career Intelligence & Precision Talent Matching",
   description:
-    "Autonomous Career Intelligence platform: JD Analytics, Resume Parsing, Profile Builder, Talent Check, and Skill Matching.",
+    "An AI-powered career intelligence platform to understand your skills, identify gaps, compare role requirements, and explore best-fit companies.",
   icons: {
     icon: "/images/apex-logo.png",
     shortcut: "/images/apex-logo.png",
@@ -20,7 +20,7 @@ export default function RootLayout({
 }) {
   return (
     <html lang="en" className="scroll-smooth">
-      <body className="font-sans antialiased text-[#111413] bg-[#F4F0E8] selection:bg-[#E85D26] selection:text-white">
+      <body className="font-sans antialiased text-[#141414] bg-[#FAFAFA] selection:bg-neutral-200 selection:text-black">
         <Providers>{children}</Providers>
       </body>
     </html>

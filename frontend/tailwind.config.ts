@@ -46,11 +46,52 @@ const config: Config = {
           DEFAULT: "hsl(var(--card))",
           foreground: "hsl(var(--card-foreground))",
         },
+        // Mobbin Monochrome Tokens
+        canvas: {
+          DEFAULT: "#ffffff",
+          soft: "#f4f4f5",
+          subtle: "#fafafa",
+        },
+        field: "#f4f4f5",
+        hairline: {
+          DEFAULT: "#e4e4e7",
+          soft: "#f4f4f5",
+          strong: "#d4d4d8",
+        },
+        ink: {
+          DEFAULT: "#141414",
+          soft: "#27272a",
+          muted: "#71717a",
+          faint: "#a1a1aa",
+        },
+        // Dark Shell Tokens (Navbar & Floating Sidebar)
+        shell: {
+          DEFAULT: "#0f0f11",
+          elevated: "#161619",
+          card: "#18181c",
+          border: "#27272a",
+          hover: "#222226",
+          muted: "#71717a",
+          faint: "#52525b",
+          highlight: "rgba(255, 255, 255, 0.08)",
+        },
       },
       borderRadius: {
         lg: "var(--radius)",
         md: "calc(var(--radius) - 2px)",
         sm: "calc(var(--radius) - 4px)",
+        squircle: "30%",
+        capsule: "9999px",
+        "2.5xl": "1.25rem",
+        "3xl": "1.5rem",
+      },
+      boxShadow: {
+        subtle: "0 1px 2px 0 rgba(0, 0, 0, 0.04)",
+        card: "0 1px 3px 0 rgba(0, 0, 0, 0.04), 0 6px 16px -4px rgba(0, 0, 0, 0.03)",
+        "card-hover": "0 8px 24px -4px rgba(0, 0, 0, 0.08), 0 2px 6px -2px rgba(0, 0, 0, 0.04)",
+        capsule: "0 16px 40px -8px rgba(0, 0, 0, 0.35), 0 0 0 1px rgba(255, 255, 255, 0.06)",
+        "capsule-light": "0 12px 32px -4px rgba(0, 0, 0, 0.08), 0 0 0 1px rgba(0, 0, 0, 0.04)",
+        spotlight: "0 0 50px -10px rgba(0, 0, 0, 0.12)",
       },
       keyframes: {
         modalPop: {
@@ -77,3 +118,4 @@ const config: Config = {
 };
 
 export default config;
+

@@ -1,6 +1,6 @@
 "use client";
 
-import React from "react";
+import React, { useState } from "react";
 import Link from "next/link";
 import Image from "next/image";
 import { usePathname } from "next/navigation";
@@ -14,161 +14,245 @@ import {
   Bot,
   Zap,
   ChevronRight,
-  Sparkle,
+  Menu,
+  X,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { useAuth } from "@/hooks/useAuth";
+import { useProfile } from "@/hooks/useProfile";
 
 const navigationItems = [
-  { 
-    name: "Dashboard", 
-    href: "/dashboard", 
+  {
+    name: "Dashboard",
+    href: "/dashboard",
     icon: LayoutDashboard,
     badge: null,
-    accent: "text-indigo-600",
   },
-  { 
-    name: "JD Analytics", 
-    href: "/jd-analytics", 
+  {
+    name: "JD Analytics",
+    href: "/jd-analytics",
     icon: FileSearch,
     badge: "Core",
-    accent: "text-violet-600",
   },
-  { 
-    name: "Resume Parser", 
-    href: "/resume-parser", 
+  {
+    name: "Resume Parser",
+    href: "/resume-parser",
     icon: FileText,
     badge: "AI",
-    accent: "text-blue-600",
   },
-  { 
-    name: "Profile Builder", 
-    href: "/profile", 
+  {
+    name: "Profile Builder",
+    href: "/profile",
     icon: UserCheck,
     badge: null,
-    accent: "text-emerald-600",
   },
-  { 
-    name: "Talent Check", 
-    href: "/talent-check", 
+  {
+    name: "Talent Check",
+    href: "/talent-check",
     icon: ShieldCheck,
-    badge: "Benchmark",
-    accent: "text-rose-600",
+    badge: "Radar",
   },
-  { 
-    name: "Skill Match", 
-    href: "/skill-match", 
+  {
+    name: "Skill Match",
+    href: "/skill-match",
     icon: Sparkles,
     badge: "Vectors",
-    accent: "text-amber-600",
   },
-  { 
-    name: "AI Career Advisor", 
-    href: "/chat", 
+  {
+    name: "AI Career Advisor",
+    href: "/chat",
     icon: Bot,
     badge: "RAG",
-    accent: "text-cyan-600",
   },
 ];
 
 export function Sidebar() {
   const pathname = usePathname();
+  const [mobileOpen, setMobileOpen] = useState(false);
+  const { candidateId } = useAuth();
+  const { profile } = useProfile(candidateId);
+
+  // Dynamic Profile Status % sourced strictly from profile state (consistent with Profile Builder)
+  const profilePercentage = React.useMemo(() => {
+    let score = 0;
+    if (profile) {
+      if (profile.headline) score += 20;
+      if (profile.summary) score += 20;
+      if (profile.skill_levels && Object.keys(profile.skill_levels).length > 0) score += 20;
+      if (profile.culture_preferences && Object.keys(profile.culture_preferences).length > 0) score += 20;
+      if (profile.achievements && profile.achievements.length > 0) score += 20;
+      return score;
+    }
+    // Default demo state matching Profile Builder's initial configuration
+    return 100;
+  }, [profile]);
 
   return (
-    <aside className="w-64 border-r border-slate-200/80 bg-white/90 flex flex-col backdrop-blur-xl h-screen sticky top-0 shrink-0 shadow-xs z-30">
-      {/* Brand Header */}
-      <div className="flex items-center gap-3 px-6 h-16 border-b border-slate-200/80 bg-white/50">
-        <Link href="/" className="flex items-center gap-2.5 group">
-          <div className="w-9 h-9 rounded-xl bg-white border border-slate-200 flex items-center justify-center shadow-xs overflow-hidden p-1 group-hover:scale-105 transition-transform duration-200">
-            <Image
-              src="/images/apex-logo.png"
-              alt="APEX Logo"
-              width={28}
-              height={28}
-              className="w-full h-full object-contain"
-            />
-          </div>
-          <div>
-            <span className="font-extrabold text-lg tracking-tight text-slate-900 group-hover:text-indigo-600 transition-colors">
-              APEX
-            </span>
-            <span className="block text-[9.5px] uppercase font-bold text-indigo-600 -mt-1 tracking-widest">
-              Career Intel
-            </span>
-          </div>
-        </Link>
+<>
       </div>
 
-      {/* Nav List */}
-      <nav className="flex-1 p-3.5 space-y-1 overflow-y-auto">
-        <div className="text-[10.5px] font-bold uppercase tracking-wider text-slate-400 px-3 py-2 flex items-center justify-between">
-          <span>Platform Modules</span>
-          <Sparkle className="h-3 w-3 text-indigo-400" />
-        </div>
-        
-        {navigationItems.map((item) => {
-          const isActive =
-            pathname === item.href ||
-            (item.href !== "/dashboard" && pathname.startsWith(item.href));
-          const Icon = item.icon;
+      {/* Mobile Drawer Backdrop & Capsule */}
+      {mobileOpen && (
+        <div
+          className="lg:hidden fixed inset-0 bg-black/60 backdrop-blur-sm z-40 animate-fadeIn"
+          onClick={() => setMobileOpen(false)}
+        >
+          <div
+            className="fixed inset-x-4 bottom-20 max-w-sm mx-auto bg-[#0E0E11] border border-[#27272A] rounded-3xl p-4 shadow-capsule text-white space-y-2 z-50 animate-fadeIn"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-center justify-between pb-3 border-b border-[#27272A] px-2">
+              <div className="flex items-center gap-2">
+                <div className="w-7 h-7 rounded-lg bg-white flex items-center justify-center p-0.5">
+                  <img src="/apex-logo.png" alt="APEX" className="h-full w-full object-contain" />
+                </div>
+                <span className="font-bold text-sm tracking-tight">APEX Navigation</span>
+              </div>
+              <button
+                type="button"
+                onClick={() => setMobileOpen(false)}
+                className="p-1 rounded-full text-neutral-400 hover:text-white"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+            <div className="space-y-1 py-1 max-h-[55vh] overflow-y-auto">
+              {navigationItems.map((item) => {
+                const isActive =
+                  pathname === item.href ||
+                  (item.href !== "/dashboard" && pathname.startsWith(item.href));
+                const Icon = item.icon;
 
-          return (
-            <Link
-              key={item.href}
-              href={item.href}
-              className={cn(
-                "flex items-center justify-between px-3 py-2.5 rounded-xl text-sm font-medium transition-all duration-200 group relative",
-                isActive
-                  ? "bg-indigo-50/90 text-indigo-700 font-semibold border border-indigo-200/70 shadow-xs"
-                  : "text-slate-600 hover:text-slate-900 hover:bg-slate-100/70"
-              )}
-            >
-              <div className="flex items-center gap-3">
-                <div
+                return (
+                  <Link
+                    key={item.href}
+                    href={item.href}
+                    onClick={() => setMobileOpen(false)}
+                    className={cn(
+                      "flex items-center justify-between px-3.5 py-2.5 rounded-full text-xs font-medium transition-all",
+                      isActive
+                        ? "bg-white text-black font-semibold shadow-xs"
+                        : "text-neutral-300 hover:bg-[#1E1E22] hover:text-white"
+                    )}
+                  >
+                    <div className="flex items-center gap-3">
+                      <Icon className="h-4 w-4" />
+                      <span>{item.name}</span>
+                    </div>
+                    {item.badge && (
+                      <span
+                        className={cn(
+                          "text-[10px] px-2 py-0.5 rounded-full",
+                          isActive
+                            ? "bg-neutral-100 text-neutral-800"
+                            : "bg-[#1E1E22] text-neutral-400"
+                        )}
+                      >
+                        {item.badge}
+                      </span>
+                    )}
+                  </Link>
+                );
+              })}
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Desktop Floating Capsule Navigation */}
+      <aside className="hidden lg:flex flex-col justify-between my-4 ml-4 h-[calc(100vh-2rem)] sticky top-4 w-60 rounded-[28px] bg-[#0E0E11]/95 border border-[#27272A] shadow-capsule z-30 shrink-0 backdrop-blur-2xl p-3.5 text-white">
+        {/* Brand Lockup */}
+        <div>
+          <div className="flex items-center gap-3 px-3 py-2.5 rounded-2xl bg-[#16161A] border border-[#27272A] mb-3">
+            <Link href="/" className="flex items-center gap-2.5 group w-full">
+              <div className="w-8 h-8 rounded-xl bg-white flex items-center justify-center p-1 shadow-xs group-hover:scale-105 transition-transform duration-200">
+                <img src="/apex-logo.png" alt="APEX" className="h-full w-full object-contain" />
+              </div>
+              <div className="flex-1 min-w-0">
+                <span className="font-extrabold text-sm tracking-tight text-white block truncate">
+                  APEX
+                </span>
+                <span className="block text-[9px] uppercase font-semibold text-neutral-400 tracking-wider truncate">
+                  Career Intelligence
+                </span>
+              </div>
+            </Link>
+          </div>
+
+          {/* Section Divider */}
+          <div className="px-3 pt-2 pb-1.5 flex items-center justify-between text-[10px] font-semibold uppercase tracking-wider text-neutral-500">
+            <span>Modules</span>
+          </div>
+
+          {/* Nav List */}
+          <nav className="space-y-1">
+            {navigationItems.map((item) => {
+              const isActive =
+                pathname === item.href ||
+                (item.href !== "/dashboard" && pathname.startsWith(item.href));
+              const Icon = item.icon;
+
+              return (
+                <Link
+                  key={item.href}
+                  href={item.href}
                   className={cn(
-                    "w-7 h-7 rounded-lg flex items-center justify-center transition-colors",
+                    "flex items-center justify-between px-3.5 py-2.5 rounded-full text-xs font-medium transition-all duration-200 group relative",
                     isActive
-                      ? "bg-indigo-600 text-white shadow-xs"
-                      : "bg-slate-100 text-slate-500 group-hover:bg-slate-200 group-hover:text-slate-700"
+                      ? "bg-white text-black font-semibold shadow-xs"
+                      : "text-neutral-400 hover:text-white hover:bg-[#1C1C20]"
                   )}
                 >
-                  <Icon className="h-4 w-4" />
-                </div>
-                <span>{item.name}</span>
-              </div>
+                  <div className="flex items-center gap-3">
+                    <Icon
+                      className={cn(
+                        "h-4 w-4 transition-colors",
+                        isActive ? "text-black" : "text-neutral-400 group-hover:text-white"
+                      )}
+                    />
+                    <span className="truncate">{item.name}</span>
+                  </div>
 
-              {item.badge && !isActive && (
-                <span className="text-[10px] font-semibold px-1.5 py-0.5 rounded-md bg-slate-100 text-slate-500 border border-slate-200/60">
-                  {item.badge}
+                  {item.badge && !isActive && (
+                    <span className="text-[10px] font-medium px-2 py-0.5 rounded-full bg-[#1C1C20] text-neutral-400 border border-[#27272A]">
+                      {item.badge}
+                    </span>
+                  )}
+
+                  {isActive && (
+                    <span className="w-1.5 h-1.5 rounded-full bg-black shrink-0" />
+                  )}
+                </Link>
+              );
+            })}
+          </nav>
+        </div>
+
+        {/* Profile Status Footer Capsule */}
+        <div className="pt-2">
+          <Link href="/profile" className="block group">
+            <div className="bg-[#16161A] rounded-2xl p-3 border border-[#27272A] group-hover:border-neutral-600 transition-all shadow-xs">
+              <div className="flex items-center justify-between text-[11px] mb-1.5 font-medium">
+                <span className="text-neutral-400">Profile Status</span>
+                <span className="text-white font-bold bg-[#27272A] px-2 py-0.5 rounded-full text-[10px]">
+                  {profilePercentage}%
                 </span>
-              )}
-              {isActive && (
-                <ChevronRight className="h-4 w-4 text-indigo-500" />
-              )}
-            </Link>
-          );
-        })}
-      </nav>
-
-      {/* Profile Snapshot Footer */}
-      <div className="p-4 border-t border-slate-200/80 bg-slate-50/60">
-        <Link href="/profile" className="block group">
-          <div className="bg-white rounded-xl p-3 border border-slate-200/90 shadow-xs hover:border-indigo-200 hover:shadow-sm transition-all">
-            <div className="flex items-center justify-between text-xs mb-1.5">
-              <span className="font-semibold text-slate-700">Profile Strength</span>
-              <span className="text-emerald-700 font-bold bg-emerald-50 px-1.5 py-0.2 rounded border border-emerald-200/60">
-                85% Ready
-              </span>
+              </div>
+              <div className="w-full bg-[#27272A] h-1.5 rounded-full overflow-hidden">
+                <div
+                  className="bg-white h-full rounded-full transition-all duration-500"
+                  style={{ width: `${profilePercentage}%` }}
+                />
+              </div>
+              <div className="mt-2.5 pt-2 border-t border-[#27272A] flex items-center justify-between text-[10px] text-neutral-400 group-hover:text-neutral-200 transition-colors">
+                <span>12 Benchmark Axes</span>
+                <ChevronRight className="h-3 w-3" />
+              </div>
             </div>
-            <div className="w-full bg-slate-100 h-2 rounded-full overflow-hidden">
-              <div className="bg-gradient-to-r from-indigo-500 to-emerald-500 h-full w-[85%] rounded-full transition-all duration-500" />
-            </div>
-            <span className="text-[11px] text-slate-400 group-hover:text-indigo-600 mt-2 flex items-center justify-between transition-colors">
-              <span>View 12 Skill Axes</span>
-              <ChevronRight className="h-3.5 w-3.5" />
-            </span>
-          </div>
-        </Link>
-      </div>
-    </aside>
+          </Link>
+        </div>
+      </aside>
+    </>
   );
 }
+
