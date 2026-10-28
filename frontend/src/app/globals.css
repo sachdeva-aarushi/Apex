@@ -25,6 +25,16 @@
   100% { transform: translateX(-50%); }
 }
 
+@keyframes floatingPath {
+  0% { stroke-dashoffset: 1400; }
+  100% { stroke-dashoffset: 0; }
+}
+
+.floating-path-line {
+  stroke-dasharray: 500 350;
+  animation: floatingPath linear infinite;
+}
+
 .animate-marquee {
   display: flex;
   width: max-content;
@@ -74,6 +84,7 @@
   html {
     scroll-behavior: smooth;
   }
+}
 
 body {
   color: hsl(var(--foreground));
