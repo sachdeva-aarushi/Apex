@@ -21,6 +21,7 @@ from app.routers import (
     chat_router,
     companies_router,
     auth_router,
+    rag_router,
 )
 
 load_dotenv()
@@ -31,13 +32,13 @@ FRONTEND_URL = os.getenv("FRONTEND_URL", "http://localhost:3000")
 @asynccontextmanager
 async def lifespan(app: FastAPI) -> AsyncGenerator[None, None]:
     """Application lifespan context manager for startup and shutdown routines."""
-    print("🚀 APEX Backend initialized successfully.")
+    print("🚀 RADIX / APEX Backend initialized successfully.")
     yield
-    print("🛑 APEX Backend shutting down.")
+    print("🛑 RADIX / APEX Backend shutting down.")
 
 
 app = FastAPI(
-    title="APEX Career Intelligence API",
+    title="RADIX Career Intelligence API",
     description="Adaptive Profile & Experience eXaminer API for candidate talent checks, JD analytics, and career intelligence.",
     version="1.0.0",
     lifespan=lifespan,
@@ -58,16 +59,32 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
-# Mount feature routers
+# Mount primary API v1 feature routers
 app.include_router(auth_router)
 app.include_router(profile_router)
 app.include_router(jd_router)
 app.include_router(resume_router)
+app.include_router(rag_router)
 app.include_router(talent_check_router)
 app.include_router(skill_match_router)
 app.include_router(best_fit_router)
 app.include_router(chat_router)
 app.include_router(companies_router)
+
+# Mount backward-compatible un-prefixed aliases for frontend fetchApi
+from app.routers.resume_parser import upload_resume
+from app.routers.jd_analytics import upload_job_description
+from app.models.contract import ResumeExtraction, JDExtraction
+from fastapi import APIRouter
+
+legacy_resume_router = APIRouter(prefix="/resume", tags=["Legacy Aliases"])
+legacy_resume_router.add_api_route("/upload", upload_resume, methods=["POST"], response_model=ResumeExtraction)
+
+legacy_jd_router = APIRouter(prefix="/jd", tags=["Legacy Aliases"])
+legacy_jd_router.add_api_route("/upload", upload_job_description, methods=["POST"], response_model=JDExtraction)
+
+app.include_router(legacy_resume_router)
+app.include_router(legacy_jd_router)
 
 
 @app.get("/health", tags=["System"])
@@ -75,7 +92,7 @@ async def health_check():
     """Service health and readiness check."""
     return {
         "status": "healthy",
-        "service": "APEX Career Intelligence Platform",
+        "service": "RADIX Career Intelligence Platform",
         "version": "1.0.0",
     }
 

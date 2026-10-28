@@ -4,7 +4,7 @@ Single source of truth for all API responses, domain entities, and data exchange
 """
 
 from datetime import datetime
-from typing import Dict, List, Optional
+from typing import Any, Dict, List, Optional
 from pydantic import BaseModel, Field
 
 
@@ -14,6 +14,7 @@ class Skill(BaseModel):
     category: str = Field(..., description="Skill category (e.g. Frontend, Backend, ML, DevOps)")
     confidence: float = Field(default=1.0, ge=0.0, le=1.0, description="Extraction or match confidence score")
     level: Optional[int] = Field(default=None, ge=1, le=10, description="Candidate or required proficiency level (1-10)")
+    is_required: Optional[bool] = Field(default=None, description="Whether skill is mandatory/required vs preferred")
 
 
 class CulturePreferences(BaseModel):
@@ -25,6 +26,33 @@ class CulturePreferences(BaseModel):
     innovation_appetite: int = Field(default=8, ge=1, le=10, description="Desire for bleeding-edge vs stable mature tech")
 
 
+class EducationDetail(BaseModel):
+    """Detailed education entry extracted from a candidate resume."""
+    degree: Optional[str] = Field(default=None, description="Degree or certificate name (e.g. B.Tech, M.S.)")
+    institution: Optional[str] = Field(default=None, description="College, university, or institute name")
+    graduation_year: Optional[str] = Field(default=None, description="Graduation year or dates attended")
+    field_of_study: Optional[str] = Field(default=None, description="Major, discipline, or field of study")
+
+
+class WorkExperience(BaseModel):
+    """Detailed work experience or internship entry."""
+    title: Optional[str] = Field(default=None, description="Job or role title")
+    company: Optional[str] = Field(default=None, description="Employer or organization")
+    start_date: Optional[str] = Field(default=None, description="Start date or period")
+    end_date: Optional[str] = Field(default=None, description="End date or 'Present'")
+    description: Optional[str] = Field(default=None, description="Summary of responsibilities and achievements")
+    technologies: List[str] = Field(default_factory=list, description="Technologies and skills used")
+    is_internship: bool = Field(default=False, description="Whether this position was an internship")
+
+
+class ProjectDetail(BaseModel):
+    """Extracted personal or professional project."""
+    name: Optional[str] = Field(default=None, description="Project title or name")
+    description: Optional[str] = Field(default=None, description="Description of the project")
+    technologies: List[str] = Field(default_factory=list, description="Technologies, libraries, and tools used")
+    link: Optional[str] = Field(default=None, description="URL or repository link if present")
+
+
 class JDExtraction(BaseModel):
     """Structured extraction result from a Job Description."""
     job_title: str = Field(..., description="Detected job title")
@@ -33,6 +61,26 @@ class JDExtraction(BaseModel):
     skills: List[Skill] = Field(default_factory=list, description="Extracted required and preferred technical skills")
     culture_hints: List[str] = Field(default_factory=list, description="Culture signals extracted from JD text")
     raw_summary: Optional[str] = Field(default=None, description="Concise role overview")
+    role_description: Optional[str] = Field(default=None, description="Detailed role overview/summary")
+    required_skills: List[Skill] = Field(default_factory=list, description="Mandatory/required skills from source")
+    preferred_skills: List[Skill] = Field(default_factory=list, description="Preferred/nice-to-have skills from source")
+    programming_languages: List[str] = Field(default_factory=list, description="Identified programming languages")
+    frameworks_and_libraries: List[str] = Field(default_factory=list, description="Identified frameworks and libraries")
+    tools_and_platforms: List[str] = Field(default_factory=list, description="Identified tools, platforms, and databases")
+    experience_requirements: List[str] = Field(default_factory=list, description="Extracted experience requirement statements")
+    education_requirements: List[str] = Field(default_factory=list, description="Extracted education requirements")
+    qualifications: List[str] = Field(default_factory=list, description="List of qualification bullet points")
+    responsibilities: List[str] = Field(default_factory=list, description="Key job responsibilities")
+    soft_skills: List[str] = Field(default_factory=list, description="Relevant interpersonal and soft skills")
+    seniority_level: Optional[str] = Field(default=None, description="Inferred seniority level (e.g. Entry, Mid, Senior, Lead)")
+    normalized_skills: List[str] = Field(default_factory=list, description="Canonical names of all extracted skills")
+    evidence: Dict[str, Any] = Field(default_factory=dict, description="Source snippets supporting extractions")
+    warnings: List[str] = Field(default_factory=list, description="Parsing or extraction warnings")
+
+
+class JDAnalyzeRequest(BaseModel):
+    """Request payload for text-based JD analysis."""
+    text: Optional[str] = Field(default=None, description="Raw job description text")
 
 
 class ResumeContact(BaseModel):
@@ -52,7 +100,18 @@ class ResumeExtraction(BaseModel):
     skills: List[Skill] = Field(default_factory=list)
     experience_years: Optional[float] = None
     education: List[str] = Field(default_factory=list)
+    education_details: List[EducationDetail] = Field(default_factory=list, description="Structured education records")
+    work_experience: List[WorkExperience] = Field(default_factory=list, description="Work experience timeline")
+    internships: List[WorkExperience] = Field(default_factory=list, description="Internships timeline")
+    projects: List[ProjectDetail] = Field(default_factory=list, description="Projects portfolio")
+    programming_languages: List[str] = Field(default_factory=list, description="Extracted programming languages")
+    frameworks_and_libraries: List[str] = Field(default_factory=list, description="Extracted frameworks and libraries")
+    tools_and_platforms: List[str] = Field(default_factory=list, description="Extracted tools, cloud platforms, and databases")
+    certifications: List[str] = Field(default_factory=list, description="Extracted certifications and credentials")
+    achievements: List[str] = Field(default_factory=list, description="Extracted awards, honors, and achievements")
     raw_sections: Dict[str, str] = Field(default_factory=dict)
+    evidence: Dict[str, Any] = Field(default_factory=dict, description="Source text evidence mapping")
+    warnings: List[str] = Field(default_factory=list, description="Document processing or extraction warnings")
 
 
 class CandidateProfile(BaseModel):
