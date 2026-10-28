@@ -89,6 +89,16 @@ export function Sidebar() {
 
   return (
 <>
+      {/* Mobile Floating Trigger Pill */}
+      <div className="lg:hidden fixed bottom-5 left-1/2 -translate-x-1/2 z-50">
+        <button
+          type="button"
+          onClick={() => setMobileOpen(!mobileOpen)}
+          className="flex items-center gap-2 px-5 py-2.5 rounded-full bg-[#0E0E11] text-white border border-[#27272A] shadow-capsule text-xs font-semibold backdrop-blur-xl active:scale-95 transition-all cursor-pointer"
+        >
+          {mobileOpen ? <X className="h-4 w-4" /> : <Menu className="h-4 w-4" />}
+          <span>{mobileOpen ? "Close Menu" : "Navigate APEX"}</span>
+        </button>
       </div>
 
       {/* Mobile Drawer Backdrop & Capsule */}
