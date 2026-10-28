@@ -16,7 +16,7 @@ export default function EditProfilePage() {
   const { profile, updateProfile, isUpdating } = useProfile(candidateId);
 
   return (
-    <div className="flex min-h-screen bg-[#FAF9F6] text-slate-900 selection:bg-indigo-100 selection:text-indigo-900">
+    <div className="flex min-h-screen bg-[#FAFAFA] text-[#141414] selection:bg-neutral-200 selection:text-black">
       <Sidebar />
       <div className="flex-1 flex flex-col min-w-0">
         <Header />
@@ -25,7 +25,7 @@ export default function EditProfilePage() {
           subtitle="Modifying existing profile parameters creates a new version increment (e.g. v2 -> v3) and refreshes company benchmarks."
           actions={
             <Link href="/profile">
-              <Button variant="outline" className="gap-2 border-slate-200 text-xs font-semibold">
+              <Button variant="outline" className="gap-2 border-[#E4E4E7] text-xs font-semibold rounded-full hover:bg-neutral-100">
                 <ArrowLeft className="h-4 w-4" /> Back to Overview
               </Button>
             </Link>

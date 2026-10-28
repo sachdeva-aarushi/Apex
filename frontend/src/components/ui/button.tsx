@@ -10,28 +10,28 @@ export interface ButtonProps
 const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
   ({ className, variant = "default", size = "default", ...props }, ref) => {
     const baseStyles =
-      "inline-flex items-center justify-center whitespace-nowrap rounded-xl text-sm font-medium transition-all duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 select-none cursor-pointer active:scale-[0.98]";
+      "inline-flex items-center justify-center whitespace-nowrap rounded-full text-xs font-semibold tracking-tight transition-all duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-neutral-900 focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-40 select-none cursor-pointer active:scale-[0.98]";
 
     const variantStyles = {
       default:
-        "bg-indigo-600 text-white shadow-sm hover:bg-indigo-700 hover:shadow-md hover:shadow-indigo-500/20 active:bg-indigo-800",
+        "bg-[#141414] text-white hover:bg-[#262626] shadow-sm hover:shadow-subtle active:bg-black",
       destructive:
-        "bg-rose-600 text-white shadow-sm hover:bg-rose-700 hover:shadow-rose-500/20",
+        "bg-[#262626] text-white border border-neutral-800 hover:bg-[#333333]",
       outline:
-        "border border-slate-200 bg-white text-slate-800 shadow-sm hover:bg-slate-50 hover:text-slate-900 hover:border-slate-300",
+        "border border-[#E4E4E7] bg-white text-[#141414] shadow-xs hover:bg-[#F4F4F5] hover:border-[#D4D4D8]",
       secondary:
-        "bg-slate-100 text-slate-800 hover:bg-slate-200/80 active:bg-slate-200",
+        "bg-[#F4F4F5] text-[#141414] border border-transparent hover:bg-[#EAEAEA] active:bg-[#E0E0E0]",
       ghost:
-        "text-slate-600 hover:bg-slate-100/80 hover:text-slate-900",
+        "text-[#141414] hover:bg-[#F4F4F5] hover:text-black",
       link:
-        "text-indigo-600 underline-offset-4 hover:underline hover:text-indigo-700 p-0 h-auto",
+        "text-[#141414] underline-offset-4 hover:underline p-0 h-auto font-medium",
     };
 
     const sizeStyles = {
-      default: "h-10 px-4 py-2",
-      sm: "h-8 rounded-lg px-3 text-xs",
-      lg: "h-12 rounded-xl px-7 text-base font-semibold",
-      icon: "h-10 w-10 p-0",
+      default: "h-9 px-4 py-2",
+      sm: "h-7.5 rounded-full px-3 text-[11px]",
+      lg: "h-11 rounded-full px-6 text-sm",
+      icon: "h-9 w-9 p-0 rounded-full",
     };
 
     return (

@@ -12,6 +12,7 @@ import { useTalentCheck } from "@/hooks/useTalentCheck";
 import { useAuth } from "@/hooks/useAuth";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { SpotlightCard } from "@/components/ui/spotlight-card";
 import { ShieldCheck, Loader2, Sparkles, CheckCircle2 } from "lucide-react";
 
 export default function TalentCheckPage() {
@@ -38,7 +39,7 @@ export default function TalentCheckPage() {
         ];
 
   return (
-    <div className="flex min-h-screen bg-[#FAF9F6] text-slate-900 selection:bg-indigo-100 selection:text-indigo-900">
+    <div className="flex min-h-screen bg-[#FAFAFA] text-[#141414] selection:bg-neutral-200 selection:text-black">
       <Sidebar />
       <div className="flex-1 flex flex-col min-w-0">
         <Header />
@@ -47,8 +48,8 @@ export default function TalentCheckPage() {
           subtitle="Simulate candidate readiness against target engineering bars with 12-axis radar visualization and gap topic remediation."
         >
           {/* Controls Bar */}
-          <Card className="bg-white border-slate-200/90 shadow-sm">
-            <CardContent className="p-6 flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+          <SpotlightCard className="bg-white border-[#E4E4E7] shadow-xs p-6">
+            <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
               <div className="w-full sm:max-w-md">
                 <CompanySelector
                   companies={companyList}
@@ -61,7 +62,7 @@ export default function TalentCheckPage() {
               <Button
                 onClick={handleEvaluate}
                 disabled={isEvaluating}
-                className="gap-2 bg-indigo-600 hover:bg-indigo-700 text-white shadow-sm shrink-0 h-10 px-6 font-semibold"
+                className="gap-2 bg-[#141414] hover:bg-neutral-800 text-white shadow-xs shrink-0 h-10 px-6 font-semibold rounded-full"
               >
                 {isEvaluating ? (
                   <>
@@ -75,8 +76,8 @@ export default function TalentCheckPage() {
                   </>
                 )}
               </Button>
-            </CardContent>
-          </Card>
+            </div>
+          </SpotlightCard>
 
           {/* Results View */}
           {result ? (
@@ -89,18 +90,18 @@ export default function TalentCheckPage() {
               />
 
               {/* Radar Chart */}
-              <Card className="bg-white border-slate-200/90 shadow-sm">
-                <CardHeader className="border-b border-slate-100 pb-4">
+              <Card className="bg-white border-[#E4E4E7] shadow-xs rounded-2xl overflow-hidden">
+                <CardHeader className="border-b border-[#E4E4E7] pb-4 px-6 pt-5">
                   <div className="flex items-center justify-between">
                     <div>
-                      <CardTitle className="text-base font-bold text-slate-900">
+                      <CardTitle className="text-base font-bold text-[#141414] tracking-tight">
                         12-Discipline Competency Radar
                       </CardTitle>
-                      <p className="text-xs text-slate-500 mt-0.5">
+                      <p className="text-xs text-neutral-500 mt-0.5">
                         Direct comparison between candidate profile and {result.company_name} engineering expectations.
                       </p>
                     </div>
-                    <span className="text-xs font-semibold px-2.5 py-1 rounded-full bg-indigo-50 text-indigo-700 border border-indigo-100">
+                    <span className="text-xs font-semibold px-2.5 py-1 rounded-full bg-neutral-100 text-neutral-800 border border-neutral-200">
                       Calibrated
                     </span>
                   </div>
@@ -118,27 +119,27 @@ export default function TalentCheckPage() {
             </div>
           ) : (
             /* Default Preview / Explainer State */
-            <div className="p-10 rounded-2xl bg-white border border-slate-200 text-center space-y-4 shadow-xs">
-              <div className="w-14 h-14 rounded-2xl bg-indigo-50 border border-indigo-100 flex items-center justify-center text-indigo-600 mx-auto shadow-xs">
-                <Sparkles className="h-7 w-7" />
+            <SpotlightCard className="p-10 rounded-2xl bg-white border border-[#E4E4E7] text-center space-y-4 shadow-xs">
+              <div className="w-14 h-14 rounded-2xl bg-neutral-100 border border-neutral-200/80 flex items-center justify-center text-[#141414] mx-auto shadow-xs">
+                <Sparkles className="h-6 w-6" />
               </div>
               <div className="space-y-1">
-                <h3 className="text-base font-bold text-slate-900">
+                <h3 className="text-base font-bold text-[#141414] tracking-tight">
                   Ready to Benchmark Your Profile?
                 </h3>
-                <p className="text-xs text-slate-500 max-w-md mx-auto leading-relaxed">
+                <p className="text-xs text-neutral-500 max-w-md mx-auto leading-relaxed">
                   Select an enterprise organization above (Google, Microsoft, Meta, Amazon, Oracle) and click “Run Readiness Assessment” to generate your real-time 12-axis radar.
                 </p>
               </div>
               <Button
                 onClick={handleEvaluate}
                 variant="outline"
-                className="gap-2 text-xs font-semibold"
+                className="gap-2 text-xs font-semibold rounded-full border-[#E4E4E7] hover:bg-neutral-50"
               >
-                <CheckCircle2 className="h-4 w-4 text-emerald-600" />
+                <CheckCircle2 className="h-4 w-4 text-[#141414]" />
                 <span>Simulate Google Benchmark</span>
               </Button>
-            </div>
+            </SpotlightCard>
           )}
         </PageWrapper>
       </div>

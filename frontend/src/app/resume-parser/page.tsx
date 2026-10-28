@@ -9,7 +9,7 @@ import { ResumeSkillList } from "@/components/resume/ResumeSkillList";
 import { ResumeContactInfo } from "@/components/resume/ResumeContactInfo";
 import { useResumeParser } from "@/hooks/useResumeParser";
 import { ResumeExtraction } from "@/types/apex";
-import { Card, CardContent } from "@/components/ui/card";
+import { SpotlightCard } from "@/components/ui/spotlight-card";
 import { GraduationCap, Briefcase, Award } from "lucide-react";
 
 export default function ResumeParserPage() {
@@ -48,7 +48,7 @@ export default function ResumeParserPage() {
   };
 
   return (
-    <div className="flex min-h-screen bg-[#FAF9F6] text-slate-900 selection:bg-indigo-100 selection:text-indigo-900">
+    <div className="flex min-h-screen bg-[#FAFAFA] text-[#141414] selection:bg-neutral-200 selection:text-black">
       <Sidebar />
       <div className="flex-1 flex flex-col min-w-0">
         <Header />
@@ -68,39 +68,35 @@ export default function ResumeParserPage() {
               {/* Experience & Education Highlights */}
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 {result.experience_years !== undefined && (
-                  <Card className="bg-white border-slate-200 shadow-xs">
-                    <CardContent className="p-5 flex items-center gap-3.5">
-                      <div className="w-10 h-10 rounded-xl bg-blue-50 border border-blue-100 flex items-center justify-center text-blue-600">
-                        <Briefcase className="h-5 w-5" />
-                      </div>
-                      <div>
-                        <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400 block">
-                          Total Industry Experience
-                        </span>
-                        <span className="text-lg font-extrabold text-slate-900">
-                          {result.experience_years} Years
-                        </span>
-                      </div>
-                    </CardContent>
-                  </Card>
+                  <SpotlightCard className="bg-white border-[#E4E4E7] shadow-xs p-5 flex items-center gap-3.5">
+                    <div className="w-10 h-10 rounded-xl bg-neutral-100 border border-neutral-200/80 flex items-center justify-center text-[#141414] shrink-0">
+                      <Briefcase className="h-5 w-5" />
+                    </div>
+                    <div>
+                      <span className="text-[10px] font-semibold uppercase tracking-wider text-neutral-400 block">
+                        Total Industry Experience
+                      </span>
+                      <span className="text-xl font-bold tracking-tight text-[#141414]">
+                        {result.experience_years} Years
+                      </span>
+                    </div>
+                  </SpotlightCard>
                 )}
 
                 {result.education && result.education.length > 0 && (
-                  <Card className="bg-white border-slate-200 shadow-xs">
-                    <CardContent className="p-5 flex items-center gap-3.5">
-                      <div className="w-10 h-10 rounded-xl bg-violet-50 border border-violet-100 flex items-center justify-center text-violet-600">
-                        <GraduationCap className="h-5 w-5" />
-                      </div>
-                      <div>
-                        <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400 block">
-                          Academic Background
-                        </span>
-                        <span className="text-xs font-semibold text-slate-800 line-clamp-1">
-                          {result.education[0]}
-                        </span>
-                      </div>
-                    </CardContent>
-                  </Card>
+                  <SpotlightCard className="bg-white border-[#E4E4E7] shadow-xs p-5 flex items-center gap-3.5">
+                    <div className="w-10 h-10 rounded-xl bg-neutral-100 border border-neutral-200/80 flex items-center justify-center text-[#141414] shrink-0">
+                      <GraduationCap className="h-5 w-5" />
+                    </div>
+                    <div>
+                      <span className="text-[10px] font-semibold uppercase tracking-wider text-neutral-400 block">
+                        Academic Background
+                      </span>
+                      <span className="text-xs font-semibold text-neutral-800 line-clamp-1">
+                        {result.education[0]}
+                      </span>
+                    </div>
+                  </SpotlightCard>
                 )}
               </div>
 

@@ -14,7 +14,7 @@ export default function ChatPage() {
   const { messages, sendMessage, isStreaming, error } = useChat(candidateId);
 
   return (
-    <div className="flex min-h-screen bg-[#FAF9F6] text-slate-900 selection:bg-indigo-100 selection:text-indigo-900">
+    <div className="flex min-h-screen bg-[#FAFAFA] text-[#141414] selection:bg-neutral-200 selection:text-black">
       <Sidebar />
       <div className="flex-1 flex flex-col min-w-0">
         <Header />
@@ -24,7 +24,7 @@ export default function ChatPage() {
           className="max-w-5xl"
         >
           {error && (
-            <div className="p-3.5 rounded-2xl bg-rose-50 border border-rose-200 text-rose-700 text-xs font-semibold shadow-xs">
+            <div className="p-3.5 rounded-2xl bg-neutral-100 border border-[#E4E4E7] text-[#141414] text-xs font-semibold shadow-xs">
               Notice: {error}
             </div>
           )}

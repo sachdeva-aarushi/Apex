@@ -1,6 +1,5 @@
 import React from "react";
-import { Card, CardContent } from "@/components/ui/card";
-import { getScoreColor } from "@/lib/utils";
+import { SpotlightCard } from "@/components/ui/spotlight-card";
 import { Target, Award, HeartHandshake } from "lucide-react";
 
 interface ScoreCardsProps {
@@ -14,65 +13,53 @@ export function ScoreCards({
   skillScore,
   cultureScore,
 }: ScoreCardsProps) {
-  const overallColors = getScoreColor(overallScore);
-  const skillColors = getScoreColor(skillScore);
-  const cultureColors = getScoreColor(cultureScore);
+  const cards = [
+    {
+      title: "Overall Readiness",
+      score: Math.round(overallScore),
+      subtitle: "Weighted composite alignment",
+      icon: Target,
+    },
+    {
+      title: "Technical Readiness",
+      score: Math.round(skillScore),
+      subtitle: "Across 12 competency axes",
+      icon: Award,
+    },
+    {
+      title: "Culture Alignment",
+      score: Math.round(cultureScore),
+      subtitle: "Cosine vector similarity",
+      icon: HeartHandshake,
+    },
+  ];
 
   return (
     <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-      {/* Overall Score */}
-      <Card className="bg-white border-slate-200/90 shadow-sm hover:border-indigo-200 transition-colors">
-        <CardContent className="p-6 flex items-center justify-between">
-          <div>
-            <p className="text-[11px] font-bold text-slate-400 uppercase tracking-wider">
-              Overall Readiness
-            </p>
-            <h2 className={`text-3xl font-black mt-1 ${overallColors.text}`}>
-              {Math.round(overallScore)}%
-            </h2>
-            <p className="text-[11px] text-slate-500 mt-1">Weighted composite alignment</p>
-          </div>
-          <div className={`w-12 h-12 rounded-2xl ${overallColors.bg} border ${overallColors.border} flex items-center justify-center ${overallColors.text} shadow-xs`}>
-            <Target className="h-6 w-6" />
-          </div>
-        </CardContent>
-      </Card>
-
-      {/* Skill Readiness */}
-      <Card className="bg-white border-slate-200/90 shadow-sm hover:border-emerald-200 transition-colors">
-        <CardContent className="p-6 flex items-center justify-between">
-          <div>
-            <p className="text-[11px] font-bold text-slate-400 uppercase tracking-wider">
-              Technical Readiness
-            </p>
-            <h2 className={`text-3xl font-black mt-1 ${skillColors.text}`}>
-              {Math.round(skillScore)}%
-            </h2>
-            <p className="text-[11px] text-slate-500 mt-1">Across 12 competency axes</p>
-          </div>
-          <div className={`w-12 h-12 rounded-2xl ${skillColors.bg} border ${skillColors.border} flex items-center justify-center ${skillColors.text} shadow-xs`}>
-            <Award className="h-6 w-6" />
-          </div>
-        </CardContent>
-      </Card>
-
-      {/* Culture Fit */}
-      <Card className="bg-white border-slate-200/90 shadow-sm hover:border-violet-200 transition-colors">
-        <CardContent className="p-6 flex items-center justify-between">
-          <div>
-            <p className="text-[11px] font-bold text-slate-400 uppercase tracking-wider">
-              Culture Alignment
-            </p>
-            <h2 className={`text-3xl font-black mt-1 ${cultureColors.text}`}>
-              {Math.round(cultureScore)}%
-            </h2>
-            <p className="text-[11px] text-slate-500 mt-1">Cosine vector similarity</p>
-          </div>
-          <div className={`w-12 h-12 rounded-2xl ${cultureColors.bg} border ${cultureColors.border} flex items-center justify-center ${cultureColors.text} shadow-xs`}>
-            <HeartHandshake className="h-6 w-6" />
-          </div>
-        </CardContent>
-      </Card>
+      {cards.map((card, idx) => {
+        const Icon = card.icon;
+        return (
+          <SpotlightCard
+            key={idx}
+            className="bg-white border-[#E4E4E7] shadow-xs p-5 transition-all"
+          >
+            <div className="flex items-center justify-between">
+              <div>
+                <p className="text-[10px] font-semibold text-neutral-400 uppercase tracking-wider">
+                  {card.title}
+                </p>
+                <h2 className="text-3xl font-black tracking-tight text-[#141414] mt-1.5">
+                  {card.score}%
+                </h2>
+                <p className="text-xs text-neutral-500 mt-1 font-medium">{card.subtitle}</p>
+              </div>
+              <div className="w-12 h-12 rounded-xl bg-neutral-100 border border-neutral-200/80 flex items-center justify-center text-[#141414] shrink-0">
+                <Icon className="h-5 w-5" />
+              </div>
+            </div>
+          </SpotlightCard>
+        );
+      })}
     </div>
   );
 }
