@@ -13,11 +13,23 @@ import { useAuth } from "@/hooks/useAuth";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { SpotlightCard } from "@/components/ui/spotlight-card";
-import { ShieldCheck, Loader2, Sparkles, CheckCircle2 } from "lucide-react";
+import {
+  ShieldCheck,
+  Loader2,
+  Sparkles,
+  CheckCircle2,
+  Target,
+  Activity,
+  ArrowUpRight,
+  Building2,
+  Lightbulb,
+} from "lucide-react";
 
 export default function TalentCheckPage() {
   const { candidateId } = useAuth();
-  const { companies, runTalentCheck, result, isEvaluating } = useTalentCheck();
+  const { companies, runTalentCheck, result, isEvaluating } =
+    useTalentCheck();
+
   const [selectedCompanyId, setSelectedCompanyId] = useState("google");
 
   const handleEvaluate = async () => {
@@ -31,24 +43,26 @@ export default function TalentCheckPage() {
     companies.length > 0
       ? companies
       : [
-          { id: "google", name: "Google" },
-          { id: "microsoft", name: "Microsoft" },
-          { id: "oracle", name: "Oracle" },
-          { id: "amazon", name: "Amazon" },
-          { id: "meta", name: "Meta" },
-        ];
+        { id: "google", name: "Google" },
+        { id: "microsoft", name: "Microsoft" },
+        { id: "oracle", name: "Oracle" },
+        { id: "amazon", name: "Amazon" },
+        { id: "meta", name: "Meta" },
+      ];
 
   return (
     <div className="flex min-h-screen bg-[#FAFAFA] text-[#141414] selection:bg-neutral-200 selection:text-black">
       <Sidebar />
-      <div className="flex-1 flex flex-col min-w-0">
+
+      <div className="flex min-w-0 flex-1 flex-col">
         <Header />
+
         <PageWrapper
           title="Talent Check Engine"
           subtitle="Simulate candidate readiness against target engineering bars with 12-axis radar visualization and gap topic remediation."
         >
           {/* Controls Bar */}
-          <SpotlightCard className="bg-white border-[#E4E4E7] shadow-xs p-6">
+          <SpotlightCard className="bg-white border-[#E4E4E7] shadow-xs p-6 rounded-2xl">
             <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
               <div className="w-full sm:max-w-md">
                 <CompanySelector
@@ -82,7 +96,7 @@ export default function TalentCheckPage() {
           {/* Results View */}
           {result ? (
             <div className="space-y-6 pt-2 animate-fadeIn">
-              {/* Score Cards */}
+              {/* Score summary cards */}
               <ScoreCards
                 overallScore={result.overall_readiness_score}
                 skillScore={result.skill_readiness_score}
@@ -114,12 +128,12 @@ export default function TalentCheckPage() {
                 </CardContent>
               </Card>
 
-              {/* Gaps Breakdown */}
+              {/* Gap remediation */}
               <GapBreakdown gaps={result.gaps} />
             </div>
           ) : (
-            /* Default Preview / Explainer State */
-            <SpotlightCard className="p-10 rounded-2xl bg-white border border-[#E4E4E7] text-center space-y-4 shadow-xs">
+            /* Empty State */
+            <SpotlightCard className="p-10 rounded-2xl bg-white border border-[#E4E4E7] text-center space-y-6 shadow-xs">
               <div className="w-14 h-14 rounded-2xl bg-neutral-100 border border-neutral-200/80 flex items-center justify-center text-[#141414] mx-auto shadow-xs">
                 <Sparkles className="h-6 w-6" />
               </div>
@@ -131,10 +145,29 @@ export default function TalentCheckPage() {
                   Select an enterprise organization above (Google, Microsoft, Meta, Amazon, Oracle) and click “Run Readiness Assessment” to generate your real-time 12-axis radar.
                 </p>
               </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 max-w-lg mx-auto text-left">
+                <div className="rounded-xl border border-[#E4E4E7] bg-neutral-50/50 p-3.5">
+                  <Target className="mb-2 h-4 w-4 text-[#141414]" />
+                  <p className="text-xs font-bold text-[#141414]">Measure</p>
+                  <p className="text-[11px] text-neutral-500 mt-0.5">Review readiness score</p>
+                </div>
+                <div className="rounded-xl border border-[#E4E4E7] bg-neutral-50/50 p-3.5">
+                  <Activity className="mb-2 h-4 w-4 text-[#141414]" />
+                  <p className="text-xs font-bold text-[#141414]">Compare</p>
+                  <p className="text-[11px] text-neutral-500 mt-0.5">Explore 12 axes radar</p>
+                </div>
+                <div className="rounded-xl border border-[#E4E4E7] bg-neutral-50/50 p-3.5">
+                  <Lightbulb className="mb-2 h-4 w-4 text-[#141414]" />
+                  <p className="text-xs font-bold text-[#141414]">Remediate</p>
+                  <p className="text-[11px] text-neutral-500 mt-0.5">Targeted learning paths</p>
+                </div>
+              </div>
+
               <Button
                 onClick={handleEvaluate}
                 variant="outline"
-                className="gap-2 text-xs font-semibold rounded-full border-[#E4E4E7] hover:bg-neutral-50"
+                className="gap-2 text-xs font-semibold rounded-full border-[#E4E4E7] hover:bg-neutral-50 cursor-pointer"
               >
                 <CheckCircle2 className="h-4 w-4 text-[#141414]" />
                 <span>Simulate Google Benchmark</span>
