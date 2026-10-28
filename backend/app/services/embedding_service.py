@@ -1,53 +1,106 @@
 """
 Sentence-Transformers embedding service.
-Provides vector encoding and similarity search operations against Supabase pgvector.
+Provides vector encoding and similarity operations with dimension 384.
+Supports offline execution in sandboxed environments.
 """
 
 import os
+import warnings
 from functools import lru_cache
-from typing import List
-from sentence_transformers import SentenceTransformer
-from ..db.supabase_client import get_supabase_client
+from typing import List, Optional, Union
+import numpy as np
+
+# Suppress huggingface symlink warnings on Windows
+os.environ["HF_HUB_DISABLE_SYMLINKS_WARNING"] = "1"
+
+EMBEDDING_DIMENSION = 384
+DEFAULT_MODEL_NAME = "sentence-transformers/all-MiniLM-L6-v2"
 
 
 class EmbeddingService:
-    def __init__(self, model_name: str = "all-MiniLM-L6-v2") -> None:
-        self.model_name = model_name
-        self.model = SentenceTransformer(model_name)
+    def __init__(self, model_name: Optional[str] = None) -> None:
+        raw_name = model_name or os.getenv("EMBEDDING_MODEL", DEFAULT_MODEL_NAME)
+        # Normalize short model identifiers
+        if raw_name in {"all-MiniLM-L6-v2", "MiniLM"}:
+            self.model_name = DEFAULT_MODEL_NAME
+        else:
+            self.model_name = raw_name
+
+        self.dimension = EMBEDDING_DIMENSION
+        self._model = None
+        self._init_model()
+
+    def _init_model(self) -> None:
+        from sentence_transformers import SentenceTransformer
+
+        # Try offline / local files first to avoid unnecessary network calls
+        try:
+            self._model = SentenceTransformer(self.model_name, local_files_only=True)
+        except Exception:
+            try:
+                # If local_files_only failed, try standard init
+                self._model = SentenceTransformer(self.model_name)
+            except Exception as exc:
+                warnings.warn(f"Failed to load embedding model '{self.model_name}': {exc}. Using zero fallback vector.")
+                self._model = None
 
     def encode(self, text: str) -> List[float]:
-        """Convert string to 384-dimensional dense vector."""
-        if not text:
-            return [0.0] * 384
-        embedding = self.model.encode(text)
-        return embedding.tolist()
+        """Convert a string to a 384-dimensional dense float vector."""
+        if not text or not str(text).strip():
+            return [0.0] * self.dimension
+
+        if self._model is not None:
+            emb = self._model.encode(text, convert_to_numpy=True)
+            return emb.tolist()
+        return [0.0] * self.dimension
+
+    def encode_batch(self, texts: List[str], batch_size: int = 32) -> List[List[float]]:
+        """Batch encode multiple text snippets."""
+        if not texts:
+            return []
+
+        if self._model is not None:
+            cleaned = [t if (t and str(t).strip()) else " " for t in texts]
+            embs = self._model.encode(cleaned, batch_size=batch_size, convert_to_numpy=True)
+            return embs.tolist()
+        return [[0.0] * self.dimension for _ in texts]
 
     def similarity(self, text_a: str, text_b: str) -> float:
         """Calculate cosine similarity between two text snippets."""
-        emb_a = self.model.encode(text_a)
-        emb_b = self.model.encode(text_b)
-        sim = self.model.similarity(emb_a, emb_b)
-        return float(sim.item())
+        vec_a = np.array(self.encode(text_a))
+        vec_b = np.array(self.encode(text_b))
+        return float(self.cosine_similarity(vec_a, vec_b))
+
+    @staticmethod
+    def cosine_similarity(vec_a: Union[List[float], np.ndarray], vec_b: Union[List[float], np.ndarray]) -> float:
+        """Compute cosine similarity between two 1D numeric vectors."""
+        a = np.asarray(vec_a, dtype=np.float32)
+        b = np.asarray(vec_b, dtype=np.float32)
+        norm_a = np.linalg.norm(a)
+        norm_b = np.linalg.norm(b)
+        if norm_a == 0.0 or norm_b == 0.0:
+            return 0.0
+        return float(np.dot(a, b) / (norm_a * norm_b))
 
     def search_similar_documents(self, query: str, limit: int = 5) -> List[dict]:
         """
-        Execute match_documents RPC in Supabase pgvector.
+        Execute similarity search against Supabase pgvector if available,
+        or return empty if not connected.
         """
+        from ..db.supabase_client import get_supabase_client
         query_vector = self.encode(query)
-        client = get_supabase_client()
         try:
+            client = get_supabase_client()
             res = client.rpc(
                 "match_documents",
                 {"query_embedding": query_vector, "match_count": limit}
             ).execute()
             return res.data if res.data else []
-        except Exception as e:
-            # Fallback when pgvector RPC is not initialized locally
-            return [{"id": "mock_id", "content": "Knowledge base mock snippet.", "similarity": 0.85}]
+        except Exception:
+            return []
 
 
 @lru_cache(maxsize=1)
 def get_embedding_service() -> EmbeddingService:
     """Singleton getter for SentenceTransformers embedding service."""
-    model_name = os.getenv("EMBEDDING_MODEL", "all-MiniLM-L6-v2")
-    return EmbeddingService(model_name=model_name)
+    return EmbeddingService()
