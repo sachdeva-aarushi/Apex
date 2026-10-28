@@ -1,7 +1,6 @@
 "use client";
 
 import React from "react";
-import { motion } from "framer-motion";
 import { ShadowBars } from "@/components/ui/shadow-bars";
 import {
   CheckCircle2,
@@ -190,52 +189,26 @@ export function HowItWorks() {
           </p>
         </div>
 
-        {/* Horizontal Process Stepper Flow (Inspired by reference design) */}
+        {/* Horizontal Process Stepper Flow */}
         <div className="relative">
-          {/* Horizontal connecting track with moving blue simulation pulse */}
+          {/* Horizontal connecting track */}
           <div className="hidden md:block absolute top-[228px] left-[16.66%] right-[16.66%] h-0.5 z-0 pointer-events-none">
             {/* Base dashed line */}
             <div className="w-full h-full border-t-2 border-dashed border-white/20" />
-
-            {/* Glowing blue energy beam / moving simulation */}
-            <motion.div
-              className="absolute -top-[3px] h-2 w-48 bg-gradient-to-r from-transparent via-[#2997ff] to-transparent blur-[1px] opacity-90"
-              animate={{
-                left: ["-15%", "105%"],
-              }}
-              transition={{
-                duration: 2.8,
-                repeat: Infinity,
-                ease: "easeInOut",
-              }}
-            />
-
-            {/* Crisp moving blue particle with aura */}
-            <motion.div
-              className="absolute -top-[3px] w-2.5 h-2.5 rounded-full bg-white shadow-[0_0_10px_#2997ff,0_0_20px_#0071e3]"
-              animate={{
-                left: ["-5%", "102%"],
-              }}
-              transition={{
-                duration: 2.8,
-                repeat: Infinity,
-                ease: "easeInOut",
-              }}
-            />
           </div>
 
           {/* 3 Step Columns in Horizontal Row */}
           <div className="grid grid-cols-1 md:grid-cols-3 gap-8 md:gap-8 lg:gap-10 relative z-10">
             {STEPS.map((s) => (
               <div key={s.number} className="flex flex-col items-center text-center group">
-                {/* 1. Visual Graphic Box on Top (Clean Bright Card Surface) */}
-                <div className="w-full h-[185px] rounded-2xl border border-white/20 hover:border-white/40 overflow-hidden shadow-2xl transition-all duration-300 mb-6 bg-white">
+                {/* 1. Visual Graphic Box on Top */}
+                <div className="w-full h-[185px] rounded-2xl border border-white/20 hover:border-white/40 overflow-hidden transition-all duration-300 mb-6 bg-white">
                   {s.graphic}
                 </div>
 
-                {/* 2. Number Badge Sitting on Connector Line (Dark Blue) */}
+                {/* 2. Number Badge Sitting on Connector Line */}
                 <div className="relative flex items-center justify-center mb-5">
-                  <div className="w-10 h-10 rounded-full bg-gradient-to-b from-[#0a2f5c] to-[#001f3f] border border-[#2997ff]/60 text-white font-extrabold text-[15px] flex items-center justify-center shadow-[0_0_20px_rgba(0,102,204,0.6)] shrink-0 z-10 group-hover:scale-110 group-hover:border-[#2997ff] group-hover:shadow-[0_0_25px_rgba(41,151,255,0.8)] transition-all">
+                  <div className="w-10 h-10 rounded-full bg-gradient-to-b from-[#0a2f5c] to-[#001f3f] border border-white/25 text-white font-extrabold text-[15px] flex items-center justify-center shrink-0 z-10 group-hover:scale-105 group-hover:border-white/50 transition-all">
                     {s.number}
                   </div>
                 </div>
