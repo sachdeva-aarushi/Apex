@@ -1,8 +1,15 @@
+
 "use client";
 
 import React, { useEffect, useRef } from "react";
 import { ChatMessage } from "@/types/apex";
-import { Bot, User, Loader2, Sparkles } from "lucide-react";
+import {
+  Bot,
+  UserRound,
+  LoaderCircle,
+  Sparkles,
+  Check,
+} from "lucide-react";
 import { cn } from "@/lib/utils";
 
 interface ChatWindowProps {
@@ -10,72 +17,124 @@ interface ChatWindowProps {
   isStreaming?: boolean;
 }
 
-export function ChatWindow({ messages, isStreaming }: ChatWindowProps) {
+export function ChatWindow({
+  messages,
+  isStreaming = false,
+}: ChatWindowProps) {
   const bottomRef = useRef<HTMLDivElement>(null);
+  const previousLength = useRef(messages.length);
 
   useEffect(() => {
-    bottomRef.current?.scrollIntoView({ behavior: "smooth" });
-  }, [messages]);
+    bottomRef.current?.scrollIntoView({
+      behavior: "smooth",
+      block: "end",
+    });
+    previousLength.current = messages.length;
+  }, [messages, isStreaming]);
 
   return (
-    <div className="flex-1 overflow-y-auto p-4 sm:p-6 space-y-4 rounded-3xl border border-slate-200/90 bg-white/90 backdrop-blur-md min-h-[440px] max-h-[600px] shadow-sm">
-      {messages.length === 0 && (
-        <div className="h-full flex flex-col items-center justify-center text-center p-8 text-slate-400 space-y-3">
-          <div className="w-12 h-12 rounded-2xl bg-indigo-50 border border-indigo-100 flex items-center justify-center text-indigo-600">
-            <Bot className="h-6 w-6" />
-          </div>
-          <div>
-            <h4 className="text-sm font-bold text-slate-800">APEX AI Career Intelligence Assistant</h4>
-            <p className="text-xs text-slate-500 max-w-sm mt-1">
-              Ask about technical benchmarks, remediation paths, behavioral culture alignment, or interview simulations.
-            </p>
-          </div>
-        </div>
-      )}
-
+    <div className="w-full space-y-8 pb-4">
       {messages.map((msg, index) => {
         const isAssistant = msg.role === "assistant";
+        const content = msg.content?.trim();
 
         return (
-          <div
+          <article
             key={msg.id || index}
             className={cn(
-              "flex gap-3 max-w-[88%] sm:max-w-[78%] animate-fadeIn",
-              isAssistant ? "mr-auto" : "ml-auto flex-row-reverse"
+              "chat-message flex w-full gap-3 sm:gap-4",
+              isAssistant ? "items-start" : "items-start justify-end"
             )}
           >
-            {/* Avatar */}
+            {/* Assistant avatar */}
+            {isAssistant && (
+              <div className="mt-1 flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-indigo-500 to-violet-600 text-white shadow-sm">
+                <Sparkles size={16} />
+              </div>
+            )}
+
+            {/* Message content */}
             <div
               className={cn(
-                "w-8 h-8 rounded-full flex items-center justify-center shrink-0 mt-0.5 shadow-xs",
+                "min-w-0",
                 isAssistant
-                  ? "bg-gradient-to-tr from-indigo-600 to-violet-600 text-white"
-                  : "bg-slate-200 text-slate-700"
+                  ? "flex-1 max-w-full"
+                  : "max-w-[88%] sm:max-w-[80%]"
               )}
             >
-              {isAssistant ? <Bot className="h-4 w-4" /> : <User className="h-4 w-4" />}
+              {isAssistant && (
+                <div className="mb-2 flex items-center gap-2">
+                  <span className="text-sm font-semibold text-slate-800">
+                    APEX
+                  </span>
+                  <span className="text-[11px] text-slate-400">
+                    Career Advisor
+                  </span>
+                </div>
+              )}
+
+              <div
+                className={cn(
+                  "text-sm leading-7 sm:text-[15px]",
+                  isAssistant
+                    ? "whitespace-pre-wrap break-words text-slate-700"
+                    : "whitespace-pre-wrap break-words rounded-2xl rounded-tr-md bg-indigo-50 px-4 py-3 text-slate-800"
+                )}
+              >
+                {content ? (
+                  content
+                ) : (
+                  <span className="inline-flex items-center gap-2 rounded-lg py-2 text-sm text-slate-500">
+                    <LoaderCircle className="h-4 w-4 animate-spin text-indigo-500" />
+                    Preparing your personalized response...
+                  </span>
+                )}
+              </div>
+
+              {/* Assistant footer */}
+              {isAssistant && content && (
+                <div className="mt-3 flex items-center gap-3 text-slate-400">
+                  <span className="inline-flex items-center gap-1 text-[10px]">
+                    <Check size={12} />
+                    APEX response
+                  </span>
+                </div>
+              )}
             </div>
 
-            {/* Bubble */}
-            <div
-              className={cn(
-                "p-4 rounded-2xl text-sm leading-relaxed whitespace-pre-wrap shadow-xs",
-                isAssistant
-                  ? "bg-slate-50 border border-slate-200/80 text-slate-800 rounded-tl-sm"
-                  : "bg-indigo-600 text-white rounded-tr-sm shadow-indigo-500/10 font-normal"
-              )}
-            >
-              {msg.content || (
-                <span className="flex items-center gap-2 text-slate-500 font-medium">
-                  <Loader2 className="h-4 w-4 animate-spin text-indigo-600" /> Grounding response in your profile benchmarks...
-                </span>
-              )}
-            </div>
-          </div>
+            {/* User avatar */}
+            {!isAssistant && (
+              <div className="mt-1 flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-slate-200 bg-slate-100 text-slate-600">
+                <UserRound size={16} />
+              </div>
+            )}
+          </article>
         );
       })}
 
-      <div ref={bottomRef} />
+      {/* Streaming indicator when no empty assistant message exists */}
+      {isStreaming &&
+        messages[messages.length - 1]?.role !== "assistant" && (
+          <div className="chat-message flex items-start gap-3">
+            <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-indigo-50 text-indigo-600">
+              <Bot size={16} />
+            </div>
+
+            <div className="pt-1">
+              <p className="text-sm font-semibold text-slate-800">APEX</p>
+              <div className="mt-2 flex items-center gap-2 text-xs text-slate-400">
+                <span className="flex gap-1">
+                  <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-indigo-400" />
+                  <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-indigo-400 [animation-delay:150ms]" />
+                  <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-indigo-400 [animation-delay:300ms]" />
+                </span>
+                Thinking...
+              </div>
+            </div>
+          </div>
+        )}
+
+      <div ref={bottomRef} className="h-1" />
     </div>
   );
 }
