@@ -29,7 +29,7 @@ export function PageShell({
       >
         {/* Soft textured gradient + fine dot-grid via CSS variables */}
         <div
-          className="absolute inset-0 opacity-80 dark:opacity-40"
+          className="absolute inset-0 opacity-100 dark:opacity-40"
           style={{
             backgroundColor: "var(--page-shell-bg)",
             backgroundImage: "var(--page-shell-gradient), var(--page-shell-dots)",
@@ -39,8 +39,8 @@ export function PageShell({
         />
 
         {/* Ambient blurred neutral radial depth glows */}
-        <div className="absolute -top-24 left-1/4 h-[28rem] w-[28rem] rounded-full bg-neutral-200/40 dark:bg-neutral-800/20 blur-3xl transform-gpu" />
-        <div className="absolute top-1/3 -right-20 h-[32rem] w-[32rem] rounded-full bg-neutral-300/30 dark:bg-neutral-700/15 blur-3xl transform-gpu" />
+        <div className="absolute -top-24 left-1/4 h-[28rem] w-[28rem] rounded-full bg-neutral-300/40 dark:bg-neutral-800/30 blur-3xl transform-gpu" />
+        <div className="absolute top-1/3 -right-20 h-[32rem] w-[32rem] rounded-full bg-neutral-400/30 dark:bg-neutral-700/25 blur-3xl transform-gpu" />
       </div>
 
       {/* ── MAX-WIDTH PAGE CONTAINER ────────────────────────────────────── */}
