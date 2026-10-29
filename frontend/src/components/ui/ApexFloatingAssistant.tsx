@@ -22,7 +22,7 @@ export function ApexFloatingAssistant() {
   const pathname = usePathname();
 
   // Hide the floating AI assistant on the Landing Page ("/") and Auth/Login pages ("/auth/*")
-  const isHidden = !pathname || pathname === "/" || pathname.startsWith("/auth");
+  const isHidden = !pathname || pathname === "/" || pathname.startsWith("/auth") || pathname.startsWith("/chat");
 
   const [isOpen, setIsOpen] = useState(false);
   const [input, setInput] = useState("");
@@ -67,7 +67,7 @@ export function ApexFloatingAssistant() {
       id: "usr-" + Date.now(),
       role: "user",
       content: query,
-      timestamp: new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }),
+      timestamp: "Just now",
     };
 
     const newMessages = [...messages, userMessage];
