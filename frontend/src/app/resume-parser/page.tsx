@@ -1,72 +1,102 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useState, useEffect, useRef } from "react";
 import { useRouter } from "next/navigation";
 import { Sidebar } from "@/components/layout/Sidebar";
 import { Header } from "@/components/layout/Header";
 import { PageWrapper } from "@/components/layout/PageWrapper";
+import { SpotlightCard } from "@/components/ui/spotlight-card";
+import { Button } from "@/components/ui/button";
+import { ResumeStats } from "@/components/resume/ResumeStats";
 import { ResumeUpload } from "@/components/resume/ResumeUpload";
-import { ResumeSkillList } from "@/components/resume/ResumeSkillList";
+import { ResumeSampleList } from "@/components/resume/ResumeSampleList";
+import {
+  ResumeRecentList,
+  RecentResumeItem,
+} from "@/components/resume/ResumeRecentList";
+import { ResumeExploreFeatures } from "@/components/resume/ResumeExploreFeatures";
 import { ResumeContactInfo } from "@/components/resume/ResumeContactInfo";
+import { ResumeSkillList } from "@/components/resume/ResumeSkillList";
 import { useResumeParser } from "@/hooks/useResumeParser";
 import { ResumeExtraction } from "@/types/apex";
 import { api } from "@/lib/api";
-import { SpotlightCard } from "@/components/ui/spotlight-card";
-import { Card } from "@/components/ui/card";
 import {
-  Code2,
-  Target,
+  CheckCircle2,
   Briefcase,
   GraduationCap,
+  Download,
+  RotateCcw,
+  ArrowRight,
   ShieldCheck,
-  Lightbulb,
-  CheckCircle2,
-  BrainCircuit,
-  WandSparkles,
+  Cpu,
+  Lock,
 } from "lucide-react";
 
-const features = [
-  {
-    icon: BrainCircuit,
-    title: "AI-Powered Parsing",
-    description: "Turn resume content into structured vector signals.",
-  },
-  {
-    icon: Code2,
-    title: "Skills & Technologies",
-    description: "Explore extracted technical competencies mapped to taxonomy.",
-  },
-  {
-    icon: Briefcase,
-    title: "Experience Timeline",
-    description: "Review professional tenure and leadership trajectory.",
-  },
-  {
-    icon: Target,
-    title: "Career Preparation",
-    description: "Ground APEX benchmark assessments with live signals.",
-  },
-];
+const STORAGE_KEY_RECENT_RESUMES = "apex_recent_resumes";
 
 export default function ResumeParserPage() {
   const router = useRouter();
   const { mutateAsync: parseResume, isPending } = useResumeParser();
+
   const [result, setResult] = useState<ResumeExtraction | null>(null);
+  const [activeFileName, setActiveFileName] = useState<string | null>(null);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const [recentAnalyses, setRecentAnalyses] = useState<RecentResumeItem[]>([]);
+
+  const resultsRef = useRef<HTMLDivElement>(null);
+
+  // Load user's recent analyses from localStorage on mount
+  useEffect(() => {
+    try {
+      const stored = localStorage.getItem(STORAGE_KEY_RECENT_RESUMES);
+      if (stored) {
+        const parsed = JSON.parse(stored);
+        if (Array.isArray(parsed)) {
+          setRecentAnalyses(parsed);
+        }
+      }
+    } catch {
+      // ignore
+    }
+  }, []);
+
+  const addAnalysisToHistory = (fileName: string, data: ResumeExtraction) => {
+    const today = new Date().toLocaleDateString("en-US", {
+      month: "short",
+      day: "numeric",
+      year: "numeric",
+    });
+
+    const newItem: RecentResumeItem = {
+      id: `resume-${Date.now()}`,
+      fileName,
+      date: today,
+      data,
+    };
+
+    setRecentAnalyses((prev) => {
+      const filtered = prev.filter((item) => item.fileName !== fileName);
+      const updated = [newItem, ...filtered].slice(0, 10);
+      try {
+        localStorage.setItem(STORAGE_KEY_RECENT_RESUMES, JSON.stringify(updated));
+      } catch {
+        // ignore
+      }
+      return updated;
+    });
+  };
 
   const handleFileSelect = async (file: File) => {
     setErrorMessage(null);
+    setActiveFileName(file.name);
+
     let parsedData: ResumeExtraction | null = null;
     try {
       parsedData = await parseResume(file);
       setResult(parsedData);
-    } catch (err: any) {
-      console.error("Resume parse failed:", err);
-      setErrorMessage(err?.message || "Failed to parse resume document. Please check the file and try again.");
-      return;
-    }
+      addAnalysisToHistory(file.name, parsedData);
 
-    if (parsedData) {
+      // Save profile draft
       try {
         const draft = await api.createProfileDraft(parsedData);
         const saved = await api.saveProfile(draft);
@@ -77,207 +107,246 @@ export default function ResumeParserPage() {
         } else {
           localStorage.setItem("apex_profile", JSON.stringify(draft));
         }
-      } catch (err) {
-        console.error("Profile save failed after resume parse:", err);
+      } catch {
         localStorage.setItem("apex_profile", JSON.stringify(parsedData));
       }
-      router.push("/profile");
+
+      setTimeout(() => {
+        resultsRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+      }, 150);
+    } catch (err: any) {
+      setErrorMessage(
+        err?.message || "Failed to parse resume document. Please check the file and try again."
+      );
     }
+  };
+
+  const handleSelectFromHistory = (data: ResumeExtraction) => {
+    setErrorMessage(null);
+    setActiveFileName(data.contact_info?.name || "Candidate Resume");
+    setResult(data);
+
+    setTimeout(() => {
+      resultsRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+    }, 150);
+  };
+
+  const handleDeleteAnalysis = (id: string) => {
+    setRecentAnalyses((prev) => {
+      const updated = prev.filter((item) => item.id !== id);
+      try {
+        localStorage.setItem(STORAGE_KEY_RECENT_RESUMES, JSON.stringify(updated));
+      } catch {
+        // ignore
+      }
+      return updated;
+    });
+  };
+
+  const handleDownloadJSON = () => {
+    if (!result) return;
+    const dataStr =
+      "data:text/json;charset=utf-8," +
+      encodeURIComponent(JSON.stringify(result, null, 2));
+    const downloadAnchor = document.createElement("a");
+    downloadAnchor.setAttribute("href", dataStr);
+    downloadAnchor.setAttribute(
+      "download",
+      `${(result.contact_info?.name || "candidate_profile")
+        .toLowerCase()
+        .replace(/\s+/g, "_")}_extracted.json`
+    );
+    document.body.appendChild(downloadAnchor);
+    downloadAnchor.click();
+    downloadAnchor.remove();
   };
 
   return (
     <div className="flex min-h-screen bg-[var(--page-shell-bg)] text-[#141414] selection:bg-neutral-200 selection:text-black">
+      {/* ── APEX GLOBAL SIDEBAR ── */}
       <Sidebar />
 
-      <div className="flex min-w-0 flex-1 flex-col">
+      <div className="flex-1 flex flex-col min-w-0">
+        {/* ── APEX TOP HEADER BAR ── */}
         <Header />
 
-        <main className="min-w-0 flex-1">
-          <PageWrapper
-            title="Resume Intelligence Parser"
-            subtitle="Transform your resume into a structured professional profile with AI-powered skill and experience extraction."
-          >
-            <div className="mx-auto w-full max-w-7xl space-y-7 pb-10">
-              {/* Upload and capabilities */}
-              <section>
-                <div className="mb-4">
-                  <h2 className="text-base font-bold tracking-tight text-[#141414]">
-                    Upload your resume
-                  </h2>
-                  <p className="mt-1 text-xs text-neutral-500">
-                    Upload any technical resume in PDF or DOCX format to extract structured experience and skills.
-                  </p>
+        {/* ── APEX PAGE SHELL WRAPPER WITH PRECISE HEADING ── */}
+        <PageWrapper
+          title="Resume Parsing"
+          subtitle="Transform your resume into a structured professional profile with AI-powered skill and experience extraction."
+        >
+          <div className="space-y-6">
+            {/* ── PLATFORM PILL & HIGHLIGHTS ROW ── */}
+            <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 pb-2 border-b border-[#E4E4E7]">
+              <div className="inline-flex items-center gap-2">
+                <span className="px-2.5 py-0.5 rounded-full bg-neutral-100 border border-neutral-200/80 text-[10px] font-bold uppercase tracking-wider text-neutral-800">
+                  RESUME ANALYTICS PLATFORM
+                </span>
+                <span className="text-xs text-neutral-400">•</span>
+                <span className="text-xs text-neutral-500 font-normal">
+                  Vector-grounded profile intelligence
+                </span>
+              </div>
+
+              {/* 3 Top-right capability pills */}
+              <div className="flex flex-wrap items-center gap-3 text-xs text-neutral-600">
+                <div className="flex items-center gap-1.5 px-3 py-1 rounded-full bg-white border border-neutral-200 shadow-2xs">
+                  <Cpu className="h-3.5 w-3.5 text-[#141414]" />
+                  <span className="font-semibold text-[#141414]">AI-Powered Analysis:</span>
+                  <span>Instant insights</span>
                 </div>
-
-                <div className="grid grid-cols-1 items-stretch gap-5 xl:grid-cols-[minmax(0,1.65fr)_minmax(280px,0.9fr)]">
-                  {/* Upload Dropzone Spotlight Card */}
-                  <SpotlightCard className="p-5 sm:p-6 rounded-2xl bg-white border border-[#E4E4E7] shadow-xs">
-                    <div className="mb-4 flex items-center gap-3">
-                      <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-neutral-100 text-[#141414]">
-                        <WandSparkles className="h-5 w-5" />
-                      </div>
-                      <div>
-                        <h3 className="text-sm font-bold text-[#141414]">
-                          Resume Ingestion Engine
-                        </h3>
-                        <p className="text-xs text-neutral-400">
-                          PDF and DOCX supported
-                        </p>
-                      </div>
-                    </div>
-
-                    <div className="rounded-2xl border border-dashed border-[#E4E4E7] bg-neutral-50/50 p-2 sm:p-3">
-                      <ResumeUpload
-                        onFileSelect={handleFileSelect}
-                        isLoading={isPending}
-                      />
-                    </div>
-
-                    <div className="mt-4 flex flex-wrap items-center justify-center gap-x-4 gap-y-2 text-xs text-neutral-500">
-                      <span className="inline-flex items-center gap-1.5">
-                        <CheckCircle2 className="h-3.5 w-3.5 text-neutral-800" />
-                        Structured extraction
-                      </span>
-                      <span className="inline-flex items-center gap-1.5">
-                        <ShieldCheck className="h-3.5 w-3.5 text-neutral-800" />
-                        RADIX taxonomy mapping
-                      </span>
-                    </div>
-                  </SpotlightCard>
-
-                  {/* Feature list */}
-                  <SpotlightCard className="p-5 sm:p-6 rounded-2xl bg-white border border-[#E4E4E7] shadow-xs">
-                    <div className="mb-4 flex items-center gap-3">
-                      <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-neutral-100 text-[#141414]">
-                        <Lightbulb className="h-5 w-5" />
-                      </div>
-                      <div>
-                        <h3 className="text-sm font-bold text-[#141414]">
-                          What You Can Explore
-                        </h3>
-                        <p className="mt-0.5 text-xs text-neutral-400">
-                          Extracted profile intelligence
-                        </p>
-                      </div>
-                    </div>
-
-                    <div className="space-y-2.5">
-                      {features.map((feature) => {
-                        const Icon = feature.icon;
-
-                        return (
-                          <div
-                            key={feature.title}
-                            className="group flex items-start gap-3 rounded-xl border border-[#E4E4E7] bg-neutral-50/50 p-3 transition duration-200 hover:border-black hover:bg-white"
-                          >
-                            <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-white border border-[#E4E4E7] text-[#141414]">
-                              <Icon className="h-4 w-4" />
-                            </div>
-
-                            <div className="min-w-0 pt-0.5">
-                              <p className="text-xs font-semibold text-[#141414]">
-                                {feature.title}
-                              </p>
-                              <p className="mt-0.5 text-[11px] leading-4 text-neutral-500">
-                                {feature.description}
-                              </p>
-                            </div>
-                          </div>
-                        );
-                      })}
-                    </div>
-
-                    {isPending && (
-                      <div className="mt-4 flex items-center gap-2 rounded-xl bg-neutral-100 p-3 text-xs font-medium text-[#141414]">
-                        <span className="h-4 w-4 animate-spin rounded-full border-2 border-[#141414] border-t-transparent" />
-                        Processing your resume vectors...
-                      </div>
-                    )}
-                  </SpotlightCard>
+                <div className="flex items-center gap-1.5 px-3 py-1 rounded-full bg-white border border-neutral-200 shadow-2xs">
+                  <ShieldCheck className="h-3.5 w-3.5 text-[#141414]" />
+                  <span className="font-semibold text-[#141414]">Accurate & Reliable:</span>
+                  <span>Advanced LLMs</span>
                 </div>
-              </section>
-
-              {/* Results */}
-              {result && (
-                <section className="space-y-6 animate-fadeIn">
-                  <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-end">
-                    <div>
-                      <div className="mb-1 inline-flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-neutral-500">
-                        <CheckCircle2 className="h-3.5 w-3.5 text-[#141414]" />
-                        Extraction Ready
-                      </div>
-
-                      <h2 className="text-xl font-bold tracking-tight text-[#141414]">
-                        Extracted Candidate Profile
-                      </h2>
-
-                      <p className="mt-0.5 text-xs text-neutral-500">
-                        Review the contact information, experience tenure, and competency signals extracted from your resume.
-                      </p>
-                    </div>
-
-                    <span className="inline-flex w-fit items-center gap-2 rounded-full border border-[#E4E4E7] bg-neutral-100 px-3 py-1.5 text-xs font-semibold text-[#141414]">
-                      <CheckCircle2 className="h-3.5 w-3.5" />
-                      Signals Normalized
-                    </span>
-                  </div>
-
-                  {/* Experience and education highlights */}
-                  <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-                    {result.experience_years !== undefined && (
-                      <SpotlightCard className="p-5 sm:p-6 rounded-2xl bg-white border border-[#E4E4E7] shadow-xs flex items-center gap-4">
-                        <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-neutral-100 border border-neutral-200/80 text-[#141414]">
-                          <Briefcase className="h-5 w-5" />
-                        </div>
-
-                        <div className="min-w-0 flex-1">
-                          <p className="text-[10px] font-semibold uppercase tracking-wider text-neutral-400">
-                            Industry Experience
-                          </p>
-                          <p className="mt-1 text-2xl font-bold tracking-tight text-[#141414]">
-                            {result.experience_years}{" "}
-                            <span className="text-xs font-medium text-neutral-500">
-                              years
-                            </span>
-                          </p>
-                          <p className="mt-0.5 text-[11px] text-neutral-400">
-                            Extracted from career chronology
-                          </p>
-                        </div>
-                      </SpotlightCard>
-                    )}
-
-                    {result.education && result.education.length > 0 && (
-                      <SpotlightCard className="p-5 sm:p-6 rounded-2xl bg-white border border-[#E4E4E7] shadow-xs flex items-center gap-4">
-                        <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-neutral-100 border border-neutral-200/80 text-[#141414]">
-                          <GraduationCap className="h-5 w-5" />
-                        </div>
-
-                        <div className="min-w-0 flex-1">
-                          <p className="text-[10px] font-semibold uppercase tracking-wider text-neutral-400">
-                            Academic Background
-                          </p>
-                          <p className="mt-1 text-sm font-semibold text-[#141414] line-clamp-1">
-                            {result.education[0]}
-                          </p>
-                          <p className="mt-0.5 text-[11px] text-neutral-400">
-                            Extracted degree credentials
-                          </p>
-                        </div>
-                      </SpotlightCard>
-                    )}
-                  </div>
-
-                  {/* Contact Component */}
-                  <ResumeContactInfo contact={result.contact_info} />
-
-                  {/* Parsed Skills */}
-                  <ResumeSkillList skills={result.skills} />
-                </section>
-              )}
+                <div className="flex items-center gap-1.5 px-3 py-1 rounded-full bg-white border border-neutral-200 shadow-2xs">
+                  <Lock className="h-3.5 w-3.5 text-[#141414]" />
+                  <span className="font-semibold text-[#141414]">Privacy First:</span>
+                  <span>Secure processing</span>
+                </div>
+              </div>
             </div>
-          </PageWrapper>
-        </main>
+
+            {/* ── 4 CAPABILITY METRICS CARDS ── */}
+            <ResumeStats />
+
+            {/* ── MAIN ROW: UPLOAD (~65%) + SAMPLES & RECENTS (~35%) ── */}
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+              {/* Left Column: Upload Dropzone & Paste Text */}
+              <div className="lg:col-span-8 space-y-6">
+                <ResumeUpload
+                  onFileSelect={handleFileSelect}
+                  isLoading={isPending}
+                  errorMessage={errorMessage}
+                  onClearError={() => setErrorMessage(null)}
+                />
+              </div>
+
+              {/* Right Column: Sample Resumes & Recent Analyses */}
+              <div className="lg:col-span-4 space-y-6">
+                <ResumeSampleList
+                  onSelectSampleFile={handleFileSelect}
+                  isLoading={isPending}
+                />
+
+                <ResumeRecentList
+                  analyses={recentAnalyses}
+                  onSelectAnalysis={handleSelectFromHistory}
+                  onDeleteAnalysis={handleDeleteAnalysis}
+                />
+              </div>
+            </div>
+
+            {/* ── RESULTS SECTION (When a resume is parsed) ── */}
+            {result && (
+              <div
+                ref={resultsRef}
+                className="pt-2 space-y-6 animate-fadeIn scroll-mt-24"
+              >
+                {/* Results Action Bar */}
+                <div className="flex items-center justify-between pb-2 border-b border-[#E4E4E7]">
+                  <div className="flex items-center gap-2">
+                    <CheckCircle2 className="h-5 w-5 text-[#141414]" />
+                    <h3 className="text-sm sm:text-base font-bold text-[#141414] tracking-tight">
+                      Extraction Ready
+                    </h3>
+                    {activeFileName && (
+                      <span className="text-xs text-neutral-500 font-normal">
+                        ({activeFileName})
+                      </span>
+                    )}
+                  </div>
+
+                  <div className="flex items-center gap-2">
+                    <button
+                      type="button"
+                      onClick={handleDownloadJSON}
+                      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full border border-neutral-200 bg-white hover:bg-neutral-100 text-xs font-semibold text-neutral-800 shadow-2xs transition-colors cursor-pointer"
+                    >
+                      <Download className="h-3.5 w-3.5 text-neutral-600" />
+                      <span>Export JSON</span>
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={() => setResult(null)}
+                      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full border border-neutral-200 bg-white hover:bg-neutral-100 text-xs font-semibold text-neutral-800 shadow-2xs transition-colors cursor-pointer"
+                    >
+                      <RotateCcw className="h-3.5 w-3.5 text-neutral-600" />
+                      <span>Parse Another</span>
+                    </button>
+                  </div>
+                </div>
+
+                {/* Experience & Education Highlights */}
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  {result.experience_years !== undefined && (
+                    <SpotlightCard className="p-5 sm:p-6 rounded-2xl bg-white border border-[#E4E4E7] shadow-xs flex items-center gap-4">
+                      <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-neutral-100 border border-neutral-200/80 text-[#141414] shadow-2xs">
+                        <Briefcase className="h-5 w-5" />
+                      </div>
+                      <div className="min-w-0 flex-1">
+                        <p className="text-[10px] font-semibold uppercase tracking-wider text-neutral-400">
+                          Industry Experience
+                        </p>
+                        <p className="mt-1 text-2xl font-bold tracking-tight text-[#141414]">
+                          {result.experience_years}{" "}
+                          <span className="text-xs font-medium text-neutral-500">years</span>
+                        </p>
+                        <p className="mt-0.5 text-[11px] text-neutral-400">
+                          Extracted from career chronology
+                        </p>
+                      </div>
+                    </SpotlightCard>
+                  )}
+
+                  {result.education && result.education.length > 0 && (
+                    <SpotlightCard className="p-5 sm:p-6 rounded-2xl bg-white border border-[#E4E4E7] shadow-xs flex items-center gap-4">
+                      <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-neutral-100 border border-neutral-200/80 text-[#141414] shadow-2xs">
+                        <GraduationCap className="h-5 w-5" />
+                      </div>
+                      <div className="min-w-0 flex-1">
+                        <p className="text-[10px] font-semibold uppercase tracking-wider text-neutral-400">
+                          Academic Background
+                        </p>
+                        <p className="mt-1 text-sm font-semibold text-[#141414] line-clamp-1">
+                          {result.education[0]}
+                        </p>
+                        <p className="mt-0.5 text-[11px] text-neutral-400">
+                          Extracted degree credentials
+                        </p>
+                      </div>
+                    </SpotlightCard>
+                  )}
+                </div>
+
+                {/* Contact Information */}
+                <ResumeContactInfo contact={result.contact_info} />
+
+                {/* Parsed Technical Skills */}
+                <ResumeSkillList skills={result.skills} />
+
+                {/* Action Handoff to Profile / Benchmark */}
+                <div className="flex flex-col sm:flex-row items-center justify-between gap-3 pt-2">
+                  <p className="text-xs text-neutral-500 font-normal">
+                    Profile extracted successfully. Ready to benchmark against company requirements?
+                  </p>
+                  <Button
+                    onClick={() => router.push("/profile")}
+                    className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-full bg-[#141414] hover:bg-black text-white text-xs sm:text-sm font-semibold shadow-xs transition-colors cursor-pointer"
+                  >
+                    <span>View In Profile Builder</span>
+                    <ArrowRight className="h-4 w-4" />
+                  </Button>
+                </div>
+              </div>
+            )}
+
+            {/* ── BOTTOM ROW: WHAT YOU CAN EXPLORE (6 FEATURES) ── */}
+            <ResumeExploreFeatures />
+          </div>
+        </PageWrapper>
       </div>
     </div>
   );
