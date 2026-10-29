@@ -110,7 +110,7 @@ export default function PathlyChatPage() {
   const [targetCompany, setTargetCompany] = useState<string>("");
 
   useEffect(() => {
-    const id = getStoredCandidateId(user?.id);
+    const id = user?.id || getStoredCandidateId();
     setCandidateId(id);
 
     try {
