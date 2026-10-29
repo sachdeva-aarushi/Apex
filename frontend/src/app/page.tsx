@@ -223,11 +223,11 @@ const PLATFORM_TOOL_CARDS: readonly GalleryCardItem[] = [
   },
   {
     id: "chat",
-    title: "AI Career Advisor",
+    title: "Pathly",
     description:
       "Technical interview sparring, behavioral mock questions, and personalized roadmaps to accelerate gap closure before application.",
     link: "/auth/login?redirect=/chat",
-    linkText: "Spar with Career Advisor",
+    linkText: "Launch Pathly Agent",
     icon: Bot,
   },
   {
