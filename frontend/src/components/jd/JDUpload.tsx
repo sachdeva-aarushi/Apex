@@ -2,7 +2,7 @@
 
 import React, { useCallback } from "react";
 import { useDropzone } from "react-dropzone";
-import { UploadCloud, FileText, Loader2, Sparkles, Check } from "lucide-react";
+import { UploadCloud, FileText, Loader2, Check } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 interface JDUploadProps {

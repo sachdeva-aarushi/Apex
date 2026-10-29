@@ -1,21 +1,7 @@
 "use client";
 
 import React, { useState, useRef, useCallback, useEffect } from "react";
-import {
-  Check,
-  X,
-  ShieldCheck,
-  Sparkles,
-  Lock,
-  ChevronsLeftRight,
-  TrendingUp,
-  SlidersHorizontal,
-  Compass,
-  Building2,
-  FileText,
-  AlertCircle,
-  Award,
-} from "lucide-react";
+import { Lock, ChevronsLeftRight, AlertCircle, Award } from "lucide-react";
 
 export function BeforeAfter() {
   const [sliderPos, setSliderPos] = useState<number>(50);
@@ -410,33 +396,6 @@ export function BeforeAfter() {
               >
                 <ChevronsLeftRight className="w-5 h-5 sm:w-6 sm:h-6 stroke-[2.5]" />
               </div>
-            </div>
-
-            {/* Floating Bottom Indicator Badges */}
-            <div className="absolute bottom-4 left-4 z-20 pointer-events-auto">
-              <button
-                onClick={(e) => {
-                  e.stopPropagation();
-                  setSliderPos(100);
-                }}
-                className="bg-white/95 backdrop-blur-md px-3 py-1.5 rounded-full border border-black/10 shadow-lg text-[11.5px] font-medium text-[#1d1d1f] hover:bg-white flex items-center gap-2 transition-all hover:scale-105"
-              >
-                <span className="w-2.5 h-2.5 rounded-full bg-red-500 inline-block shadow-sm" />
-                <span>Before (Resume)</span>
-              </button>
-            </div>
-
-            <div className="absolute bottom-4 right-4 z-20 pointer-events-auto">
-              <button
-                onClick={(e) => {
-                  e.stopPropagation();
-                  setSliderPos(0);
-                }}
-                className="bg-black/95 backdrop-blur-md px-3.5 py-1.5 rounded-full border border-white/40 shadow-xl text-[11.5px] font-medium text-white hover:bg-[#1a1a1a] flex items-center gap-2 transition-all hover:scale-105"
-              >
-                <span className="w-2.5 h-2.5 rounded-full bg-white inline-block shadow-[0_0_6px_rgba(255,255,255,0.9)]" />
-                <span>After (APEX Dossier)</span>
-              </button>
             </div>
 
           </div>

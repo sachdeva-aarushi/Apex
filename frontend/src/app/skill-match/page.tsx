@@ -18,14 +18,11 @@ import {
   Target,
   CheckCircle2,
   AlertCircle,
-  ArrowRight,
   Building2,
   Briefcase,
   Layers,
   Cpu,
   RefreshCw,
-  BookOpen,
-  Zap,
 } from "lucide-react";
 
 const SAMPLE_ROLES = [

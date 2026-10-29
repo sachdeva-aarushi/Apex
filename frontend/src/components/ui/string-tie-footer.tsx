@@ -1032,7 +1032,7 @@ export default function StringTieFooter({
 
   let ci = 0
   const letters = (word: string) =>
-    [...word].map((c, i) => (
+    word.split("").map((c, i) => (
       <span key={i} className="stt-ch" style={{ "--i": ci++ } as React.CSSProperties}>
         {c === " " ? " " : c}
       </span>
@@ -1121,7 +1121,7 @@ export default function StringTieFooter({
             {note.text && <p className="stt-note-t">{note.text}</p>}
             <div className="stt-note-row">
               {note.cta ? (
-                <Link className="stt-cta" href={note.href || (email ? mailHref : "/auth/login?redirect=/dashboard")}>
+                <Link className="stt-cta" href={note.href || mailHref || "/auth/login?redirect=/dashboard"}>
                   {note.cta}
                   <Arrow />
                 </Link>

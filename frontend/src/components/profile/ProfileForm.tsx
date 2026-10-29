@@ -22,9 +22,6 @@ import {
   Briefcase,
   GraduationCap,
   FolderGit2,
-  ChevronDown,
-  ChevronUp,
-  X,
   Compass,
   TrendingUp,
   Sparkles,
@@ -146,18 +143,9 @@ export function ProfileForm({ initialProfile, onSave, isSaving }: ProfileFormPro
   const [newProj, setNewProj] = useState({ title: "", organization: "", dates: "", description: "", link: "" });
 
   // User display name & role derived from existing auth / profile state
-  const userName =
-    user?.user_metadata?.full_name ||
-    user?.user_metadata?.name ||
-    user?.user_metadata?.user_name ||
-    user?.user_metadata?.preferred_username ||
-    (user?.email ? user.email.split("@")[0] : "") ||
-    "Candidate";
+  const userName = user?.name || (user?.email ? user.email.split("@")[0] : "") || "Candidate";
 
-  const userRole =
-    (user?.user_metadata?.role as string) ||
-    (user?.app_metadata?.role as string) ||
-    "";
+  const userRole = user?.role || "";
 
   const userInitials = useMemo(() => {
     if (!userName || userName === "Candidate") {

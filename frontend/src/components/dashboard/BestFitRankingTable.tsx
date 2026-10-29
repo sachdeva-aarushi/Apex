@@ -1,10 +1,7 @@
 import React from "react";
 import Link from "next/link";
 import { BestFitRanking } from "@/types/apex";
-import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
-import { getScoreColor } from "@/lib/utils";
-import { Trophy, TrendingUp, ArrowRight, ShieldCheck, Building2 } from "lucide-react";
+import { ArrowRight } from "lucide-react";
 
 interface BestFitRankingTableProps {
   rankings: BestFitRanking[];

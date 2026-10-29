@@ -21,12 +21,10 @@ import {
   FileText,
   UserCheck,
   Zap,
-  ChevronRight,
   Menu,
   X,
   Target,
   Bot,
-  Search,
 } from "lucide-react";
 
 interface BenchmarkCompany {

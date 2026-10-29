@@ -10,21 +10,16 @@ import { ResumeContactInfo } from "@/components/resume/ResumeContactInfo";
 import { useResumeParser } from "@/hooks/useResumeParser";
 import { ResumeExtraction } from "@/types/apex";
 import { SpotlightCard } from "@/components/ui/spotlight-card";
-import { Card, CardContent } from "@/components/ui/card";
+import { Card } from "@/components/ui/card";
 import {
-  Sparkles,
-  FileText,
   Code2,
-  Trophy,
   Target,
   Briefcase,
   GraduationCap,
   ShieldCheck,
-  Clock3,
   Lightbulb,
   CheckCircle2,
   BrainCircuit,
-  ArrowRight,
   WandSparkles,
 } from "lucide-react";
 

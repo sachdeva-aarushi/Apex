@@ -12,7 +12,6 @@ import {
   ShieldCheck,
   Sparkles,
   Bot,
-  Zap,
   ChevronRight,
   Menu,
   X,

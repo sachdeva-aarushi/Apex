@@ -8,14 +8,7 @@ import {
   Code2,
   BarChart3,
   Target,
-  GraduationCap,
-  Users,
-  Briefcase,
   ChevronRight,
-  Sparkles,
-  Compass,
-  ArrowUpRight,
-  TrendingUp,
 } from "lucide-react";
 
 export function Personas() {

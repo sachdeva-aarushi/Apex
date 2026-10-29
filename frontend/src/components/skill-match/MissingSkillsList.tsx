@@ -1,7 +1,7 @@
 import React, { useState } from "react";
 import { Skill } from "@/types/apex";
 import { SpotlightCard } from "@/components/ui/spotlight-card";
-import { AlertCircle, ChevronDown, ChevronUp, BookOpen, Sparkles } from "lucide-react";
+import { AlertCircle, ChevronDown, ChevronUp, BookOpen } from "lucide-react";
 
 interface MissingSkillsListProps {
   skills: Skill[];

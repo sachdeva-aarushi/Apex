@@ -3,13 +3,10 @@ import React, { useState } from "react";
 import Link from "next/link";
 import {
   Sparkles,
-  Send,
-  Plus,
   ChartNoAxesColumnIncreasing,
   Users,
   Map,
   FileText,
-  ArrowDown,
   Bot,
   LoaderCircle,
   AlertCircle,

@@ -1,8 +1,7 @@
 import React from "react";
 import { Skill } from "@/types/apex";
-import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { CheckCircle2, Layers } from "lucide-react";
+import { Layers } from "lucide-react";
 
 interface JDSkillListProps {
   skills: Skill[];

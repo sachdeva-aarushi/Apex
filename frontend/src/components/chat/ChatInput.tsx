@@ -4,9 +4,7 @@ import React, { useState } from "react";
 import {
   Send,
   Sparkles,
-  Plus,
   X,
-  ArrowUp,
   ChartNoAxesColumnIncreasing,
   Users,
   FileText,

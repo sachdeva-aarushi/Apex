@@ -1,7 +1,7 @@
 import React from "react";
 import { Skill } from "@/types/apex";
 import { SpotlightCard } from "@/components/ui/spotlight-card";
-import { CheckCircle2, ShieldCheck } from "lucide-react";
+import { CheckCircle2 } from "lucide-react";
 
 interface MatchedSkillsListProps {
   skills: Skill[];

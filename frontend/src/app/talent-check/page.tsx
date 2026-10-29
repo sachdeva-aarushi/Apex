@@ -20,8 +20,6 @@ import {
   CheckCircle2,
   Target,
   Activity,
-  ArrowUpRight,
-  Building2,
   Lightbulb,
 } from "lucide-react";
 

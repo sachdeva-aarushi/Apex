@@ -9,8 +9,6 @@ import {
   Target,
   FileText,
   ShieldCheck,
-  TrendingUp,
-  Cpu,
 } from "lucide-react";
 
 interface StepItem {

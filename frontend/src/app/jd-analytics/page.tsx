@@ -10,7 +10,7 @@ import { JDCultureHints } from "@/components/jd/JDCultureHints";
 import { useJDAnalysis } from "@/hooks/useJDAnalysis";
 import { JDExtraction } from "@/types/apex";
 import { SpotlightCard } from "@/components/ui/spotlight-card";
-import { Briefcase, Building, Clock, Sparkles, CheckCircle2 } from "lucide-react";
+import { Briefcase, Building, Clock } from "lucide-react";
 
 export default function JDAnalyticsPage() {
   const { mutateAsync: analyzeJD, isPending } = useJDAnalysis();
