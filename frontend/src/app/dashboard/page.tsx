@@ -103,7 +103,6 @@ export default function DashboardPage() {
         <div className="md:col-span-5 flex flex-col">
           <SignalVelocityGraphWidget points={signalPoints} readiness={topFitPercent} />
         </div>
-        </div>
       </div>
 
       {/* Quick Access Intelligence Modules — Magic Bento Workflows */}
