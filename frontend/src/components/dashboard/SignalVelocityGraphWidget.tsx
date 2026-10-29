@@ -54,8 +54,8 @@ export function SignalVelocityGraphWidget({
             <span className="text-3xl sm:text-4xl font-extrabold tracking-tight text-[#09090B] font-sans">
               {points}
             </span>
-            <span className="text-xs font-semibold text-emerald-600 bg-emerald-50 px-2 py-0.5 rounded-md border border-emerald-200/60">
-              +38% vs baseline
+            <span className="text-xs font-semibold text-neutral-700 bg-neutral-100 px-2 py-0.5 rounded-md border border-neutral-200">
+              Calibrated Total
             </span>
           </div>
           <p className="text-xs text-neutral-500 mt-1 font-normal">

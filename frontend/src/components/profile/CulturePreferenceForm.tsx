@@ -9,13 +9,17 @@ import { CulturePreferences } from "@/types/apex";
 interface CulturePreferenceFormProps {
   initialData?: CulturePreferences;
   onSave?: (data: CulturePreferences) => void;
+  preferences?: CulturePreferences;
+  onChange?: React.Dispatch<React.SetStateAction<CulturePreferences>> | ((data: CulturePreferences) => void);
 }
 
 export function CulturePreferenceForm({
   initialData,
   onSave,
+  preferences: controlledPreferences,
+  onChange,
 }: CulturePreferenceFormProps) {
-  const [preferences, setPreferences] = useState<CulturePreferences>(
+  const [internalPreferences, setInternalPreferences] = useState<CulturePreferences>(
     initialData || {
       burnout_tolerance: 5,
       remote_preference: 8,
@@ -26,8 +30,16 @@ export function CulturePreferenceForm({
   );
   const [saved, setSaved] = useState(false);
 
+  const preferences = controlledPreferences ?? internalPreferences;
+
   const handleUpdate = (field: keyof CulturePreferences, value: number) => {
-    setPreferences((prev) => ({ ...prev, [field]: value }));
+    if (onChange) {
+      if (typeof onChange === "function") {
+        (onChange as any)((prev: CulturePreferences) => ({ ...prev, [field]: value }));
+      }
+    } else {
+      setInternalPreferences((prev) => ({ ...prev, [field]: value }));
+    }
     setSaved(false);
   };
 

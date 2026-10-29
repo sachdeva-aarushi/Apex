@@ -77,7 +77,7 @@ export function ProfileCompletionWidget({
                 </span>
               </div>
               <p className="text-xs text-neutral-500 leading-relaxed font-normal">
-                Profiles calibrated across all 12 disciplines generate 3.4x more accurate Talent Check readiness and semantic match insights.
+                Profiles calibrated across all 12 disciplines provide structured signals for Talent Check readiness and two-pass semantic matching.
               </p>
             </div>
           </div>

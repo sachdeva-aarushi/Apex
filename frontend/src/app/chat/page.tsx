@@ -434,7 +434,7 @@ export default function PathlyChatPage() {
   };
 
   return (
-    <div className="flex min-h-screen bg-[#FAFAFA] text-[#141414] selection:bg-neutral-200 selection:text-black">
+    <div className="flex min-h-screen bg-[var(--page-shell-bg)] text-[#141414] selection:bg-neutral-200 selection:text-black">
       <Sidebar />
 
       <div className="flex min-w-0 flex-1 flex-col overflow-hidden">

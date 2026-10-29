@@ -248,44 +248,7 @@ export default function DashboardPage() {
             <Loader2 className="h-4 w-4 animate-spin text-[#141414]" /> Computing organizational fit rankings...
           </div>
         ) : (
-          <BestFitRankingTable
-            rankings={
-              rankings && rankings.length > 0
-                ? rankings
-                : [
-                    {
-                      company_id: "google",
-                      company_name: "Google",
-                      rank: 1,
-                      overall_fit_score: 84.5,
-                      skill_score: 86.0,
-                      culture_score: 81.0,
-                      top_strengths: ["Backend Architecture", "Algorithms", "System Design"],
-                      top_gaps: ["Testing & QA"],
-                    },
-                    {
-                      company_id: "microsoft",
-                      company_name: "Microsoft",
-                      rank: 2,
-                      overall_fit_score: 82.0,
-                      skill_score: 83.5,
-                      culture_score: 78.5,
-                      top_strengths: ["Cloud & DevOps", "Backend Architecture"],
-                      top_gaps: ["Security & Auth"],
-                    },
-                    {
-                      company_id: "oracle",
-                      company_name: "Oracle",
-                      rank: 3,
-                      overall_fit_score: 79.0,
-                      skill_score: 80.0,
-                      culture_score: 76.5,
-                      top_strengths: ["Database Systems", "Backend Architecture"],
-                      top_gaps: ["Frontend Development"],
-                    },
-                  ]
-            }
-          />
+          <BestFitRankingTable rankings={rankings || []} />
         )}
       </div>
     </PageWrapper>
