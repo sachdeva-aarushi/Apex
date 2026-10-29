@@ -9,6 +9,21 @@ from typing import Any
 from app.models.contract import BestFitRanking, CulturePreferences
 from app.services.talent_check_service import run_talent_check, COMPANY_BENCHMARKS
 
+SEEDED_COMPANIES_BENCHMARKS = [
+    {
+        "id": c_data["company_id"],
+        "name": c_data["company_name"],
+        "company_id": c_data["company_id"],
+        "company_name": c_data["company_name"],
+        "benchmarks": c_data.get("required_levels", {}),
+        "culture": c_data.get("culture_vector", {}),
+        "required_levels": c_data.get("required_levels", {}),
+        "culture_vector": c_data.get("culture_vector", {}),
+    }
+    for c_data in COMPANY_BENCHMARKS.values()
+]
+__all__ = ["compute_best_fit_rankings", "COMPANY_BENCHMARKS", "SEEDED_COMPANIES_BENCHMARKS"]
+
 
 async def compute_best_fit_rankings(
     candidate_skills: list[dict],

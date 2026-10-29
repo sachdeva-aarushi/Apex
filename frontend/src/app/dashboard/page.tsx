@@ -5,6 +5,7 @@ import Link from "next/link";
 import { PageWrapper } from "@/components/layout/PageWrapper";
 import { ProfileCompletionWidget } from "@/components/dashboard/ProfileCompletionWidget";
 import { BestFitRankingTable } from "@/components/dashboard/BestFitRankingTable";
+import { SignalVelocityGraphWidget } from "@/components/dashboard/SignalVelocityGraphWidget";
 import { SpotlightCard } from "@/components/ui/spotlight-card";
 import { useBestFit } from "@/hooks/useBestFit";
 import { useAuth } from "@/hooks/useAuth";
@@ -16,27 +17,18 @@ import {
   Sparkles,
   Bot,
   Loader2,
-  TrendingUp,
-  Target,
   ArrowRight,
-  Layers,
-  Award,
 } from "lucide-react";
 
 export default function DashboardPage() {
   const { candidateId: authCandidateId } = useAuth();
-  // FIX 10 (partial) — also fall back to localStorage candidate ID on dashboard
   const [candidateId, setCandidateId] = useState(authCandidateId || "demo-candidate-123e4567-e89b");
 
-  // FIX 9a — correct destructuring: useBestFit returns { rankings, isLoading }, NOT { data }
   const { rankings, isLoading } = useBestFit(candidateId);
-
-  // FIX 9b — dynamic profile completion from localStorage
   const [storedProfile, setStoredProfile] = useState<Record<string, unknown> | null>(null);
 
   useEffect(() => {
     const stored = localStorage.getItem("apex_candidate_id");
-    // Always use demo ID as fallback — random IDs like user-xxx have no Supabase profile
     setCandidateId(stored || authCandidateId || "demo-candidate-123e4567-e89b");
 
     try {
@@ -88,7 +80,6 @@ export default function DashboardPage() {
       <div className="grid grid-cols-1 md:grid-cols-12 gap-4 lg:gap-5 items-stretch">
         {/* Left column — Career Profile Calibration (approx 58% width on desktop) */}
         <div className="md:col-span-7 flex flex-col">
-          {/* FIX 9b — dynamic percentage and tasks from localStorage profile */}
           <ProfileCompletionWidget
             percentage={percentage}
             completedTasks={completedTasks}
@@ -97,91 +88,9 @@ export default function DashboardPage() {
           />
         </div>
 
-        {/* Right column — Four vertically stacked metric cards (approx 42% width on desktop) */}
-        <div className="md:col-span-5 flex flex-col justify-between gap-3 sm:gap-3.5">
-          <SpotlightCard className="p-3.5 sm:p-4 rounded-2xl bg-white border border-[#E4E4E7] shadow-xs transition-all hover:-translate-y-0.5">
-            <div className="flex items-center justify-between gap-4 w-full h-full">
-              <div className="flex items-center gap-3.5 min-w-0">
-                <div className="w-10 h-10 rounded-xl bg-neutral-100 border border-neutral-200/80 flex items-center justify-center text-[#141414] shrink-0">
-                  <Layers className="h-4 w-4" />
-                </div>
-                <div className="min-w-0">
-                  <span className="text-[10px] font-semibold text-neutral-400 uppercase tracking-wider block truncate">
-                    Competencies
-                  </span>
-                  <span className="text-xs text-neutral-500 font-normal hidden sm:block truncate">
-                    RADIX calibrated taxonomy
-                  </span>
-                </div>
-              </div>
-              <span className="text-lg sm:text-xl font-bold tracking-tight text-[#141414] shrink-0">
-                12 Axes
-              </span>
-            </div>
-          </SpotlightCard>
-
-          <SpotlightCard className="p-3.5 sm:p-4 rounded-2xl bg-white border border-[#E4E4E7] shadow-xs transition-all hover:-translate-y-0.5">
-            <div className="flex items-center justify-between gap-4 w-full h-full">
-              <div className="flex items-center gap-3.5 min-w-0">
-                <div className="w-10 h-10 rounded-xl bg-neutral-100 border border-neutral-200/80 flex items-center justify-center text-[#141414] shrink-0">
-                  <Target className="h-4 w-4" />
-                </div>
-                <div className="min-w-0">
-                  <span className="text-[10px] font-semibold text-neutral-400 uppercase tracking-wider block truncate">
-                    Evaluated Signals
-                  </span>
-                  <span className="text-xs text-neutral-500 font-normal hidden sm:block truncate">
-                    Resume & self-assessment
-                  </span>
-                </div>
-              </div>
-              <span className="text-lg sm:text-xl font-bold tracking-tight text-[#141414] shrink-0">
-                163 Points
-              </span>
-            </div>
-          </SpotlightCard>
-
-          <SpotlightCard className="p-3.5 sm:p-4 rounded-2xl bg-white border border-[#E4E4E7] shadow-xs transition-all hover:-translate-y-0.5">
-            <div className="flex items-center justify-between gap-4 w-full h-full">
-              <div className="flex items-center gap-3.5 min-w-0">
-                <div className="w-10 h-10 rounded-xl bg-neutral-100 border border-neutral-200/80 flex items-center justify-center text-[#141414] shrink-0">
-                  <Award className="h-4 w-4" />
-                </div>
-                <div className="min-w-0">
-                  <span className="text-[10px] font-semibold text-neutral-400 uppercase tracking-wider block truncate">
-                    Top Readiness
-                  </span>
-                  <span className="text-xs text-neutral-500 font-normal hidden sm:block truncate">
-                    Peak organizational match
-                  </span>
-                </div>
-              </div>
-              <span className="text-lg sm:text-xl font-bold tracking-tight text-[#141414] shrink-0">
-                84.5%
-              </span>
-            </div>
-          </SpotlightCard>
-
-          <SpotlightCard className="p-3.5 sm:p-4 rounded-2xl bg-white border border-[#E4E4E7] shadow-xs transition-all hover:-translate-y-0.5">
-            <div className="flex items-center justify-between gap-4 w-full h-full">
-              <div className="flex items-center gap-3.5 min-w-0">
-                <div className="w-10 h-10 rounded-xl bg-neutral-100 border border-neutral-200/80 flex items-center justify-center text-[#141414] shrink-0">
-                  <TrendingUp className="h-4 w-4" />
-                </div>
-                <div className="min-w-0">
-                  <span className="text-[10px] font-semibold text-neutral-400 uppercase tracking-wider block truncate">
-                    Match Engine
-                  </span>
-                  <span className="text-xs text-neutral-500 font-normal hidden sm:block truncate">
-                    Hybrid semantic alignment
-                  </span>
-                </div>
-              </div>
-              <span className="text-lg sm:text-xl font-bold tracking-tight text-[#141414] shrink-0">
-                Two-Pass
-              </span>
-            </div>
-          </SpotlightCard>
+        {/* Right column — Signal Velocity Bar Graph Widget (Matching user reference) */}
+        <div className="md:col-span-5 flex flex-col">
+          <SignalVelocityGraphWidget />
         </div>
       </div>
 
