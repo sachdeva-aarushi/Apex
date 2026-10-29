@@ -32,7 +32,7 @@ export default function ProfilePage() {
   }, [serverProfile]);
 
   return (
-    <div className="flex min-h-screen bg-[#FAFAFA] text-[#141414] selection:bg-neutral-200 selection:text-black">
+    <div className="flex min-h-screen bg-[var(--page-shell-bg)] text-[#141414] selection:bg-neutral-200 selection:text-black">
       <Sidebar />
       <div className="flex-1 flex flex-col min-w-0">
         <Header />

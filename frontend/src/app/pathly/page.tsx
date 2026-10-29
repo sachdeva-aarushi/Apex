@@ -13,7 +13,7 @@ export default function PathlyRedirectPage() {
   }, [router]);
 
   return (
-    <div className="flex min-h-screen items-center justify-center bg-[#FAFAFA] text-[#141414]">
+    <div className="flex min-h-screen items-center justify-center bg-[var(--page-shell-bg)] text-[#141414]">
       <div className="text-center space-y-3">
         <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-[#141414] text-white">
           <Sparkles className="h-6 w-6 animate-pulse" />
