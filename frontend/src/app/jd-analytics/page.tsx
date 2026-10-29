@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState } from "react";
+import { useRouter } from "next/navigation";
 import { Sidebar } from "@/components/layout/Sidebar";
 import { Header } from "@/components/layout/Header";
 import { PageWrapper } from "@/components/layout/PageWrapper";
@@ -10,9 +11,11 @@ import { JDCultureHints } from "@/components/jd/JDCultureHints";
 import { useJDAnalysis } from "@/hooks/useJDAnalysis";
 import { JDExtraction } from "@/types/apex";
 import { SpotlightCard } from "@/components/ui/spotlight-card";
-import { Briefcase, Building, Clock, Sparkles, CheckCircle2 } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Briefcase, Building, Clock, Sparkles, CheckCircle2, ArrowRight } from "lucide-react";
 
 export default function JDAnalyticsPage() {
+  const router = useRouter();
   const { mutateAsync: analyzeJD, isPending } = useJDAnalysis();
   const [result, setResult] = useState<JDExtraction | null>(null);
 
@@ -20,9 +23,11 @@ export default function JDAnalyticsPage() {
     try {
       const data = await analyzeJD(file);
       setResult(data);
+      // FIX 8: persist JD extraction so skill-match page can read it
+      localStorage.setItem("apex_last_jd", JSON.stringify(data));
     } catch {
       // Fallback sample for offline inspection
-      setResult({
+      const fallback: JDExtraction = {
         job_title: "Senior Cloud Platform Engineer",
         company_name: "Enterprise Tech Corp",
         experience_years_required: 4.0,
@@ -36,7 +41,9 @@ export default function JDAnalyticsPage() {
         ],
         culture_hints: ["High Autonomy", "Distributed Async Cadence", "Continuous Delivery"],
         raw_summary: "Architect planetary-scale cloud infrastructure with zero downtime SLA requirements.",
-      });
+      };
+      setResult(fallback);
+      localStorage.setItem("apex_last_jd", JSON.stringify(fallback));
     }
   };
 
@@ -93,6 +100,17 @@ export default function JDAnalyticsPage() {
 
               {/* Categorized Skills */}
               <JDSkillList skills={result.skills} />
+
+              {/* FIX 8: Match Handoff — navigate to skill-match with stored JD */}
+              <div className="flex justify-end pt-2">
+                <Button
+                  onClick={() => router.push("/skill-match")}
+                  className="gap-2 text-xs shadow-xs"
+                >
+                  <ArrowRight className="h-4 w-4" />
+                  Match Against My Profile
+                </Button>
+              </div>
             </div>
           )}
         </PageWrapper>

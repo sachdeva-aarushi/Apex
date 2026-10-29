@@ -14,7 +14,7 @@ export interface ApexUser {
 }
 
 const DEMO_USER: ApexUser = {
-  id: "demo-candidate-123",
+  id: "demo-candidate-123e4567-e89b",
   email: "alex.chen@apex.ai",
   name: "Alex Chen",
   role: "Senior Full-Stack Engineer",
@@ -216,7 +216,7 @@ export function useAuth() {
     user,
     loading,
     isAuthenticated: !!user,
-    candidateId: user?.id || "demo-candidate-123",
+    candidateId: user?.id || "demo-candidate-123e4567-e89b",
     signInDemo,
     signInWithPassword,
     signUp,

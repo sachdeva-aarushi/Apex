@@ -46,3 +46,6 @@ Thumbs.db
 # Sensitive / Large Data Files
 data/companies/*.xlsx
 !data/companies/.gitkeep
+
+# Nested duplicate
+frontend/frontend/

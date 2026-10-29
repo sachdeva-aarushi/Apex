@@ -1,0 +1,17 @@
+Job Title: Associate Software Engineer (ASE)
+Company: Oracle Corporation
+Location: Austin, TX / Hybrid
+
+About Oracle Cloud Infrastructure (OCI):
+OCI delivers high-performance compute and cloud storage to thousands of enterprises worldwide.
+
+Responsibilities:
+- Write robust Java and Python services for database automation and fleet management.
+- Implement automated testing suites using JUnit, PyTest, and Selenium.
+- Debug production incidents, participate in on-call rotations, and write post-mortems.
+- Maintain Oracle Database 19c/23ai instances and PL/SQL scripts.
+
+Requirements:
+- Bachelor's degree in CS, Computer Engineering, or related technical discipline.
+- Foundational understanding of relational databases, SQL, and OOP principles.
+- Familiarity with Git, Linux CLI, and CI/CD concepts.

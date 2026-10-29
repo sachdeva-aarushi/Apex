@@ -57,7 +57,7 @@ def taxonomy() -> SkillTaxonomy:
 @pytest.fixture
 def sample_pdf_bytes() -> bytes:
     """Generate in-memory valid PDF bytes containing resume text."""
-    import fitz
+    import pymupdf as fitz
     doc = fitz.open()
     page = doc.new_page()
     text = (

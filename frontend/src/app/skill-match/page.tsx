@@ -35,6 +35,42 @@ const SAMPLE_ROLES = [
   { id: "oracle-ase", name: "Oracle - Associate Software Engineer (OCI)" },
 ];
 
+// Benchmark JD skills per role — fallback when no JD has been uploaded yet
+const BENCHMARK_JD_SKILLS: Record<string, { name: string; category: string; confidence: number }[]> = {
+  "google-swe": [
+    { name: "Python", category: "COD", confidence: 1.0 },
+    { name: "Distributed Systems", category: "SYSD", confidence: 1.0 },
+    { name: "Kubernetes", category: "CLOUD", confidence: 1.0 },
+    { name: "Algorithms", category: "DSA", confidence: 1.0 },
+    { name: "System Design", category: "SYSD", confidence: 1.0 },
+    { name: "Go", category: "COD", confidence: 1.0 },
+  ],
+  "microsoft-swe": [
+    { name: "C#", category: "COD", confidence: 1.0 },
+    { name: "Azure", category: "CLOUD", confidence: 1.0 },
+    { name: "REST APIs", category: "SWE", confidence: 1.0 },
+    { name: "SQL", category: "SQL", confidence: 1.0 },
+    { name: "Object-Oriented Design", category: "OOD", confidence: 1.0 },
+    { name: "CI/CD", category: "SWE", confidence: 1.0 },
+  ],
+  "google-ds": [
+    { name: "Python", category: "COD", confidence: 1.0 },
+    { name: "Machine Learning", category: "AI", confidence: 1.0 },
+    { name: "SQL", category: "SQL", confidence: 1.0 },
+    { name: "TensorFlow", category: "AI", confidence: 1.0 },
+    { name: "Statistics", category: "APTI", confidence: 1.0 },
+    { name: "BigQuery", category: "SQL", confidence: 1.0 },
+  ],
+  "oracle-ase": [
+    { name: "Java", category: "COD", confidence: 1.0 },
+    { name: "SQL", category: "SQL", confidence: 1.0 },
+    { name: "OCI", category: "CLOUD", confidence: 1.0 },
+    { name: "REST APIs", category: "SWE", confidence: 1.0 },
+    { name: "Linux", category: "OS", confidence: 1.0 },
+    { name: "Networking", category: "NETW", confidence: 1.0 },
+  ],
+};
+
 export default function SkillMatchPage() {
   const { candidateId } = useAuth();
   const { runMatch, result, isMatching, error } = useSkillMatch();
@@ -49,10 +85,19 @@ export default function SkillMatchPage() {
 
   const handleRunMatch = async () => {
     try {
-      await runMatch({
-        profileId: candidateId,
-        jdId: selectedJdId,
-      });
+      const stored = localStorage.getItem("apex_profile");
+      const storedProfile = stored ? JSON.parse(stored) : null;
+      const candidateSkills = (storedProfile?.skills ?? []) as import("@/types/apex").Skill[];
+
+      // Use JD skills from last upload, or fall back to benchmark skills for the selected role
+      const lastJd = localStorage.getItem("apex_last_jd");
+      const uploadedJdSkills = (lastJd ? JSON.parse(lastJd)?.skills ?? [] : []) as import("@/types/apex").Skill[];
+      const jdSkills = uploadedJdSkills.length > 0
+        ? uploadedJdSkills
+        : (BENCHMARK_JD_SKILLS[selectedJdId] ?? BENCHMARK_JD_SKILLS["google-swe"]);
+
+      const resolvedCandidateId = candidateId ?? localStorage.getItem("apex_candidate_id") ?? "demo-candidate-123e4567-e89b";
+      await runMatch({ candidateId: resolvedCandidateId, candidateSkills, jdSkills });
     } catch (err) {
       console.error("Skill Match execution error:", err);
     }

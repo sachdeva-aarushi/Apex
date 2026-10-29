@@ -1,0 +1,25 @@
+Priya Menon
+Email: priya.menon@example.com | Phone: +1 (555) 456-7890 | Boston, MA
+LinkedIn: linkedin.com/in/priyamenon | Portfolio: priyamenon.dev
+
+SUMMARY
+Machine Learning Engineer & Data Scientist specializing in Natural Language Processing, Large Language Models (LLMs), and retrieval-augmented generation (RAG) systems with 4 years of industrial and research experience.
+
+EXPERIENCE
+Machine Learning Engineer | Cognition AI Works (2022 - Present)
+- Developed RAG workflows using LangChain, sentence-transformers, and pgvector embeddings.
+- Fine-tuned open-source LLMs (Llama 3, Mistral) with LoRA/QLoRA on custom domain datasets.
+- Deployed scalable model inference APIs using FastAPI and Triton Inference Server.
+
+Data Science Associate | Alpha Analytics (2020 - 2022)
+- Implemented tabular predictive models with XGBoost and Scikit-Learn for credit risk scoring.
+- Built automated data processing pipelines with Apache Spark and Pandas.
+
+TECHNICAL SKILLS
+- Machine Learning: PyTorch, Hugging Face, LangChain, Transformers, Scikit-Learn, XGBoost
+- NLP / LLMs: Embeddings, Vector Databases, Prompt Engineering, Semantic Search, RAG
+- Languages & Tools: Python, SQL, Docker, MLflow, FastAPI, Git
+
+EDUCATION
+M.S. in Artificial Intelligence | Northeastern University (2018 - 2020)
+B.S. in Computer Science | Anna University (2014 - 2018)

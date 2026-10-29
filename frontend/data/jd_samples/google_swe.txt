@@ -1,0 +1,25 @@
+Job Title: Software Engineer III, Cloud Infrastructure
+Company: Google LLC
+Location: Mountain View, CA / Remote
+
+About the Role:
+As a Software Engineer in Cloud Infrastructure, you will build scalable distributed systems, high-throughput microservices, and reliable cloud-native platforms.
+
+Key Responsibilities:
+- Design, implement, and maintain distributed backend systems using Go, Java, or C++.
+- Build resilient gRPC APIs and microservices deployed via Kubernetes and Docker.
+- Implement automated CI/CD pipelines and infrastructure as code using Terraform.
+- Monitor system reliability using Prometheus, Grafana, and OpenTelemetry.
+- Collaborate with cross-functional teams across engineering, product management, and SRE.
+
+Required Qualifications:
+- Bachelor's degree in Computer Science or equivalent practical experience.
+- 3+ years experience with distributed systems, concurrency, and cloud architectures.
+- Strong proficiency in Go, Python, or Java.
+- Hands-on experience with Kubernetes, Docker, and Linux internals.
+
+Preferred Qualifications:
+- Experience with Kafka, PostgreSQL, Redis, and high-availability database designs.
+- Strong knowledge of algorithms, data structures, and system design patterns.
+- Active contributor to open source cloud projects.
+- Burnout resilience and collaborative mindset in fast-paced sprint cadences.

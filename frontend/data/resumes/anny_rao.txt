@@ -1,0 +1,25 @@
+Anny Rao
+Email: anny.rao@example.com | Phone: +1 (555) 234-5678 | GitHub: github.com/annyrao | LinkedIn: linkedin.com/in/annyrao
+San Francisco, CA
+
+PROFESSIONAL SUMMARY
+Senior Frontend and Full Stack Engineer with 5+ years of experience designing high-performance web applications using React, Next.js, TypeScript, and modern CSS frameworks. Proven track record of improving web performance metrics by 40% and mentoring junior developers.
+
+EXPERIENCE
+Senior Frontend Developer | Nova Tech Solutions (2021 - Present)
+- Architected enterprise dashboard using Next.js 14, React, and TanStack Query serving 200k monthly active users.
+- Built reusable UI library based on Tailwind CSS and Radix UI primitives with 95% unit test coverage using Jest and React Testing Library.
+- Optimized core web vitals, reducing LCP from 3.2s to 1.1s.
+
+Frontend Software Engineer | Streamline Inc. (2019 - 2021)
+- Developed responsive web interfaces using React, Redux, and TypeScript.
+- Integrated GraphQL and RESTful APIs, reducing client-side payload sizes by 35%.
+- Collaborated in an agile scrum team with bi-weekly sprints.
+
+TECHNICAL SKILLS
+- Languages: TypeScript, JavaScript (ES6+), HTML5, CSS3, Python, SQL
+- Frameworks & Libraries: React, Next.js, TanStack Query, Redux Toolkit, Tailwind CSS, Jest, Vite
+- Tools & Platforms: Git, Docker, Supabase, Vercel, AWS S3, Figma
+
+EDUCATION
+B.S. in Computer Science | University of California, Berkeley (2015 - 2019)

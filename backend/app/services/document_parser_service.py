@@ -15,7 +15,7 @@ import docx
 logger = logging.getLogger(__name__)
 
 try:
-    import fitz  # type: ignore
+    import pymupdf as fitz  # type: ignore
 except Exception as exc:  # pragma: no cover - runtime fallback for missing native dependency
     logger.warning("PyMuPDF (fitz) import failed: %s. Relying on pypdf fallback.", exc)
     fitz = None

@@ -104,7 +104,7 @@ def test_malformed_docx_rejected():
 
 def test_scanned_pdf_detection_emits_warning():
     """PDF with near-zero text should be flagged as likely scanned with OCR warning."""
-    import fitz
+    import pymupdf as fitz
     doc = fitz.open()
     doc.new_page()  # Blank page without text
     scanned_bytes = doc.write()

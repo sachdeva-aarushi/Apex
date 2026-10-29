@@ -1,6 +1,18 @@
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { api } from "@/lib/api";
-import { CompanyOption, TalentCheckResult } from "@/types/apex";
+import {
+  CompanyOption,
+  CulturePreferences,
+  Skill,
+  TalentCheckResult,
+} from "@/types/apex";
+
+interface RunTalentCheckArgs {
+  profileId: string;
+  companyId: string;
+  candidateSkills: Skill[];
+  culturePreferences: CulturePreferences;
+}
 
 export function useTalentCheck() {
   const companiesQuery = useQuery<CompanyOption[], Error>({
@@ -8,12 +20,14 @@ export function useTalentCheck() {
     queryFn: () => api.getCompanies(),
   });
 
-  const checkMutation = useMutation<
-    TalentCheckResult,
-    Error,
-    { profileId: string; companyId: string }
-  >({
-    mutationFn: ({ profileId, companyId }) => api.runTalentCheck(profileId, companyId),
+  const checkMutation = useMutation<TalentCheckResult, Error, RunTalentCheckArgs>({
+    mutationFn: ({ profileId, companyId, candidateSkills, culturePreferences }) =>
+      api.runTalentCheck(
+        profileId,
+        companyId,
+        candidateSkills,
+        culturePreferences
+      ),
   });
 
   return {

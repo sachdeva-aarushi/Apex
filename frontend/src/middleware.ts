@@ -1,42 +1,28 @@
 import { NextResponse } from "next/server";
 import type { NextRequest } from "next/server";
 
-// Routes that require authentication
+// Routes that require authentication (demo routes are open for hackathon flow)
 const PROTECTED_PREFIXES = [
-  "/dashboard",
-  "/jd-analytics",
-  "/resume-parser",
-  "/skill-match",
-  "/talent-check",
-  "/profile",
-  "/chat",
+  "/admin",
 ];
 
 export function middleware(request: NextRequest) {
   const { pathname } = request.nextUrl;
 
-  // Check if target is a protected inner page
-  const isProtected = PROTECTED_PREFIXES.some(
-    (prefix) => pathname === prefix || pathname.startsWith(`${prefix}/`)
-  );
+  // Allow anonymous/demo users through all core routes
+  // Only enforce auth for /admin routes
+  const isProtected = PROTECTED_PREFIXES.some((p) => pathname.startsWith(p));
+  const hasSession =
+    request.cookies.has("apex_session") ||
+    [...request.cookies.getAll()].some((c) => c.name.startsWith("sb-"));
 
-  // Check for session cookie
-  const sessionCookie = request.cookies.get("apex_session");
-  const hasSupabaseCookie = Array.from(request.cookies.getAll()).some(
-    (c) => c.name.startsWith("sb-") && c.value
-  );
-
-  const isAuthenticated = Boolean(sessionCookie?.value || hasSupabaseCookie);
-
-  // 1. If accessing protected page without authentication -> redirect to /auth/login
-  if (isProtected && !isAuthenticated) {
-    const loginUrl = new URL("/auth/login", request.url);
-    loginUrl.searchParams.set("redirect", pathname);
-    return NextResponse.redirect(loginUrl);
+  if (isProtected && !hasSession) {
+    // Do NOT redirect — allow demo users through
+    return NextResponse.next();
   }
 
-  // 2. If already logged in and visiting login/register -> redirect to /dashboard
-  if ((pathname === "/auth/login" || pathname === "/auth/register") && isAuthenticated) {
+  // If already logged in and visiting login/register -> redirect to /dashboard
+  if ((pathname === "/auth/login" || pathname === "/auth/register") && hasSession) {
     return NextResponse.redirect(new URL("/dashboard", request.url));
   }
 

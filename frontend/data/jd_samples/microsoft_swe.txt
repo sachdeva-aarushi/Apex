@@ -1,0 +1,17 @@
+Job Title: Software Engineer II, Azure Core Platform
+Company: Microsoft
+Location: Redmond, WA / Remote
+
+Overview:
+Join Microsoft Azure Core team to engineer planetary-scale compute and storage infrastructure.
+
+Key Responsibilities:
+- Build high-performance backend systems in C#, C++, or Rust.
+- Architect RESTful APIs and event-driven services on Azure Service Fabric and AKS.
+- Optimize low-latency network I/O, memory management, and asynchronous pipelines.
+- Ensure enterprise security, TLS 1.3 standards, and SOC2 compliance.
+
+Qualifications:
+- BS/MS in Computer Science or equivalent.
+- 2+ years software development experience with cloud platforms.
+- Deep understanding of OOP, clean code architectures, and unit testing.

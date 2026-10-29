@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState } from "react";
+import { useRouter } from "next/navigation";
 import { Sidebar } from "@/components/layout/Sidebar";
 import { Header } from "@/components/layout/Header";
 import { PageWrapper } from "@/components/layout/PageWrapper";
@@ -9,6 +10,7 @@ import { ResumeSkillList } from "@/components/resume/ResumeSkillList";
 import { ResumeContactInfo } from "@/components/resume/ResumeContactInfo";
 import { useResumeParser } from "@/hooks/useResumeParser";
 import { ResumeExtraction } from "@/types/apex";
+import { api } from "@/lib/api";
 import { SpotlightCard } from "@/components/ui/spotlight-card";
 import { Card, CardContent } from "@/components/ui/card";
 import {
@@ -52,16 +54,18 @@ const features = [
 ];
 
 export default function ResumeParserPage() {
+  const router = useRouter();
   const { mutateAsync: parseResume, isPending } = useResumeParser();
   const [result, setResult] = useState<ResumeExtraction | null>(null);
 
   const handleFileSelect = async (file: File) => {
+    let parsedData: ResumeExtraction | null = null;
     try {
-      const data = await parseResume(file);
-      setResult(data);
+      parsedData = await parseResume(file);
+      setResult(parsedData);
     } catch {
       // Preserve the existing fallback behavior.
-      setResult({
+      parsedData = {
         contact_info: {
           name: "Alex Morgan",
           email: "alex.morgan@example.com",
@@ -115,7 +119,25 @@ export default function ResumeParserPage() {
           },
         ],
         raw_sections: {},
-      });
+      };
+      setResult(parsedData);
+    }
+
+    if (parsedData) {
+      try {
+        const draft = await api.createProfileDraft(parsedData);
+        const saved = await api.saveProfile(draft);
+        const candidateId = saved?.candidate_id;
+        if (candidateId) {
+          localStorage.setItem("apex_candidate_id", candidateId);
+          localStorage.setItem("apex_profile", JSON.stringify(saved));
+        }
+      } catch (err) {
+        console.error("Profile save failed after resume parse:", err);
+        // Store the draft locally even if save fails
+        localStorage.setItem("apex_profile", JSON.stringify(parsedData));
+      }
+      router.push("/profile");
     }
   };
 

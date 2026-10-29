@@ -1,5 +1,5 @@
 "use client";
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import Link from "next/link";
 import {
   Sparkles,
@@ -58,7 +58,15 @@ const suggestions = [
 ];
 
 export default function ChatPage() {
-  const { candidateId } = useAuth();
+  const { user } = useAuth();
+  const [candidateId, setCandidateId] = useState<string>("demo-candidate-123e4567-e89b");
+
+  useEffect(() => {
+    const fromAuth = (user as any)?.candidate_id || user?.id;
+    const fromStorage = typeof window !== "undefined" ? localStorage.getItem("apex_candidate_id") : null;
+    setCandidateId(fromAuth ?? fromStorage ?? "demo-candidate-123e4567-e89b");
+  }, [user]);
+
   const { messages, sendMessage, isStreaming, error } = useChat(candidateId);
   const [showSuggestions, setShowSuggestions] = useState(true);
 

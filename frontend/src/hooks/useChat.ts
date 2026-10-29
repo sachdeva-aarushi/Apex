@@ -3,7 +3,7 @@ import { ChatMessage } from "@/types/apex";
 
 const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000";
 
-export function useChat(candidateId: string = "demo-candidate") {
+export function useChat(candidateId: string = "demo-candidate-123") {
   const [messages, setMessages] = useState<ChatMessage[]>([
     {
       id: "welcome-1",
