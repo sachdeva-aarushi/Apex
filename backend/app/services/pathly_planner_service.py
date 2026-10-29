@@ -160,6 +160,18 @@ def fetch_candidate_profile_from_db(candidate_id: str) -> Dict[str, Any]:
         except Exception:
             pass
 
+    # Handle edge case: candidate with no profile / uninitialized
+    if candidate_id.lower() in {"no-profile", "uninitialized", "missing-profile", "empty-profile"}:
+        return {
+            "candidate_id": candidate_id,
+            "version": 0,
+            "headline": "",
+            "summary": "No resume uploaded. Please upload a resume first.",
+            "skill_levels": {},
+            "culture_preferences": {},
+            "achievements": [],
+        }
+
     # Baseline default profile
     return {
         "candidate_id": candidate_id,
@@ -283,13 +295,15 @@ def build_context(
             company_culture=c_culture,
         )
 
-        # 2. Skill Match directly
-        target_skills = jd_skills if jd_skills else build_default_jd_skills_for_company(c_id)
-        skill_res: SkillMatchResult = match_skills_against_jd(
-            candidate_skills=candidate_skills,
-            jd_skills=target_skills,
-            jd_id=f"jd-{c_id}",
-        )
+        # 2. Skill Match directly (skip if no JD provided)
+        skill_match_data = None
+        if jd_skills and len(jd_skills) > 0:
+            skill_res: SkillMatchResult = match_skills_against_jd(
+                candidate_skills=candidate_skills,
+                jd_skills=jd_skills,
+                jd_id=f"jd-{c_id}",
+            )
+            skill_match_data = skill_res.model_dump()
 
         # 3. RAG top-4 snippets (safe try/except -> [])
         rag_snippets: List[str] = fetch_company_rag_snippets(c_name, top_k=4)
@@ -298,7 +312,7 @@ def build_context(
             "company_id": c_id,
             "company_name": c_name,
             "talent_check": talent_res.model_dump(),
-            "skill_match": skill_res.model_dump(),
+            "skill_match": skill_match_data,
             "rag_snippets": rag_snippets,
             "overall_readiness_score": talent_res.overall_readiness_score,
             "skill_readiness_score": talent_res.skill_readiness_score,

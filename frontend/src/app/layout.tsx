@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import "./globals.css";
 import { Providers } from "./providers";
+import { PathlyFloatingButton } from "@/components/layout/PathlyFloatingButton";
 
 export const metadata: Metadata = {
   title: "APEX - Career Intelligence & Precision Talent Matching",
@@ -21,7 +22,10 @@ export default function RootLayout({
   return (
     <html lang="en" className="scroll-smooth">
       <body className="font-sans antialiased text-[#141414] bg-[#FAFAFA] selection:bg-neutral-200 selection:text-black">
-        <Providers>{children}</Providers>
+        <Providers>
+          {children}
+          <PathlyFloatingButton />
+        </Providers>
       </body>
     </html>
   );

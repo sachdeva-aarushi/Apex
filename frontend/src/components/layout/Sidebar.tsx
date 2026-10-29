@@ -59,10 +59,9 @@ const navigationItems = [
     badge: "Vectors",
   },
   {
-    name: "AI Career Advisor",
+    name: "Pathly",
     href: "/chat",
-    icon: Bot,
-    badge: "RAG",
+    icon: Sparkles, badge: "Agent",
   },
 ];
 

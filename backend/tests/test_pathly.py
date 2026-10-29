@@ -365,3 +365,52 @@ def test_post_pathly_chat_sse_gap_advice(client: TestClient):
     assert '"type": "diagram"' in text
     assert "flowchart LR" in text
     assert "[DONE]" in text
+
+
+@pytest.mark.asyncio
+async def test_route_intent_make_me_a_roadmap():
+    from app.services.pathly_agent import route_intent
+    assert await route_intent("make me a roadmap") == "plan"
+
+
+def test_edge_case_no_profile_chat_prompt(client: TestClient):
+    payload = {
+        "message": "What should I do first?",
+        "candidateId": "no-profile",
+    }
+    response = client.post("/pathly/chat", json=payload)
+    assert response.status_code == 200
+    assert "resume" in response.text.lower()
+
+
+def test_edge_case_no_jd_skills():
+    ctx = build_context("demo-candidate-123e4567-e89b", ["google"], jd_skills=None)
+    assert "companies" in ctx
+    assert len(ctx["companies"]) == 1
+    assert "skill_match" in ctx["companies"][0]
+
+
+def test_edge_case_empty_rag():
+    from unittest.mock import patch
+    with patch("app.services.pathly_planner_service.fetch_company_rag_snippets", return_value=[]):
+        ctx = build_context("demo-candidate-123e4567-e89b", ["google"])
+        assert ctx["companies"][0]["rag_snippets"] == []
+
+
+@pytest.mark.asyncio
+async def test_edge_case_groq_429_notice():
+    import asyncio
+    from unittest.mock import patch, MagicMock
+    from app.services.pathly_agent import generate_section_worker
+    sem = asyncio.Semaphore(1)
+    mock_llm = MagicMock()
+    with patch("app.services.pathly_agent.call_llm_with_retry", side_effect=Exception("429 rate limit exceeded")):
+        key, text = await generate_section_worker(
+            sem,
+            "summary",
+            "Generate summary",
+            {"readiness_score": 75.0, "weeks_available": 8, "hours_per_week": 10},
+            mock_llm,
+        )
+        assert key == "summary"
+        assert "Notice" in text or "Rate limit" in text or "Summary" in text

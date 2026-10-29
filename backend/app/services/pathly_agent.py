@@ -100,6 +100,13 @@ def build_fallback_section(section_key: str, context_slice: Dict[str, Any]) -> s
     Generate grounded, high-quality markdown narrative for a section when LLM is offline.
     Follows system prompt strictly: never invents stats, uses context JSON.
     """
+    # Edge case: No profile -> ask to upload a resume
+    if not context_slice.get("headline") and not context_slice.get("strengths") and not context_slice.get("top_gaps") and not context_slice.get("candidate_skills"):
+        return (
+            "No candidate profile was detected in the system. "
+            "Please upload your resume in the **Resume Parser** first so Pathly can evaluate your verified skills "
+            "and build your calibrated career preparation roadmap."
+        )
     if section_key == "summary":
         headline = context_slice.get("headline") or "Software Engineer"
         target_comps = ", ".join(context_slice.get("target_companies") or []) or "Top Tech"
@@ -214,16 +221,25 @@ async def generate_section_worker(
             },
         ]
 
+        rate_limit_encountered = False
         if llm is not None:
             try:
                 content = await call_llm_with_retry(llm, messages)
                 if content and content.strip():
                     return section_key, content.strip()
-            except Exception:
-                # LLM execution error; fallback cleanly
-                pass
+            except Exception as exc:
+                err_str = str(exc).lower()
+                if "429" in err_str or "rate_limit" in err_str or "rate limit" in err_str:
+                    rate_limit_encountered = True
 
         fallback = build_fallback_section(section_key, context_slice)
+        if rate_limit_encountered:
+            notice = (
+                "> [!NOTE]\n"
+                "> **Pacing Notice**: Live Groq LLM rate-limit encountered (HTTP 429). "
+                "This section was generated using grounded deterministic benchmarks.\n\n"
+            )
+            fallback = notice + fallback
         return section_key, fallback
 
 
@@ -563,7 +579,7 @@ async def route_intent(message: str) -> str:
 
     # Keyword-based fallback
     lower = message.lower()
-    if any(k in lower for k in ["generate plan", "build plan", "create plan", "make plan", "my plan", "make a roadmap", "generate roadmap", "create roadmap"]):
+    if any(k in lower for k in ["generate plan", "build plan", "create plan", "make plan", "my plan", "make a roadmap", "generate roadmap", "create roadmap", "make me a roadmap"]):
         return "plan"
     if any(k in lower for k in ["gap", "weakness", "deficit", "weak", "improve score", "skill deficit"]):
         return "gap_advice"
@@ -610,6 +626,21 @@ async def generate_pathly_chat_stream(
     context = plan_data["context"]
     planner = plan_data["planner"]
     mermaid = plan_data["mermaid"]
+
+    # Edge case: No profile -> ask to upload a resume
+    profile = context.get("profile", {})
+    if not profile.get("skill_levels") and not profile.get("headline"):
+        response_text = (
+            "I could not find an active candidate profile with verified skills for your account. "
+            "Please upload your resume in the **Resume Parser** first so I can analyze your skills, "
+            "benchmark them against target companies, and build an accurate roadmap."
+        )
+        for word in response_text.split(" "):
+            payload = json.dumps({"type": "token", "content": word + " ", "text": word + " ", "chunk": word + " "})
+            yield f"data: {payload}\n\n"
+            await asyncio.sleep(0.01)
+        yield "data: [DONE]\n\n"
+        return
 
     # Choose relevant diagram for the intent
     diagram_code: Optional[str] = None
