@@ -30,6 +30,9 @@ class PathlyPlanRequest(BaseModel):
     weeks_available: int = Field(default=8, alias="weeksAvailable", ge=1, le=52)
     hours_per_week: float = Field(default=10.0, alias="hoursPerWeek", ge=1.0, le=80.0)
     jd_skills: Optional[List[Skill]] = Field(default=None, alias="jdSkills")
+    target_role: Optional[str] = Field(default=None, alias="targetRole")
+    target_company: Optional[str] = Field(default=None, alias="targetCompany")
+    candidate_profile: Optional[dict] = Field(default=None, alias="candidateProfile")
 
 
 class PathlyChatRequest(BaseModel):
@@ -41,6 +44,10 @@ class PathlyChatRequest(BaseModel):
     session_id: Optional[str] = Field(default=None, alias="sessionId")
     weeks_available: int = Field(default=8, alias="weeksAvailable", ge=1, le=52)
     hours_per_week: float = Field(default=10.0, alias="hoursPerWeek", ge=1.0, le=80.0)
+    jd_skills: Optional[List[Skill]] = Field(default=None, alias="jdSkills")
+    target_role: Optional[str] = Field(default=None, alias="targetRole")
+    target_company: Optional[str] = Field(default=None, alias="targetCompany")
+    candidate_profile: Optional[dict] = Field(default=None, alias="candidateProfile")
 
 
 @router.get("/context/{candidate_id}")
@@ -97,6 +104,9 @@ async def create_pathly_plan(
             weeks_available=payload.weeks_available,
             hours_per_week=payload.hours_per_week,
             jd_skills=payload.jd_skills,
+            target_role=payload.target_role,
+            target_company=payload.target_company,
+            candidate_profile=payload.candidate_profile,
         )
         return result
     except Exception as exc:
@@ -128,6 +138,10 @@ async def chat_pathly(
             company_ids=payload.company_ids,
             weeks=payload.weeks_available,
             hours_per_week=payload.hours_per_week,
+            target_role=payload.target_role,
+            target_company=payload.target_company,
+            jd_skills=payload.jd_skills,
+            candidate_profile=payload.candidate_profile,
         ):
             yield sse_chunk
 

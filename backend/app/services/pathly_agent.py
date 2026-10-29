@@ -1,3 +1,5 @@
+from __future__ import annotations
+from app.services.llm_gateway import call_llm_text
 """
 Pathly Career Planning & Roadmap Agent Service.
 Integrates Groq models via LangChain ChatGroq:
@@ -9,7 +11,6 @@ assembles deterministic tables, checklists, and Mermaid diagrams into final mark
 and provides SSE streaming with intent classification and dynamic diagrams.
 """
 
-from __future__ import annotations
 
 import asyncio
 import json
@@ -30,8 +31,8 @@ PATHLY_SYSTEM_PROMPT = (
     "politely refuses off-topic requests."
 )
 
-DEFAULT_MAIN_MODEL = "llama-3.3-70b-versatile"
-DEFAULT_ROUTER_MODEL = "llama-3.1-8b-instant"
+DEFAULT_MAIN_MODEL = "qwen/qwen3.8-27b"
+DEFAULT_ROUTER_MODEL = "openai/gpt-oss-20b"
 
 VALID_INTENTS = {"plan", "gap_advice", "schedule", "interview", "compare", "general"}
 
@@ -203,43 +204,31 @@ async def generate_section_worker(
     section_key: str,
     prompt_text: str,
     context_slice: Dict[str, Any],
-    llm: Any,
+    llm: Any = None,
 ) -> Tuple[str, str]:
     """
-    Worker task running under Semaphore(2) with single retry on 429 and fallback.
+    Worker task running under Semaphore(2) using multi-provider LLM Gateway (Groq + Gemini).
     """
     async with semaphore:
-        messages = [
-            {"role": "system", "content": PATHLY_SYSTEM_PROMPT},
-            {
-                "role": "user",
-                "content": (
-                    f"{prompt_text}\n\n"
-                    f"Use ONLY the following context slice JSON:\n"
-                    f"{json.dumps(context_slice, indent=2)}"
-                ),
-            },
-        ]
+        user_prompt = (
+            f"{prompt_text}\n\n"
+            f"Candidate Context Slice JSON:\n{json.dumps(context_slice, indent=2)}\n\n"
+            "Write in rich, concise markdown. Directly address the candidate's actual background, specific missing skills, and target role."
+        )
 
-        rate_limit_encountered = False
-        if llm is not None:
-            try:
-                content = await call_llm_with_retry(llm, messages)
-                if content and content.strip():
-                    return section_key, content.strip()
-            except Exception as exc:
-                err_str = str(exc).lower()
-                if "429" in err_str or "rate_limit" in err_str or "rate limit" in err_str:
-                    rate_limit_encountered = True
+        try:
+            content = await call_llm_text(
+                system_prompt=PATHLY_SYSTEM_PROMPT,
+                user_prompt=user_prompt,
+                temperature=0.3,
+                max_tokens=1000,
+            )
+            if content and content.strip():
+                return section_key, content.strip()
+        except Exception:
+            pass
 
         fallback = build_fallback_section(section_key, context_slice)
-        if rate_limit_encountered:
-            notice = (
-                "> [!NOTE]\n"
-                "> **Pacing Notice**: Live Groq LLM rate-limit encountered (HTTP 429). "
-                "This section was generated using grounded deterministic benchmarks.\n\n"
-            )
-            fallback = notice + fallback
         return section_key, fallback
 
 
@@ -396,12 +385,12 @@ async def generate_pathly_plan_with_sections(
     weeks_available: int = 8,
     hours_per_week: float = 10.0,
     jd_skills: Optional[List[Skill]] = None,
+    target_role: Optional[str] = None,
+    target_company: Optional[str] = None,
+    candidate_profile: Optional[Dict[str, Any]] = None,
 ) -> Dict[str, Any]:
     """
-    Core Pathly Plan Generator:
-    1. Builds context & deterministic planner calculations.
-    2. Spawns 8 concurrent LLM section calls with Semaphore(2) and retry.
-    3. Assembles final markdown and plan JSON.
+    Core Pathly Plan Generator connecting candidate resume identity, target JD, and LLM gateway.
     """
     raw_plan = build_pathly_plan(
         candidate_id=candidate_id,
@@ -409,6 +398,9 @@ async def generate_pathly_plan_with_sections(
         jd_skills=jd_skills,
         weeks=weeks_available,
         hours_per_week=hours_per_week,
+        target_role=target_role,
+        target_company=target_company,
+        candidate_profile=candidate_profile,
     )
 
     context = raw_plan["context"]
@@ -426,11 +418,19 @@ async def generate_pathly_plan_with_sections(
     total_hours_val = float(stats.get("total_hours") or 0.0)
     available_hours_val = float(stats.get("available_hours") or (weeks_available * hours_per_week))
 
-    # Define context slices for each section
+    # Define rich context slices for each section with candidate real identity
+    candidate_name = profile.get("name") or "Candidate"
+    target_role_name = target_role or "Software Engineer"
+    target_company_name = target_company or (companies[0].get("company_name") if companies else "Target Company")
+
     context_slices = {
         "summary": {
+            "candidate_name": candidate_name,
             "headline": profile.get("headline"),
             "summary": profile.get("summary"),
+            "experience_years": profile.get("experience_years"),
+            "target_role": target_role_name,
+            "target_company": target_company_name,
             "target_companies": [c.get("company_name") for c in companies],
             "weeks_available": weeks_available,
             "hours_per_week": hours_per_week,
@@ -601,12 +601,13 @@ async def generate_pathly_chat_stream(
     company_ids: Optional[List[str]] = None,
     weeks: int = 8,
     hours_per_week: float = 10.0,
+    target_role: Optional[str] = None,
+    target_company: Optional[str] = None,
+    jd_skills: Optional[List[Skill]] = None,
+    candidate_profile: Optional[Dict[str, Any]] = None,
 ) -> AsyncGenerator[str, None]:
     """
-    SSE Stream Generator for /pathly/chat:
-    1. Classifies message intent via router model.
-    2. If intent == 'plan', emits {"action": "generate_plan"}.
-    3. Otherwise streams context-grounded response and final diagram event when relevant.
+    SSE Stream Generator for /pathly/chat providing personalized tutoring grounded in candidate identity and target JD.
     """
     intent = await route_intent(message)
 
@@ -616,12 +617,16 @@ async def generate_pathly_chat_stream(
         yield "data: [DONE]\n\n"
         return
 
-    # Build underlying context and diagrams
+    # Build underlying context and diagrams with real candidate profile & target JD
     plan_data = build_pathly_plan(
         candidate_id=candidate_id,
         company_ids=company_ids,
+        jd_skills=jd_skills,
         weeks=weeks,
         hours_per_week=hours_per_week,
+        target_role=target_role,
+        target_company=target_company,
+        candidate_profile=candidate_profile,
     )
     context = plan_data["context"]
     planner = plan_data["planner"]
@@ -653,9 +658,18 @@ async def generate_pathly_chat_stream(
     elif intent in ("interview", "general"):
         diagram_code = mermaid.get("roadmap_flowchart")
 
-    # Construct context slice for conversational answer
+    # Construct comprehensive context slice for personalized tutoring
+    prof = context.get("profile", {})
+    cand_name = prof.get("name") or "Candidate"
+    skills_list = [s.get("name") for s in prof.get("skills", []) if isinstance(s, dict) and s.get("name")][:15]
+
     relevant_context = {
-        "candidate_headline": context.get("profile", {}).get("headline"),
+        "candidate_name": cand_name,
+        "candidate_headline": prof.get("headline") or "Software Engineer",
+        "experience_years": prof.get("experience_years"),
+        "verified_skills": skills_list,
+        "target_role": target_role or "Software Engineer",
+        "target_company": target_company or (context.get("companies", [{}])[0].get("company_name") if context.get("companies") else "Target Company"),
         "top_gaps": planner.get("statistics", {}).get("top_3_gaps", []),
         "readiness_score": planner.get("statistics", {}).get("readiness"),
         "strengths": planner.get("statistics", {}).get("strengths", []),
@@ -692,6 +706,32 @@ async def generate_pathly_chat_stream(
                     yield f"data: {payload}\n\n"
         except Exception:
             streamed_any = False
+
+    if not streamed_any:
+        # Attempt LLM Gateway before offline static response
+        try:
+            tutor_prompt = (
+                f"You are Pathly, a personal AI career mentor and technical tutor for {relevant_context['candidate_name']}. "
+                f"The candidate is a {relevant_context['candidate_headline']} targeting {relevant_context['target_role']} at {relevant_context['target_company']}.\n\n"
+                f"Student Question: \"{message}\"\n\n"
+                f"Candidate Context:\n{json.dumps(relevant_context, indent=2)}\n\n"
+                "Give an inspiring, actionable, and concrete answer guiding the candidate on closing skill gaps, preparing for interview rounds, and mastering the required architectures."
+            )
+            llm_text = await call_llm_text(
+                system_prompt="You are Pathly, an expert technical career tutor and mentor.",
+                user_prompt=tutor_prompt,
+                temperature=0.4,
+                max_tokens=800,
+            )
+            if llm_text and llm_text.strip():
+                for word in llm_text.split(" "):
+                    token = word + " "
+                    payload = json.dumps({"type": "token", "content": token, "text": token, "chunk": token})
+                    yield f"data: {payload}\n\n"
+                    await asyncio.sleep(0.01)
+                streamed_any = True
+        except Exception:
+            pass
 
     if not streamed_any:
         # Fallback offline streaming response

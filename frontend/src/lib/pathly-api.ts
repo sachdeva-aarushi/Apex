@@ -90,6 +90,9 @@ export interface PathlyPlanPayload {
   weeksAvailable?: number;
   hoursPerWeek?: number;
   jdSkills?: Skill[];
+  targetRole?: string;
+  targetCompany?: string;
+  candidateProfile?: Record<string, unknown>;
 }
 
 export interface PathlyChatPayload {
@@ -99,6 +102,10 @@ export interface PathlyChatPayload {
   sessionId?: string;
   weeksAvailable?: number;
   hoursPerWeek?: number;
+  jdSkills?: Skill[];
+  targetRole?: string;
+  targetCompany?: string;
+  candidateProfile?: Record<string, unknown>;
 }
 
 export interface PathlyStreamHandlers {
@@ -176,12 +183,28 @@ export async function getContext(
  * Generate full Pathly preparation plan with 8 concurrent LLM sections.
  */
 export async function generatePlan(payload: PathlyPlanPayload = {}): Promise<PathlyPlanResult> {
+  let storedProfile: Record<string, unknown> | undefined;
+  let storedJd: any;
+  if (typeof window !== "undefined") {
+    try {
+      const pRaw = localStorage.getItem("apex_profile");
+      if (pRaw) storedProfile = JSON.parse(pRaw);
+      const jdRaw = localStorage.getItem("apex_last_jd");
+      if (jdRaw) storedJd = JSON.parse(jdRaw);
+    } catch {
+      // ignore
+    }
+  }
+
   const effectivePayload = {
     candidateId: payload.candidateId || getStoredCandidateId(),
     companyIds: payload.companyIds && payload.companyIds.length > 0 ? payload.companyIds : ["google", "microsoft"],
     weeksAvailable: payload.weeksAvailable || 8,
     hoursPerWeek: payload.hoursPerWeek || 10.0,
     jdSkills: payload.jdSkills || getStoredJDSkills(),
+    targetRole: payload.targetRole || storedJd?.job_title || (storedProfile as any)?.headline || undefined,
+    targetCompany: payload.targetCompany || storedJd?.company_name || undefined,
+    candidateProfile: payload.candidateProfile || storedProfile || undefined,
   };
 
   const res = await fetch(`${API_BASE_URL}/pathly/plan`, {
@@ -205,6 +228,19 @@ export async function streamChat(
   payload: PathlyChatPayload,
   handlers: PathlyStreamHandlers
 ): Promise<void> {
+  let storedProfile: Record<string, unknown> | undefined;
+  let storedJd: any;
+  if (typeof window !== "undefined") {
+    try {
+      const pRaw = localStorage.getItem("apex_profile");
+      if (pRaw) storedProfile = JSON.parse(pRaw);
+      const jdRaw = localStorage.getItem("apex_last_jd");
+      if (jdRaw) storedJd = JSON.parse(jdRaw);
+    } catch {
+      // ignore
+    }
+  }
+
   const effectivePayload = {
     message: payload.message,
     candidateId: payload.candidateId || getStoredCandidateId(),
@@ -212,6 +248,10 @@ export async function streamChat(
     sessionId: payload.sessionId || `session-${Date.now()}`,
     weeksAvailable: payload.weeksAvailable || 8,
     hoursPerWeek: payload.hoursPerWeek || 10.0,
+    jdSkills: payload.jdSkills || getStoredJDSkills(),
+    targetRole: payload.targetRole || storedJd?.job_title || (storedProfile as any)?.headline || undefined,
+    targetCompany: payload.targetCompany || storedJd?.company_name || undefined,
+    candidateProfile: payload.candidateProfile || storedProfile || undefined,
   };
 
   try {

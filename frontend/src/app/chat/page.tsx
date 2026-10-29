@@ -89,6 +89,28 @@ export default function PathlyChatPage() {
     setCandidateId(fromAuth ?? fromStorage ?? "demo-candidate-123e4567-e89b");
   }, [user]);
 
+  // Target Role & Profile States
+  const [targetRole, setTargetRole] = useState<string>("");
+  const [targetCompany, setTargetCompany] = useState<string>("");
+
+  useEffect(() => {
+    try {
+      const rawJd = localStorage.getItem("apex_last_jd");
+      if (rawJd) {
+        const parsed = JSON.parse(rawJd);
+        if (parsed.job_title) setTargetRole(parsed.job_title);
+        if (parsed.company_name) setTargetCompany(parsed.company_name);
+      }
+      const rawProfile = localStorage.getItem("apex_profile");
+      if (rawProfile) {
+        const parsedP = JSON.parse(rawProfile);
+        if (!targetRole && parsedP.headline) setTargetRole(parsedP.headline);
+      }
+    } catch {
+      // ignore
+    }
+  }, []);
+
   // Planning Configuration State
   const [companies, setCompanies] = useState<Array<{ id: string; name: string }>>(DEFAULT_COMPANIES);
   const [selectedCompanies, setSelectedCompanies] = useState<string[]>(["google", "microsoft"]);
@@ -188,6 +210,8 @@ export default function PathlyChatPage() {
         weeksAvailable,
         hoursPerWeek,
         jdSkills: jdSkills && jdSkills.length > 0 ? jdSkills : undefined,
+        targetRole: targetRole || undefined,
+        targetCompany: targetCompany || undefined,
       });
 
       clearInterval(interval);
@@ -253,6 +277,8 @@ export default function PathlyChatPage() {
           companyIds: selectedCompanies,
           weeksAvailable,
           hoursPerWeek,
+          targetRole: targetRole || undefined,
+          targetCompany: targetCompany || undefined,
         },
         {
           onChunk: (chunk: string) => {
@@ -350,10 +376,33 @@ export default function PathlyChatPage() {
           <div className="flex w-full lg:w-[42%] flex-col border-b lg:border-b-0 lg:border-r border-[#E4E4E7] bg-white">
             {/* Planner Configuration Panel */}
             <div className="border-b border-[#E4E4E7] bg-white p-4 sm:p-5 space-y-4">
+              {/* Target Role & JD Focus Badge */}
+              <div className="p-3 rounded-xl bg-neutral-50 border border-neutral-200/90 flex items-center justify-between gap-3">
+                <div className="flex items-center gap-2.5 min-w-0">
+                  <div className="w-7 h-7 rounded-lg bg-black text-white flex items-center justify-center shrink-0">
+                    <Target className="w-3.5 h-3.5" />
+                  </div>
+                  <div className="min-w-0">
+                    <span className="text-[10px] uppercase font-bold text-neutral-400 tracking-wider block">
+                      Target Role & Goal
+                    </span>
+                    <span className="text-xs font-bold text-neutral-900 truncate block">
+                      {targetRole || "Full Stack Software Engineer"} {targetCompany ? `• ${targetCompany}` : ""}
+                    </span>
+                  </div>
+                </div>
+                <Link
+                  href="/jd-analytics"
+                  className="text-[10px] font-semibold text-neutral-700 bg-white hover:bg-neutral-100 px-2.5 py-1 rounded-lg border border-neutral-200 shrink-0 transition-colors"
+                >
+                  Change JD
+                </Link>
+              </div>
+
               <div className="flex items-center justify-between">
                 <span className="text-xs font-bold uppercase tracking-wider text-neutral-800 flex items-center gap-1.5">
                   <Building2 className="w-3.5 h-3.5 text-neutral-700" />
-                  Target Companies
+                  Target Benchmarks
                 </span>
                 <span className="text-[11px] text-neutral-400 font-mono">
                   {selectedCompanies.length} selected

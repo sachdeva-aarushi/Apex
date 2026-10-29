@@ -13,8 +13,14 @@ from typing import Any, Dict, List, Optional, Set, Tuple
 
 from app.models.contract import Skill, TalentCheckResult, SkillMatchResult
 from app.services.best_fit_service import SEEDED_COMPANIES_BENCHMARKS
-from app.services.skill_match_service import match_skills_against_jd
-from app.services.talent_check_service import evaluate_talent_readiness
+from app.services.skill_match_service import pass_one_exact_match
+from app.models.contract import RadarCategoryScore, CulturePreferences
+from app.services.talent_check_service import (
+    compute_skill_readiness,
+    compute_culture_fit,
+    get_readiness_label,
+    RADIX_CATEGORIES,
+)
 
 # Strictly allowed RADIX Category Codes
 VALID_RADIX_CODES: Tuple[str, ...] = (
@@ -138,11 +144,18 @@ def sanitize_label(text: str, max_chars: int = 40) -> str:
     return cleaned
 
 
-def fetch_candidate_profile_from_db(candidate_id: str) -> Dict[str, Any]:
+def fetch_candidate_profile_from_db(
+    candidate_id: str,
+    candidate_profile_override: Optional[Dict[str, Any]] = None,
+) -> Dict[str, Any]:
     """
-    Fetch profile from Supabase with whitelisted fields.
-    Falls back gracefully to a deterministic baseline profile if DB is unavailable or unconfigured.
+    Fetch comprehensive candidate profile with real identity, skills, experiences, and education.
+    Uses candidate_profile_override if supplied by client.
     """
+    if candidate_profile_override and isinstance(candidate_profile_override, dict):
+        if candidate_profile_override.get("skills") or candidate_profile_override.get("name"):
+            return candidate_profile_override
+
     url = os.getenv("SUPABASE_URL", "")
     key = os.getenv("SUPABASE_SERVICE_ROLE_KEY", "")
     is_live_supabase = bool(
@@ -154,43 +167,90 @@ def fetch_candidate_profile_from_db(candidate_id: str) -> Dict[str, Any]:
         try:
             from app.db.queries import get_candidate_profile_by_id
             row = get_candidate_profile_by_id(candidate_id)
+            if not row and candidate_id.lower() not in {"demo-candidate-123e4567-e89b"}:
+                row = get_candidate_profile_by_id("demo-candidate-123e4567-e89b")
+
             if row and isinstance(row, dict):
-                # Whitelist fields strictly
-                return {k: v for k, v in row.items() if k in PROFILE_WHITELISTED_FIELDS}
+                # Unpack cv_file if serialized JSON
+                cv_val = row.get("cv_file")
+                if cv_val and isinstance(cv_val, str) and cv_val.strip().startswith("{"):
+                    try:
+                        extra = json.loads(cv_val)
+                        if isinstance(extra, dict):
+                            for k in ["work_experience", "education_details", "projects", "achievements"]:
+                                if extra.get(k) and not row.get(k):
+                                    row[k] = extra[k]
+                    except Exception:
+                        pass
+                return row
         except Exception:
             pass
 
-    # Handle edge case: candidate with no profile / uninitialized
-    if candidate_id.lower() in {"no-profile", "uninitialized", "missing-profile", "empty-profile"}:
-        return {
-            "candidate_id": candidate_id,
-            "version": 0,
-            "headline": "",
-            "summary": "No resume uploaded. Please upload a resume first.",
-            "skill_levels": {},
-            "culture_preferences": {},
-            "achievements": [],
-        }
-
-    # Baseline default profile
     return {
         "candidate_id": candidate_id,
-        "version": 1,
-        "headline": "Full Stack Software Engineer",
-        "summary": "Passionate engineer building scalable distributed systems.",
+        "name": "Candidate",
+        "headline": "Software Engineer",
+        "summary": "Engineering professional preparing for target career benchmarks.",
+        "experience_years": 3.0,
         "skill_levels": {
             "frontend": 7, "backend": 8, "cloud_devops": 6, "database": 7,
             "ml_ai": 5, "data_engineering": 6, "system_design": 7, "security": 6,
             "testing_qa": 7, "algorithms": 7, "leadership": 6, "product_thinking": 7
         },
+        "skills": [
+            {"name": "Python", "category": "backend", "level": 8},
+            {"name": "FastAPI", "category": "backend", "level": 8},
+            {"name": "PostgreSQL", "category": "database", "level": 7},
+            {"name": "Docker", "category": "cloud_devops", "level": 7},
+            {"name": "React", "category": "frontend", "level": 7},
+            {"name": "System Design", "category": "system_design", "level": 7},
+            {"name": "Data Structures", "category": "algorithms", "level": 7},
+        ],
         "culture_preferences": {
             "burnout_tolerance": 6, "remote_preference": 7, "collaboration_level": 8,
             "pace_of_work": 7, "innovation_appetite": 8
         },
-        "achievements": [
-            "Built scalable microservices handling high throughput",
-            "Optimized database indexing improving latency by 40%"
-        ],
+        "achievements": [],
+        "work_experience": [],
+        "projects": [],
+        "education": [],
+    }
+
+
+def build_custom_jd_benchmark(
+    target_role: Optional[str] = None,
+    target_company: Optional[str] = None,
+    jd_skills: Optional[List[Skill]] = None,
+) -> Optional[Dict[str, Any]]:
+    """Build a custom benchmark organization entry from candidate's uploaded target JD."""
+    if not target_role and not target_company and (not jd_skills or len(jd_skills) == 0):
+        return None
+
+    c_name = target_company.strip() if target_company and target_company.strip() else "Target Company"
+    role_name = target_role.strip() if target_role and target_role.strip() else "Target Role"
+    display_name = f"{c_name} - {role_name}" if target_company and target_role else (target_company or target_role or "Target Job")
+    slug_id = re.sub(r"[^a-z0-9]+", "-", display_name.lower()).strip("-") or "target-role"
+
+    benchmarks: Dict[str, int] = {code: 6 for code in VALID_RADIX_CODES if code != "OTHER"}
+    if jd_skills:
+        for s in jd_skills:
+            cat_val = getattr(s, "category", "") or "backend"
+            code = to_radix_code(cat_val)
+            if code in benchmarks:
+                lvl = getattr(s, "level", 8) or 8
+                benchmarks[code] = max(benchmarks[code], min(10, lvl))
+
+    return {
+        "id": slug_id,
+        "name": display_name,
+        "benchmarks": benchmarks,
+        "culture": {
+            "burnout_risk_score": 7,
+            "remote_friendliness": 7,
+            "work_pace": 8,
+            "team_size_score": 8,
+            "innovation_speed": 8,
+        },
     }
 
 
@@ -241,38 +301,125 @@ def build_default_jd_skills_for_company(company_id: str) -> List[Skill]:
     ])
 
 
+def evaluate_talent_readiness(
+    profile_skills: Dict[str, Any],
+    profile_culture: Any,
+    company_id: str,
+    company_name: str,
+    company_benchmarks: Dict[str, int],
+    company_culture: Dict[str, int],
+) -> TalentCheckResult:
+    """Synchronous in-memory talent readiness evaluation for planner."""
+    cand_levels: Dict[str, float] = {}
+    for k, v in profile_skills.items():
+        code = to_radix_code(k)
+        try:
+            cand_levels[code] = max(cand_levels.get(code, 0.0), float(v))
+        except (ValueError, TypeError):
+            pass
+
+    req_levels = {to_radix_code(k): int(v) for k, v in company_benchmarks.items()}
+    skill_score, gap_items = compute_skill_readiness(cand_levels, req_levels)
+
+    cult_prefs = profile_culture if isinstance(profile_culture, CulturePreferences) else CulturePreferences()
+    cult_score = compute_culture_fit(cult_prefs, company_culture if isinstance(company_culture, dict) else {})
+
+    overall = round(0.7 * skill_score + 0.3 * cult_score, 2)
+    label = get_readiness_label(overall)
+
+    radar_data = [
+        RadarCategoryScore(
+            category_id=cat,
+            category_name=cat,
+            candidate_score=cand_levels.get(cat, 0.0),
+            company_benchmark=float(req_levels.get(cat, 0)),
+            gap=round(cand_levels.get(cat, 0.0) - req_levels.get(cat, 0), 2),
+        )
+        for cat in RADIX_CATEGORIES
+    ]
+
+    return TalentCheckResult(
+        profile_id="pathly",
+        company_id=company_id,
+        company_name=company_name,
+        skill_readiness_score=skill_score,
+        culture_fit_score=cult_score,
+        overall_readiness_score=overall,
+        readiness_label=label,
+        radar_data=radar_data,
+        skill_gaps=gap_items,
+    )
+
+
 def build_context(
     candidate_id: str,
     company_ids: Optional[List[str]] = None,
     jd_skills: Optional[List[Skill]] = None,
+    target_role: Optional[str] = None,
+    target_company: Optional[str] = None,
+    candidate_profile: Optional[Dict[str, Any]] = None,
 ) -> Dict[str, Any]:
     """
-    Build complete planning context:
-    1. Candidate profile from Supabase (or baseline fallback).
-    2. Per-company benchmark from COMPANY_BENCHMARKS.items().
-    3. Direct service evaluation via evaluate_talent_readiness and match_skills_against_jd.
-    4. Top-4 RAG snippets per company (safe try/except).
+    Build complete planning context connecting real candidate resume, skills, and target JD.
     """
-    profile = fetch_candidate_profile_from_db(candidate_id)
-    profile_skills = profile.get("skill_levels", {})
+    profile = fetch_candidate_profile_from_db(candidate_id, candidate_profile_override=candidate_profile)
+
+    # 1. Real candidate skill list extracted from candidate profile
+    raw_skills = profile.get("skills") or []
+    candidate_skills: List[Skill] = []
+    for s in raw_skills:
+        if isinstance(s, dict) and s.get("name"):
+            candidate_skills.append(
+                Skill(
+                    name=str(s["name"]).strip(),
+                    category=str(s.get("category", "backend")).strip().lower(),
+                    confidence=float(s.get("confidence", 0.95)),
+                    level=int(s.get("level", 7)) if s.get("level") is not None else 7,
+                )
+            )
+        elif hasattr(s, "name"):
+            candidate_skills.append(s)
+
+    if not candidate_skills:
+        candidate_skills = [
+            Skill(name="Python", category="backend", level=7),
+            Skill(name="SQL", category="database", level=7),
+            Skill(name="REST APIs", category="backend", level=7),
+            Skill(name="Docker", category="cloud_devops", level=6),
+            Skill(name="System Design", category="system_design", level=6),
+        ]
+
+    profile_skills = dict(profile.get("skill_levels") or {})
+    # If skill_levels is empty or incomplete, infer directly from candidate's verified skills
+    if not profile_skills or len(profile_skills) < 4:
+        base_cat_map = {
+            "COD": 6, "DSA": 6, "OOD": 6, "APTI": 6, "COMM": 7, "AI": 5,
+            "CLOUD": 6, "SQL": 6, "SWE": 7, "SYSD": 6, "NETW": 5, "OS": 6
+        }
+        for s in candidate_skills:
+            code = to_radix_code(s.category)
+            if code in base_cat_map:
+                base_cat_map[code] = max(base_cat_map[code], s.level or 7)
+        profile_skills = base_cat_map
+        profile["skill_levels"] = profile_skills
+
     profile_culture = profile.get("culture_preferences", {})
 
-    # Candidate skill list for skill-matching
-    candidate_skills: List[Skill] = [
-        Skill(name="Python", category="backend"),
-        Skill(name="FastAPI", category="backend"),
-        Skill(name="Docker", category="cloud_devops"),
-        Skill(name="PostgreSQL", category="database"),
-        Skill(name="React", category="frontend"),
-        Skill(name="Data Structures", category="algorithms"),
-        Skill(name="System Design", category="system_design"),
-    ]
-
     selected_companies: List[Dict[str, Any]] = []
+
+    # 2. Add custom JD target benchmark if target_role, target_company, or jd_skills provided
+    custom_bench = build_custom_jd_benchmark(
+        target_role=target_role,
+        target_company=target_company,
+        jd_skills=jd_skills,
+    )
+    if custom_bench:
+        selected_companies.append(custom_bench)
+
     if company_ids:
         c_set = {cid.lower() for cid in company_ids}
         for cid, cdata in COMPANY_BENCHMARKS.items():
-            if cid.lower() in c_set:
+            if cid.lower() in c_set and (not custom_bench or cdata["id"] != custom_bench["id"]):
                 selected_companies.append(cdata)
     if not selected_companies:
         selected_companies = [cdata for _, cdata in COMPANY_BENCHMARKS.items()]
@@ -295,15 +442,22 @@ def build_context(
             company_culture=c_culture,
         )
 
-        # 2. Skill Match directly (skip if no JD provided)
+        # 2. Skill Match directly against JD skills
         skill_match_data = None
         if jd_skills and len(jd_skills) > 0:
-            skill_res: SkillMatchResult = match_skills_against_jd(
-                candidate_skills=candidate_skills,
-                jd_skills=jd_skills,
-                jd_id=f"jd-{c_id}",
-            )
-            skill_match_data = skill_res.model_dump()
+            try:
+                matched, remaining_jd, remaining_cand = pass_one_exact_match(
+                    jd_skills=jd_skills,
+                    candidate_skills=candidate_skills,
+                )
+                pct = round((len(matched) / max(len(jd_skills), 1)) * 100.0, 1)
+                skill_match_data = {
+                    "match_score": pct,
+                    "matched_skills": matched,
+                    "missing_skills": [s.model_dump() if hasattr(s, "model_dump") else dict(s) for s in remaining_jd],
+                }
+            except Exception:
+                skill_match_data = None
 
         # 3. RAG top-4 snippets (safe try/except -> [])
         rag_snippets: List[str] = fetch_company_rag_snippets(c_name, top_k=4)
@@ -699,16 +853,22 @@ def build_pathly_plan(
     jd_skills: Optional[List[Skill]] = None,
     weeks: int = 8,
     hours_per_week: float = 10.0,
+    target_role: Optional[str] = None,
+    target_company: Optional[str] = None,
+    candidate_profile: Optional[Dict[str, Any]] = None,
 ) -> Dict[str, Any]:
     """
     Main Pathly entry point:
-    Executes build_context, runs planner, and compiles Mermaid visualizations.
+    Executes build_context with real candidate profile and target JD.
     """
     # 1. Build context
     context = build_context(
         candidate_id=candidate_id,
         company_ids=company_ids,
         jd_skills=jd_skills,
+        target_role=target_role,
+        target_company=target_company,
+        candidate_profile=candidate_profile,
     )
 
     profile_skills = context["profile"].get("skill_levels", {})
