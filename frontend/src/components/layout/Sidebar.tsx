@@ -129,6 +129,31 @@ export function Sidebar() {
                   </Link>
                 );
               })}
+
+              <div className="pt-2 border-t border-[#27272A]">
+                <Link
+                  href="/settings"
+                  onClick={() => setMobileOpen(false)}
+                  className={cn(
+                    "flex items-center gap-3 p-1.5 rounded-2xl transition-all",
+                    pathname === "/settings"
+                      ? "bg-white text-black font-bold shadow-xs"
+                      : "text-neutral-300 hover:bg-[#1C1C20] hover:text-white font-medium"
+                  )}
+                >
+                  <div
+                    className={cn(
+                      "w-9 h-9 rounded-xl flex items-center justify-center shrink-0 transition-colors",
+                      pathname === "/settings"
+                        ? "bg-white text-black"
+                        : "bg-[#18181C] text-neutral-300 border border-[#27272A]"
+                    )}
+                  >
+                    <Settings className="h-4 w-4" />
+                  </div>
+                  <span className="text-sm">Settings</span>
+                </Link>
+              </div>
             </div>
           </div>
         </div>
@@ -218,13 +243,21 @@ export function Sidebar() {
         <div className="p-1.5 pb-2">
           <div className="border-t border-[#27272A] mx-1 mb-1" />
           <Link
-            href="/profile"
+            href="/settings"
             className={cn(
               "flex items-center rounded-2xl transition-all duration-200 group p-1 hover:bg-[#18181C] text-neutral-300 hover:text-white",
+              pathname === "/settings" ? "bg-white text-black font-bold shadow-xs" : "",
               isHovered ? "w-full justify-start" : "w-10 justify-center mx-auto"
             )}
           >
-            <div className="w-9 h-9 rounded-xl bg-[#141417] text-neutral-300 border border-[#27272A] group-hover:bg-[#202024] group-hover:text-white group-hover:scale-105 flex items-center justify-center shrink-0 transition-all duration-200">
+            <div
+              className={cn(
+                "w-9 h-9 rounded-xl flex items-center justify-center shrink-0 transition-all duration-200",
+                pathname === "/settings"
+                  ? "bg-white text-black"
+                  : "bg-[#141417] text-neutral-300 border border-[#27272A] group-hover:bg-[#202024] group-hover:text-white group-hover:scale-105"
+              )}
+            >
               <Settings className="h-4 w-4" />
             </div>
 
@@ -236,7 +269,12 @@ export function Sidebar() {
                   : "opacity-0 max-w-0 -translate-x-2 pointer-events-none"
               )}
             >
-              <span className="text-[12.5px] font-medium text-neutral-200 group-hover:text-white truncate block">
+              <span
+                className={cn(
+                  "text-[12.5px] truncate block font-medium",
+                  pathname === "/settings" ? "text-black font-bold" : "text-neutral-200 group-hover:text-white"
+                )}
+              >
                 Settings
               </span>
             </div>
