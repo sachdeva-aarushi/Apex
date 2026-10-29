@@ -37,31 +37,31 @@ export function CulturePreferenceForm({
         <SkillLevelSlider
           label="Sprint & Crunch Tolerance"
           description="Tolerance for fast-paced sprint crunch vs predictable work-life balance"
-          value={preferences.burnout_tolerance}
+          value={preferences.burnout_tolerance ?? 5}
           onChange={(val) => handleUpdate("burnout_tolerance", val)}
         />
         <SkillLevelSlider
           label="Remote vs On-Site Dynamics"
           description="1 = Strict In-Office, 10 = Fully Remote / Async-First"
-          value={preferences.remote_preference}
+          value={preferences.remote_preference ?? 8}
           onChange={(val) => handleUpdate("remote_preference", val)}
         />
         <SkillLevelSlider
           label="Collaboration vs Solo Autonomy"
           description="Preference for pair programming & team consensus vs solo execution"
-          value={preferences.collaboration_level}
+          value={preferences.collaboration_level ?? 8}
           onChange={(val) => handleUpdate("collaboration_level", val)}
         />
         <SkillLevelSlider
           label="Pace of Work & Velocity"
           description="High frequency rapid shipping vs methodical multi-quarter roadmaps"
-          value={preferences.pace_of_work}
+          value={preferences.pace_of_work ?? 7}
           onChange={(val) => handleUpdate("pace_of_work", val)}
         />
         <SkillLevelSlider
           label="Nascent Tech & Bleeding-Edge Appetite"
           description="Desire to test nascent tech vs battle-tested enterprise stacks"
-          value={preferences.innovation_appetite}
+          value={preferences.innovation_appetite ?? 8}
           onChange={(val) => handleUpdate("innovation_appetite", val)}
         />
       </div>
