@@ -69,24 +69,18 @@ export default function DashboardPage() {
 
   return (
     <PageWrapper
-      transparentBackdrop={true}
+      hideBackdrop
       title="Candidate Command Center"
       subtitle="Holistic intelligence on technical benchmark readiness, competency health, and organizational matches."
       actions={
         <div className="flex items-center gap-2.5">
           <Link href="/profile">
-            <Button
-              variant="outline"
-              className="text-xs bg-[#18181C] text-neutral-200 border-[#27272A] hover:bg-[#222226] hover:text-white hover:border-neutral-600 shadow-2xs"
-            >
+            <Button variant="outline" className="text-xs">
               Calibrate Skills
             </Button>
           </Link>
           <Link href="/talent-check">
-            <Button
-              variant="default"
-              className="gap-2 text-xs shadow-xs bg-white text-[#141414] hover:bg-neutral-100"
-            >
+            <Button variant="default" className="gap-2 text-xs shadow-xs">
               <ShieldCheck className="h-4 w-4" />
               <span>Run Company Check</span>
             </Button>
@@ -236,14 +230,14 @@ export default function DashboardPage() {
       <div className="space-y-3.5">
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1">
           <div>
-            <h3 className="text-base font-bold text-white">Top Organizational Readiness Rankings</h3>
-            <p className="text-xs text-neutral-400 mt-0.5">
+            <h3 className="text-base font-bold text-[#141414]">Top Organizational Readiness Rankings</h3>
+            <p className="text-xs text-neutral-500 mt-0.5">
               Multi-axis fit scores calculated by comparing your profile with enterprise role specifications.
             </p>
           </div>
           <Link
             href="/talent-check"
-            className="text-xs font-semibold text-neutral-300 hover:text-white flex items-center gap-1 transition-colors"
+            className="text-xs font-semibold text-neutral-800 hover:text-black flex items-center gap-1 transition-colors"
           >
             <span>Explore all benchmark bars</span>
             <ArrowRight className="h-3 w-3" />

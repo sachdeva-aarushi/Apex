@@ -103,11 +103,11 @@
     --color-accent-ink: #16200c;
 
     /* Shared Subtle Light-Grey Page Shell Backdrop */
-    --page-shell-bg: #EAECEF;
-    --page-shell-gradient: radial-gradient(at 15% 15%, rgba(0, 0, 0, 0.04) 0px, transparent 60%),
-                           radial-gradient(at 85% 30%, rgba(0, 0, 0, 0.03) 0px, transparent 55%),
-                           linear-gradient(180deg, #EFF1F5 0%, #E3E6EB 100%);
-    --page-shell-dots: radial-gradient(#9CA3AF 1.1px, transparent 1.1px);
+    --page-shell-bg: #F7F8FA;
+    --page-shell-gradient: radial-gradient(at 15% 15%, rgba(0, 0, 0, 0.02) 0px, transparent 60%),
+                           radial-gradient(at 85% 30%, rgba(0, 0, 0, 0.015) 0px, transparent 55%),
+                           linear-gradient(180deg, #FAFAFA 0%, #F4F4F6 100%);
+    --page-shell-dots: radial-gradient(#D4D4D8 0.75px, transparent 0.75px);
 
     /* Semantic Matching Colors */
     --color-match-green: #16A34A;
