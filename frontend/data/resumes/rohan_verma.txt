@@ -1,0 +1,24 @@
+Rohan Verma
+Email: rohan.verma@example.com | Phone: +1 (555) 567-8901 | Seattle, WA
+LinkedIn: linkedin.com/in/rohanverma | Tableau Public: tableau.com/u/rohanverma
+
+SUMMARY
+Data Analyst with 3+ years of expertise in business intelligence, SQL query optimization, statistical hypothesis testing, and stakeholder reporting across SaaS and fintech operations.
+
+EXPERIENCE
+Senior Data Analyst | FinMetrics Global (2022 - Present)
+- Designed 15+ automated executive dashboards in Power BI and Tableau tracking $50M+ ARR.
+- Wrote complex SQL queries, window functions, and CTEs to extract user engagement insights from Snowflake.
+- Partnered with product managers to conduct A/B tests on onboarding funnels, lifting conversion by 18%.
+
+Business Intelligence Analyst | Horizon Digital (2020 - 2022)
+- Created scheduled ETL pipelines using Python and Airflow to sync operational data to warehouse.
+- Conducted variance analysis, retention cohort tracking, and churn forecasting.
+
+TECHNICAL SKILLS
+- Analytics & BI: Power BI, Tableau, Looker, Excel (VBA/Macros), Google Analytics
+- Databases: Snowflake, PostgreSQL, BigQuery, MySQL
+- Programming: SQL, Python (Pandas, NumPy, Matplotlib), R
+
+EDUCATION
+B.S. in Statistics & Economics | University of Washington (2016 - 2020)

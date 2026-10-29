@@ -146,17 +146,18 @@ export function ProfileForm({ initialProfile, onSave, isSaving }: ProfileFormPro
   const [newProj, setNewProj] = useState({ title: "", organization: "", dates: "", description: "", link: "" });
 
   // User display name & role derived from existing auth / profile state
+  const userAny = user as any;
   const userName =
-    user?.user_metadata?.full_name ||
-    user?.user_metadata?.name ||
-    user?.user_metadata?.user_name ||
-    user?.user_metadata?.preferred_username ||
+    userAny?.user_metadata?.full_name ||
+    userAny?.user_metadata?.name ||
+    userAny?.user_metadata?.user_name ||
+    userAny?.user_metadata?.preferred_username ||
     (user?.email ? user.email.split("@")[0] : "") ||
     "Candidate";
 
   const userRole =
-    (user?.user_metadata?.role as string) ||
-    (user?.app_metadata?.role as string) ||
+    (userAny?.user_metadata?.role as string) ||
+    (userAny?.app_metadata?.role as string) ||
     "";
 
   const userInitials = useMemo(() => {
@@ -225,9 +226,25 @@ export function ProfileForm({ initialProfile, onSave, isSaving }: ProfileFormPro
     if (e) e.preventDefault();
     setSavedSuccess(false);
 
+    let fallbackProfile: CandidateProfile | null = null;
+    try {
+      const stored = localStorage.getItem("apex_profile");
+      if (stored) fallbackProfile = JSON.parse(stored);
+    } catch {
+      // ignore
+    }
+
+    const baseProfile: Partial<CandidateProfile> = initialProfile || fallbackProfile || {};
+
     const payload: CandidateProfile = {
-      candidate_id: initialProfile?.candidate_id || user?.id || "demo-candidate-123",
-      version: (initialProfile?.version || 0) + 1,
+      ...baseProfile,
+      candidate_id: baseProfile.candidate_id || user?.id || "demo-candidate-123e4567-e89b",
+      name: baseProfile.name || ((user as any)?.user_metadata?.full_name as string) || "Candidate",
+      email: baseProfile.email || user?.email || undefined,
+      education: baseProfile.education || [],
+      skills: (baseProfile.skills && baseProfile.skills.length > 0) ? baseProfile.skills : (fallbackProfile?.skills || []),
+      version: ((baseProfile.version || baseProfile.profile_version || 0) as number) + 1,
+      profile_version: ((baseProfile.version || baseProfile.profile_version || 0) as number) + 1,
       headline,
       summary,
       skill_levels: skills,

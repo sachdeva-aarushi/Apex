@@ -20,11 +20,12 @@ def create_jd_extraction_chain() -> Any:
     """
     groq_api_key = os.getenv("GROQ_API_KEY", "")
     
-    # Initialize Groq LLM (e.g. llama-3.1-70b-versatile or llama3-8b-8192)
+    # Initialize Groq LLM (e.g. llama-3.3-70b-versatile or llama3-8b-8192)
     llm = ChatGroq(
         groq_api_key=groq_api_key,
-        model_name="llama-3.1-70b-versatile",
+        model_name="qwen/qwen3.8-27b",
         temperature=0.1,
+        max_tokens=900,
     )
 
     parser = JsonOutputParser(pydantic_object=JDExtraction)

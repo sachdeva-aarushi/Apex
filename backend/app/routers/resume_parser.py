@@ -26,7 +26,7 @@ async def parse_resume(
             detail=str(exc),
         ) from exc
 
-    return await extract_resume_data(parsed.text, warnings=parsed.warnings)
+    return await extract_resume_data(parsed.text)
 
 
 @router.post("/upload", response_model=ResumeExtraction)

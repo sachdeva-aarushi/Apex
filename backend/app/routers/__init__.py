@@ -1,4 +1,15 @@
 """FastAPI routers package."""
+from . import (
+    auth,
+    best_fit,
+    chat,
+    companies,
+    jd_analytics,
+    profile,
+    resume_parser,
+    skill_match,
+    talent_check,
+)
 from .jd_analytics import router as jd_router
 from .resume_parser import router as resume_router
 from .profile import router as profile_router
@@ -11,6 +22,15 @@ from .auth import router as auth_router
 from .rag_router import router as rag_router
 
 __all__ = [
+    "jd_analytics",
+    "resume_parser",
+    "profile",
+    "talent_check",
+    "skill_match",
+    "best_fit",
+    "companies",
+    "chat",
+    "auth",
     "jd_router",
     "resume_router",
     "profile_router",

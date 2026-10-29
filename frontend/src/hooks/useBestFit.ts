@@ -1,11 +1,43 @@
-import { useQuery } from "@tanstack/react-query";
+import { useMutation, useQuery } from "@tanstack/react-query";
 import { api } from "@/lib/api";
-import { BestFitRanking } from "@/types/apex";
+import { BestFitRanking, CulturePreferences, Skill } from "@/types/apex";
 
-export function useBestFit(candidateId: string) {
-  return useQuery<BestFitRanking[], Error>({
+interface RunBestFitArgs {
+  candidateSkills: Skill[];
+  culturePreferences: CulturePreferences;
+}
+
+export function useBestFit(candidateId?: string) {
+  const getQuery = useQuery<BestFitRanking[], Error>({
     queryKey: ["bestFit", candidateId],
-    queryFn: () => api.getBestFitRankings(candidateId),
-    enabled: Boolean(candidateId),
+    queryFn: () => api.getBestFitRankings(candidateId!),
+    enabled: Boolean(candidateId && candidateId.trim().length > 0),
   });
+
+  const postMutation = useMutation<BestFitRanking[], Error, RunBestFitArgs>({
+    mutationFn: ({ candidateSkills, culturePreferences }) =>
+      api.runBestFit(candidateSkills, culturePreferences),
+  });
+
+  const rankings = postMutation.data || getQuery.data || [];
+  const isLoading = getQuery.isLoading;
+  const isRunning = postMutation.isPending;
+  const error = postMutation.error || getQuery.error;
+
+  const runBestFit = (
+    skills: Skill[],
+    prefs: CulturePreferences
+  ): Promise<BestFitRanking[]> =>
+    postMutation.mutateAsync({
+      candidateSkills: skills,
+      culturePreferences: prefs,
+    });
+
+  return {
+    rankings,
+    isLoading,
+    runBestFit,
+    isRunning,
+    error,
+  };
 }

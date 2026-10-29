@@ -1,0 +1,25 @@
+Karthik Subramaniam
+Email: karthik.sub@example.com | Phone: +1 (555) 345-6789 | Location: Austin, TX
+LinkedIn: linkedin.com/in/karthiksubramaniam | GitHub: github.com/karthiksub
+
+SUMMARY
+Cloud and Backend Engineer with 4 years of experience building resilient distributed systems, microservices architectures, and automated infrastructure using Go, Python, Kubernetes, and AWS.
+
+EXPERIENCE
+Cloud Software Engineer | CloudVortex Labs (2022 - Present)
+- Engineered event-driven microservices using Go and Apache Kafka handling 50k events/sec.
+- Automated multi-region infrastructure provisioning using Terraform and Helm on EKS.
+- Deployed monitoring stacks with Prometheus, Grafana, and Jaeger for end-to-end distributed tracing.
+
+Backend Developer | Apex Systems (2020 - 2022)
+- Built high-throughput REST and gRPC endpoints in Python (FastAPI) and PostgreSQL.
+- Implemented Redis caching layers, decreasing database query loads by 60%.
+- Configured automated CI/CD pipelines via GitHub Actions.
+
+TECHNICAL SKILLS
+- Languages: Go, Python, Java, SQL, Bash
+- Cloud & DevOps: AWS (EC2, S3, RDS, EKS), Docker, Kubernetes, Terraform, GitHub Actions, Helm
+- Data & Messaging: PostgreSQL, Redis, Apache Kafka, RabbitMQ
+
+EDUCATION
+B.Tech in Computer Engineering | National Institute of Technology (2016 - 2020)

@@ -80,8 +80,14 @@ const SUGGESTIONS = [
 ];
 
 export default function PathlyChatPage() {
-  const { candidateId: authCandidateId } = useAuth();
-  const effectiveCandidateId = authCandidateId || getStoredCandidateId();
+  const { user } = useAuth();
+  const [candidateId, setCandidateId] = useState<string>("demo-candidate-123e4567-e89b");
+
+  useEffect(() => {
+    const fromAuth = (user as any)?.candidate_id || user?.id;
+    const fromStorage = typeof window !== "undefined" ? localStorage.getItem("apex_candidate_id") : null;
+    setCandidateId(fromAuth ?? fromStorage ?? "demo-candidate-123e4567-e89b");
+  }, [user]);
 
   // Planning Configuration State
   const [companies, setCompanies] = useState<Array<{ id: string; name: string }>>(DEFAULT_COMPANIES);
@@ -177,7 +183,7 @@ export default function PathlyChatPage() {
     try {
       const jdSkills = getStoredJDSkills();
       const result = await generatePlan({
-        candidateId: effectiveCandidateId,
+        candidateId,
         companyIds: selectedCompanies,
         weeksAvailable,
         hoursPerWeek,
@@ -243,7 +249,7 @@ export default function PathlyChatPage() {
       await streamChat(
         {
           message: text,
-          candidateId: effectiveCandidateId,
+          candidateId,
           companyIds: selectedCompanies,
           weeksAvailable,
           hoursPerWeek,
@@ -605,7 +611,7 @@ export default function PathlyChatPage() {
                     <div className="rounded-2xl border border-[#E4E4E7] bg-white p-6 sm:p-8 shadow-xs">
                       <PlanDocument
                         markdown={planResult.markdown}
-                        candidateId={effectiveCandidateId}
+                        candidateId={candidateId}
                       />
                     </div>
                   )}
@@ -620,7 +626,7 @@ export default function PathlyChatPage() {
                   {activeTab === "checklist" && (
                     <ChecklistTab
                       checklists={planResult.plan_json?.checklists}
-                      candidateId={effectiveCandidateId}
+                      candidateId={candidateId}
                     />
                   )}
 

@@ -1,6 +1,6 @@
 "use client";
 
-import React from "react";
+import React, { useState, useEffect } from "react";
 import Link from "next/link";
 import { PageWrapper } from "@/components/layout/PageWrapper";
 import { ProfileCompletionWidget } from "@/components/dashboard/ProfileCompletionWidget";
@@ -24,8 +24,45 @@ import {
 } from "lucide-react";
 
 export default function DashboardPage() {
-  const { candidateId } = useAuth();
-  const { data: rankings, isLoading } = useBestFit(candidateId);
+  const { candidateId: authCandidateId } = useAuth();
+  // FIX 10 (partial) — also fall back to localStorage candidate ID on dashboard
+  const [candidateId, setCandidateId] = useState(authCandidateId || "demo-candidate-123e4567-e89b");
+
+  // FIX 9a — correct destructuring: useBestFit returns { rankings, isLoading }, NOT { data }
+  const { rankings, isLoading } = useBestFit(candidateId);
+
+  // FIX 9b — dynamic profile completion from localStorage
+  const [storedProfile, setStoredProfile] = useState<Record<string, unknown> | null>(null);
+
+  useEffect(() => {
+    const stored = localStorage.getItem("apex_candidate_id");
+    // Always use demo ID as fallback — random IDs like user-xxx have no Supabase profile
+    setCandidateId(stored || authCandidateId || "demo-candidate-123e4567-e89b");
+
+    try {
+      const raw = localStorage.getItem("apex_profile");
+      if (raw) setStoredProfile(JSON.parse(raw));
+    } catch {
+      // ignore parse errors
+    }
+  }, [authCandidateId]);
+
+  const hasSkills = Array.isArray((storedProfile as Record<string, unknown> | null)?.skills)
+    ? ((storedProfile as Record<string, unknown>).skills as unknown[]).length > 0
+    : false;
+  const hasName = Boolean((storedProfile as Record<string, unknown> | null)?.name);
+  const hasSummary = Boolean((storedProfile as Record<string, unknown> | null)?.summary);
+  const completedCount = [hasSkills, hasName, hasSummary].filter(Boolean).length;
+  const percentage = Math.round((completedCount / 3) * 100);
+
+  const completedTasks: string[] = [];
+  const pendingTasks: string[] = [];
+  if (hasName) completedTasks.push("Name & contact info added");
+  else pendingTasks.push("Add your name and contact info");
+  if (hasSkills) completedTasks.push("Skills extracted from resume");
+  else pendingTasks.push("Upload resume to extract skills");
+  if (hasSummary) completedTasks.push("Professional summary set");
+  else pendingTasks.push("Add a professional summary");
 
   return (
     <PageWrapper
@@ -51,14 +88,11 @@ export default function DashboardPage() {
       <div className="grid grid-cols-1 md:grid-cols-12 gap-4 lg:gap-5 items-stretch">
         {/* Left column — Career Profile Calibration (approx 58% width on desktop) */}
         <div className="md:col-span-7 flex flex-col">
+          {/* FIX 9b — dynamic percentage and tasks from localStorage profile */}
           <ProfileCompletionWidget
-            percentage={85}
-            completedTasks={[
-              "Profile Builder v2 configured",
-              "12 Competencies self-evaluated",
-              "Resume vector signals ingested",
-            ]}
-            pendingTasks={["Extract JD culture hints", "Add GitHub repositories"]}
+            percentage={percentage}
+            completedTasks={completedTasks}
+            pendingTasks={pendingTasks}
             className="h-full"
           />
         </div>

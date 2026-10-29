@@ -30,6 +30,9 @@ class EmbeddingService:
         self._model = None
         self._init_model()
 
+    def is_available(self) -> bool:
+        return self._model is not None
+
     def _init_model(self) -> None:
         from sentence_transformers import SentenceTransformer
 

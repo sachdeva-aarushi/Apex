@@ -15,7 +15,7 @@ router = APIRouter(prefix="/chat", tags=["AI Career Advisor"])
 class ChatRequest(BaseModel):
     session_id: str = Field(..., description="Unique chat session or thread UUID")
     message: str = Field(..., description="Candidate user message text")
-    candidate_id: str = Field(default="demo-candidate", description="Target candidate profile identifier")
+    candidate_id: str = Field(default="demo-candidate-123", description="Target candidate profile identifier")
 
 
 @router.post("")
