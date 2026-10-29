@@ -104,7 +104,7 @@ def build_fallback_section(section_key: str, context_slice: Dict[str, Any]) -> s
     # Edge case: No profile -> ask to upload a resume
     if not context_slice.get("headline") and not context_slice.get("strengths") and not context_slice.get("top_gaps") and not context_slice.get("candidate_skills"):
         return (
-            "No candidate profile was detected in the system. "
+            "**Notice:** No candidate profile was detected in the system. "
             "Please upload your resume in the **Resume Parser** first so Pathly can evaluate your verified skills "
             "and build your calibrated career preparation roadmap."
         )
@@ -115,7 +115,7 @@ def build_fallback_section(section_key: str, context_slice: Dict[str, Any]) -> s
         hours = float(context_slice.get("hours_per_week") or 10.0)
         score = float(context_slice.get("readiness_score") or 0.0)
         return (
-            f"Candidate profile currently targets **{target_comps}** as a {headline}. "
+            f"{notice_prefix}Candidate profile currently targets **{target_comps}** as a {headline}. "
             f"The overall baseline readiness stands at **{score:.1f}%**. "
             f"Over the next **{weeks} weeks** at **{hours:.0f} hours/week**, this roadmap systematically "
             f"closes core technical deficits to meet tier-1 hiring thresholds."

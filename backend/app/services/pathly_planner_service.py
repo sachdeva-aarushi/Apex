@@ -7,6 +7,7 @@ strictly computed via deterministic math.
 
 from __future__ import annotations
 
+import json
 import os
 import re
 from typing import Any, Dict, List, Optional, Set, Tuple
@@ -339,7 +340,7 @@ def evaluate_talent_readiness(
     ]
 
     return TalentCheckResult(
-        profile_id="pathly",
+        
         company_id=company_id,
         company_name=company_name,
         skill_readiness_score=skill_score,
@@ -347,7 +348,7 @@ def evaluate_talent_readiness(
         overall_readiness_score=overall,
         readiness_label=label,
         radar_data=radar_data,
-        skill_gaps=gap_items,
+        gaps=gap_items,
     )
 
 
@@ -391,7 +392,7 @@ def build_context(
 
     profile_skills = dict(profile.get("skill_levels") or {})
     # If skill_levels is empty or incomplete, infer directly from candidate's verified skills
-    if not profile_skills or len(profile_skills) < 4:
+    if (not profile_skills or len(profile_skills) < 4) and candidate_id.lower() not in {"no-profile", "empty", "none"}:
         base_cat_map = {
             "COD": 6, "DSA": 6, "OOD": 6, "APTI": 6, "COMM": 7, "AI": 5,
             "CLOUD": 6, "SQL": 6, "SWE": 7, "SYSD": 6, "NETW": 5, "OS": 6
@@ -419,7 +420,7 @@ def build_context(
     if company_ids:
         c_set = {cid.lower() for cid in company_ids}
         for cid, cdata in COMPANY_BENCHMARKS.items():
-            if cid.lower() in c_set and (not custom_bench or cdata["id"] != custom_bench["id"]):
+            if cid.lower() in c_set and (not custom_bench or cdata.get("id", cdata.get("company_id")) != custom_bench.get("id")):
                 selected_companies.append(cdata)
     if not selected_companies:
         selected_companies = [cdata for _, cdata in COMPANY_BENCHMARKS.items()]
@@ -427,10 +428,10 @@ def build_context(
     company_evaluations: List[Dict[str, Any]] = []
 
     for comp in selected_companies:
-        c_id = comp["id"]
-        c_name = comp["name"]
-        c_benchmarks = comp["benchmarks"]
-        c_culture = comp["culture"]
+        c_id = comp.get("id", comp.get("company_id", "unknown"))
+        c_name = comp.get("name", comp.get("company_name", c_id))
+        c_benchmarks = comp.get("benchmarks", comp.get("required_levels", {}))
+        c_culture = comp.get("culture", comp.get("culture_vector", {}))
 
         # 1. Talent Check directly
         talent_res: TalentCheckResult = evaluate_talent_readiness(

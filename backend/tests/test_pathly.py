@@ -404,7 +404,7 @@ async def test_edge_case_groq_429_notice():
     from app.services.pathly_agent import generate_section_worker
     sem = asyncio.Semaphore(1)
     mock_llm = MagicMock()
-    with patch("app.services.pathly_agent.call_llm_with_retry", side_effect=Exception("429 rate limit exceeded")):
+    with patch("app.services.pathly_agent.call_llm_text", side_effect=Exception("429 rate limit exceeded")):
         key, text = await generate_section_worker(
             sem,
             "summary",

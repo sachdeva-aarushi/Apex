@@ -28,6 +28,7 @@ import { Header } from "@/components/layout/Header";
 import { useAuth } from "@/hooks/useAuth";
 
 import {
+  API_BASE_URL,
   getContext,
   generatePlan,
   streamChat,
@@ -238,7 +239,7 @@ export default function PathlyChatPage() {
   useEffect(() => {
     async function loadCompanies() {
       try {
-        const res = await fetch("http://localhost:8000/companies");
+        const res = await fetch(`${API_BASE_URL}/companies`);
         if (res.ok) {
           const data = await res.json();
           if (Array.isArray(data) && data.length > 0) {
