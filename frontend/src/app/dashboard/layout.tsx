@@ -1,7 +1,6 @@
 import React from "react";
 import { Sidebar } from "@/components/layout/Sidebar";
 import { Header } from "@/components/layout/Header";
-import FlowField from "@/components/ui/flow-field";
 
 export default function DashboardLayout({
   children,
@@ -9,23 +8,31 @@ export default function DashboardLayout({
   children: React.ReactNode;
 }) {
   return (
-    <div className="relative min-h-screen bg-gradient-to-b from-[#D9D9D9] via-[#CDCDCD] to-[#BFBFBF] text-[#141414] selection:bg-neutral-300 selection:text-black overflow-x-hidden">
-      {/* Interactive FlowField Canvas with sparkling black particle trails over grey gradient */}
-      <div className="fixed inset-0 pointer-events-none z-0 opacity-85">
-        <FlowField
-          density={4.5}
-          speed={1.05}
-          scale={0.0035}
-          fade={0.055}
-          lineWidth={1.5}
-          colors={[
-            "rgba(0, 0, 0, 0.95)",
-            "rgba(12, 12, 15, 0.85)",
-            "rgba(25, 25, 30, 0.75)",
-            "rgba(40, 40, 48, 0.65)",
-            "rgba(0, 0, 0, 1.0)",
-          ]}
+    <div className="relative min-h-screen bg-[#09090B] text-[#141414] selection:bg-neutral-300 selection:text-black overflow-x-hidden">
+      {/* ── RESTORED ORIGINAL DARK CHARCOAL DOTTED BACKDROP & SOFT CENTRAL GLOW ── */}
+      <div
+        className="pointer-events-none fixed inset-0 z-0 select-none overflow-hidden"
+        aria-hidden="true"
+      >
+        {/* Dark charcoal / near-black gradient */}
+        <div
+          className="absolute inset-0"
+          style={{
+            background: "radial-gradient(ellipse at 50% 15%, #18181C 0%, #101014 55%, #09090B 100%)",
+          }}
         />
+
+        {/* Subtle dotted texture */}
+        <div
+          className="absolute inset-0 opacity-50"
+          style={{
+            backgroundImage: "radial-gradient(rgba(255, 255, 255, 0.12) 1px, transparent 1px)",
+            backgroundSize: "24px 24px",
+          }}
+        />
+
+        {/* Soft central glow */}
+        <div className="absolute top-1/4 left-1/2 -translate-x-1/2 -translate-y-1/2 h-[36rem] w-[36rem] rounded-full bg-white/[0.035] blur-3xl transform-gpu" />
       </div>
 
       {/* Full-width dark navbar passing behind sidebar */}
