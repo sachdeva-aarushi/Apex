@@ -21,7 +21,7 @@ def create_culture_hints_chain() -> Any:
 
     llm = ChatGroq(
         groq_api_key=groq_api_key,
-        model_name="llama-3.1-8b-instant",
+        model_name="qwen/qwen3.8-27b",
         temperature=0.2,
     )
 

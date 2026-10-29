@@ -100,7 +100,7 @@ export function BestFitRankingTable({ rankings }: BestFitRankingTableProps) {
                   </td>
                   <td className="py-3.5 px-4">
                     <div className="flex flex-wrap gap-1 max-w-xs">
-                      {comp.top_strengths.map((s, idx) => (
+                      {(comp.top_strengths || []).map((s, idx) => (
                         <span
                           key={idx}
                           className="inline-flex items-center gap-1 text-[10.5px] py-0.5 px-2.5 rounded-full bg-neutral-100 text-neutral-900 border border-neutral-200/80 font-medium"
@@ -113,7 +113,7 @@ export function BestFitRankingTable({ rankings }: BestFitRankingTableProps) {
                   </td>
                   <td className="py-3.5 px-4">
                     <div className="flex flex-wrap gap-1 max-w-xs">
-                      {comp.top_gaps.map((g, idx) => (
+                      {(comp.top_gaps || []).map((g, idx) => (
                         <span
                           key={idx}
                           className="inline-flex items-center gap-1 text-[10.5px] py-0.5 px-2.5 rounded-full bg-neutral-50 text-neutral-700 border border-neutral-200 font-normal"

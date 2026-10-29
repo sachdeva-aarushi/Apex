@@ -1,54 +1,58 @@
-"""
-Skill Match Router.
-Accepts profile_id and jd_id, executes two-pass skill matching, and returns SkillMatchResult.
-"""
+"""Skill match router."""
 
-from typing import List, Optional
-from fastapi import APIRouter, Depends
+import logging
+from typing import Optional
+from fastapi import APIRouter, Depends, HTTPException, status
 from pydantic import BaseModel, Field
-from ..models.contract import Skill, SkillMatchResult
-from ..services.skill_match_service import match_skills_against_jd
-from ..utils.auth_middleware import get_current_candidate_id
+from app.models.contract import Skill, SkillMatchResult
+from app.services.embedding_service import get_embedding_service
+from app.services.skill_match_service import run_skill_match
+from app.utils.auth_middleware import get_current_candidate_id
+
+logger = logging.getLogger(__name__)
 
 router = APIRouter(prefix="/skill-match", tags=["Skill Match"])
 
+embedding_svc = get_embedding_service()
+
 
 class SkillMatchRequest(BaseModel):
-    profile_id: Optional[str] = Field(default=None, description="Candidate profile ID")
-    jd_id: Optional[str] = Field(default=None, description="Job Description ID")
-    candidate_skills: Optional[List[Skill]] = Field(default=None, description="Explicit candidate skill list")
-    jd_skills: Optional[List[Skill]] = Field(default=None, description="Explicit JD skill list")
+    """Payload schema for skill match requests."""
+
+    candidate_skills: list[Skill] = Field(..., description="List of candidate skills")
+    jd_skills: list[Skill] = Field(..., description="List of JD required skills")
+    jd_id: Optional[str] = Field(default=None, description="Optional job description ID")
+    candidate_id: Optional[str] = Field(default=None, description="Optional candidate ID")
 
 
 @router.post("", response_model=SkillMatchResult)
-async def run_skill_match(
-    request: SkillMatchRequest,
-    candidate_id: str = Depends(get_current_candidate_id)
+async def match_skills(
+    body: SkillMatchRequest,
+    candidate_id: str = Depends(get_current_candidate_id),
 ) -> SkillMatchResult:
-    """
-    Match candidate competencies against required JD skills using two-pass semantic matching.
-    """
-    # Use provided skills or sample defaults
-    candidate_skills = request.candidate_skills or [
-        Skill(name="React", category="frontend", confidence=0.95, level=8),
-        Skill(name="TypeScript", category="frontend", confidence=0.90, level=8),
-        Skill(name="Python", category="backend", confidence=0.88, level=7),
-        Skill(name="PostgreSQL", category="database", confidence=0.85, level=7),
-        Skill(name="Docker", category="cloud_devops", confidence=0.80, level=6),
-    ]
+    """Matches candidate skills against JD requirements via exact and semantic strategies.
 
-    jd_skills = request.jd_skills or [
-        Skill(name="React", category="frontend", confidence=1.0, level=8),
-        Skill(name="TypeScript", category="frontend", confidence=1.0, level=8),
-        Skill(name="Node.js", category="backend", confidence=0.9, level=7),
-        Skill(name="PostgreSQL", category="database", confidence=0.9, level=7),
-        Skill(name="Kubernetes", category="cloud_devops", confidence=0.9, level=7),
-        Skill(name="Kafka", category="backend", confidence=0.85, level=6),
-    ]
+    Args:
+        body: SkillMatchRequest payload.
+        candidate_id: Authenticated candidate ID.
 
-    result = match_skills_against_jd(
-        candidate_skills=candidate_skills,
-        jd_skills=jd_skills,
-        jd_id=request.jd_id or "jd-sample"
-    )
-    return result
+    Returns:
+        SkillMatchResult with computed score and gap recommendations.
+    """
+    try:
+        result = await run_skill_match(
+            candidate_skills=body.candidate_skills,
+            jd_skills=body.jd_skills,
+            embedding_svc=embedding_svc,
+        )
+
+        if body.jd_id:
+            result.jd_id = body.jd_id
+
+        return result
+    except Exception as exc:
+        logger.error("Error executing skill match: %s", exc)
+        raise HTTPException(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail=f"Failed to execute skill match: {str(exc)}",
+        )

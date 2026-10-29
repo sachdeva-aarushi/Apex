@@ -17,7 +17,7 @@ def create_chat_chain() -> Any:
 
     llm = ChatGroq(
         groq_api_key=groq_api_key,
-        model_name="llama-3.1-70b-versatile",
+        model_name="qwen/qwen3.8-27b",
         temperature=0.3,
         streaming=True,
     )

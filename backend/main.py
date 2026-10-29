@@ -11,6 +11,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from dotenv import load_dotenv
 
 # Routers
+from app.routers.pathly import router as pathly_router
 from app.routers import (
     jd_router,
     resume_router,
@@ -32,9 +33,9 @@ FRONTEND_URL = os.getenv("FRONTEND_URL", "http://localhost:3000")
 @asynccontextmanager
 async def lifespan(app: FastAPI) -> AsyncGenerator[None, None]:
     """Application lifespan context manager for startup and shutdown routines."""
-    print("🚀 RADIX / APEX Backend initialized successfully.")
+    print("RADIX / APEX Backend initialized successfully.")
     yield
-    print("🛑 RADIX / APEX Backend shutting down.")
+    print("RADIX / APEX Backend shutting down.")
 
 
 app = FastAPI(
@@ -44,19 +45,27 @@ app = FastAPI(
     lifespan=lifespan,
 )
 
-# CORS configuration
+# CORS configuration -- allow all localhost ports for local dev
 origins = [
     FRONTEND_URL,
     "http://localhost:3000",
     "http://127.0.0.1:3000",
+    "http://localhost:3001",
+    "http://127.0.0.1:3001",
+    "http://localhost:5173",
+    "http://127.0.0.1:5173",
+    "http://localhost:4000",
+    "http://127.0.0.1:4000",
 ]
 
 app.add_middleware(
     CORSMiddleware,
     allow_origins=origins,
     allow_credentials=True,
-    allow_methods=["*"],
+    allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
     allow_headers=["*"],
+    expose_headers=["*"],
+    max_age=3600,
 )
 
 # Mount primary API v1 feature routers
@@ -70,6 +79,7 @@ app.include_router(skill_match_router)
 app.include_router(best_fit_router)
 app.include_router(chat_router)
 app.include_router(companies_router)
+app.include_router(pathly_router)
 
 # Mount backward-compatible un-prefixed aliases for frontend fetchApi
 from app.routers.resume_parser import upload_resume

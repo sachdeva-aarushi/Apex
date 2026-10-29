@@ -34,8 +34,8 @@ export default function EditProfilePage() {
           <ProfileForm
             initialProfile={profile}
             onSave={async (updated) => {
-              if (profile?.id) {
-                await updateProfile({ profileId: profile.id, profile: updated });
+              if (profile?.candidate_id) {
+                await updateProfile({ profileId: profile.candidate_id, profile: updated });
               }
             }}
             isSaving={isUpdating}

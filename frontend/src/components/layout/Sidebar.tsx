@@ -1,126 +1,97 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import Link from "next/link";
-import Image from "next/image";
 import { usePathname } from "next/navigation";
 import {
   LayoutDashboard,
-  FileSearch,
   FileText,
-  UserCheck,
-  ShieldCheck,
-  Sparkles,
-  Bot,
-  ChevronRight,
+  FileSearch,
+  ShieldAlert,
+  Network,
+  Zap,
+  Cpu,
+  Settings,
   Menu,
   X,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { useAuth } from "@/hooks/useAuth";
-import { useProfile } from "@/hooks/useProfile";
 
 const navigationItems = [
   {
     name: "Dashboard",
     href: "/dashboard",
     icon: LayoutDashboard,
-    badge: null,
   },
   {
     name: "JD Analytics",
     href: "/jd-analytics",
-    icon: FileSearch,
-    badge: "Core",
+    icon: FileText,
   },
   {
     name: "Resume Parser",
     href: "/resume-parser",
-    icon: FileText,
-    badge: "AI",
-  },
-  {
-    name: "Profile Builder",
-    href: "/profile",
-    icon: UserCheck,
-    badge: null,
+    icon: FileSearch,
   },
   {
     name: "Talent Check",
     href: "/talent-check",
-    icon: ShieldCheck,
-    badge: "Radar",
+    icon: ShieldAlert,
   },
   {
     name: "Skill Match",
     href: "/skill-match",
-    icon: Sparkles,
-    badge: "Vectors",
+    icon: Network,
   },
   {
-    name: "AI Career Advisor",
+    name: "Pathly",
     href: "/chat",
-    icon: Bot,
-    badge: "RAG",
+    icon: Zap,
+  },
+  {
+    name: "Profile Builder",
+    href: "/profile",
+    icon: Cpu,
   },
 ];
 
 export function Sidebar() {
   const pathname = usePathname();
   const [mobileOpen, setMobileOpen] = useState(false);
-  const { candidateId } = useAuth();
-  const { profile } = useProfile(candidateId);
-
-  // Dynamic Profile Status % sourced strictly from profile state (consistent with Profile Builder)
-  const profilePercentage = React.useMemo(() => {
-    let score = 0;
-    if (profile) {
-      if (profile.headline) score += 20;
-      if (profile.summary) score += 20;
-      if (profile.skill_levels && Object.keys(profile.skill_levels).length > 0) score += 20;
-      if (profile.culture_preferences && Object.keys(profile.culture_preferences).length > 0) score += 20;
-      if (profile.achievements && profile.achievements.length > 0) score += 20;
-      return score;
-    }
-    // Default demo state matching Profile Builder's initial configuration
-    return 100;
-  }, [profile]);
+  const [isHovered, setIsHovered] = useState(false);
 
   return (
-<>
+    <>
       {/* Mobile Floating Trigger Pill */}
       <div className="lg:hidden fixed bottom-5 left-1/2 -translate-x-1/2 z-50">
         <button
           type="button"
           onClick={() => setMobileOpen(!mobileOpen)}
-          className="flex items-center gap-2 px-5 py-2.5 rounded-full bg-[#0E0E11] text-white border border-[#27272A] shadow-capsule text-xs font-semibold backdrop-blur-xl active:scale-95 transition-all cursor-pointer"
+          style={{ backgroundColor: "#09090B" }}
+          className="flex items-center gap-2 px-5 py-2.5 rounded-full text-white border border-[#27272A] shadow-2xl text-xs font-semibold backdrop-blur-xl active:scale-95 transition-all cursor-pointer hover:bg-black"
         >
           {mobileOpen ? <X className="h-4 w-4" /> : <Menu className="h-4 w-4" />}
           <span>{mobileOpen ? "Close Menu" : "Navigate APEX"}</span>
         </button>
       </div>
 
-      {/* Mobile Drawer Backdrop & Capsule */}
+      {/* Mobile Drawer Backdrop & Capsule (Deep Solid Black Blur) */}
       {mobileOpen && (
         <div
-          className="lg:hidden fixed inset-0 bg-black/60 backdrop-blur-sm z-40 animate-fadeIn"
+          className="lg:hidden fixed inset-0 bg-black/70 backdrop-blur-md z-40 animate-fadeIn"
           onClick={() => setMobileOpen(false)}
         >
           <div
-            className="fixed inset-x-4 bottom-20 max-w-sm mx-auto bg-[#0E0E11] border border-[#27272A] rounded-3xl p-4 shadow-capsule text-white space-y-2 z-50 animate-fadeIn"
+            style={{ backgroundColor: "#09090B" }}
+            className="fixed inset-x-4 bottom-20 max-w-xs mx-auto border border-[#27272A] rounded-[28px] p-3 shadow-2xl text-white space-y-2 z-50 backdrop-blur-2xl animate-fadeIn"
             onClick={(e) => e.stopPropagation()}
           >
-            <div className="flex items-center justify-between pb-3 border-b border-[#27272A] px-2">
-              <div className="flex items-center gap-2">
-                <div className="w-7 h-7 rounded-lg bg-white flex items-center justify-center p-0.5">
-                  <img src="/apex-logo.png" alt="APEX" className="h-full w-full object-contain" />
-                </div>
-                <span className="font-bold text-sm tracking-tight">APEX Navigation</span>
-              </div>
+            <div className="flex items-center justify-between pb-2.5 border-b border-[#27272A] px-2">
+              <span className="font-bold text-sm tracking-wide text-white">Menu Navigation</span>
               <button
                 type="button"
                 onClick={() => setMobileOpen(false)}
-                className="p-1 rounded-full text-neutral-400 hover:text-white"
+                className="p-1 rounded-full text-neutral-400 hover:text-white hover:bg-[#1E1E22]"
               >
                 <X className="h-4 w-4" />
               </button>
@@ -138,28 +109,23 @@ export function Sidebar() {
                     href={item.href}
                     onClick={() => setMobileOpen(false)}
                     className={cn(
-                      "flex items-center justify-between px-3.5 py-2.5 rounded-full text-xs font-medium transition-all",
+                      "flex items-center gap-3 p-1.5 rounded-2xl transition-all",
                       isActive
-                        ? "bg-white text-black font-semibold shadow-xs"
-                        : "text-neutral-300 hover:bg-[#1E1E22] hover:text-white"
+                        ? "bg-white text-black font-bold shadow-xs"
+                        : "text-neutral-300 hover:bg-[#1C1C20] hover:text-white font-medium"
                     )}
                   >
-                    <div className="flex items-center gap-3">
+                    <div
+                      className={cn(
+                        "w-9 h-9 rounded-xl flex items-center justify-center shrink-0 transition-colors",
+                        isActive
+                          ? "bg-white text-black"
+                          : "bg-[#18181C] text-neutral-300 border border-[#27272A]"
+                      )}
+                    >
                       <Icon className="h-4 w-4" />
-                      <span>{item.name}</span>
                     </div>
-                    {item.badge && (
-                      <span
-                        className={cn(
-                          "text-[10px] px-2 py-0.5 rounded-full",
-                          isActive
-                            ? "bg-neutral-100 text-neutral-800"
-                            : "bg-[#1E1E22] text-neutral-400"
-                        )}
-                      >
-                        {item.badge}
-                      </span>
-                    )}
+                    <span className="text-sm">{item.name}</span>
                   </Link>
                 );
               })}
@@ -168,33 +134,32 @@ export function Sidebar() {
         </div>
       )}
 
-      {/* Desktop Floating Capsule Navigation */}
-      <aside className="hidden lg:flex flex-col justify-between my-4 ml-4 h-[calc(100vh-2rem)] sticky top-4 w-60 rounded-[28px] bg-[#0E0E11]/95 border border-[#27272A] shadow-capsule z-30 shrink-0 backdrop-blur-2xl p-3.5 text-white">
-        {/* Brand Lockup */}
-        <div>
-          <div className="flex items-center gap-3 px-3 py-2.5 rounded-2xl bg-[#16161A] border border-[#27272A] mb-3">
-            <Link href="/" className="flex items-center gap-2.5 group w-full">
-              <div className="w-8 h-8 rounded-xl bg-white flex items-center justify-center p-1 shadow-xs group-hover:scale-105 transition-transform duration-200">
-                <img src="/apex-logo.png" alt="APEX" className="h-full w-full object-contain" />
-              </div>
-              <div className="flex-1 min-w-0">
-                <span className="font-extrabold text-sm tracking-tight text-white block truncate">
-                  APEX
-                </span>
-                <span className="block text-[9px] uppercase font-semibold text-neutral-400 tracking-wider truncate">
-                  Career Intelligence
-                </span>
-              </div>
-            </Link>
-          </div>
-
-          {/* Section Divider */}
-          <div className="px-3 pt-2 pb-1.5 flex items-center justify-between text-[10px] font-semibold uppercase tracking-wider text-neutral-500">
-            <span>Modules</span>
-          </div>
-
-          {/* Nav List */}
-          <nav className="space-y-1">
+      {/* Desktop Sidebar: Seamlessly extending down from the Navbar */}
+      <aside
+        onMouseEnter={() => setIsHovered(true)}
+        onMouseLeave={() => setIsHovered(false)}
+        style={{
+          backgroundColor: "#09090B",
+          backdropFilter: "blur(24px)",
+          WebkitBackdropFilter: "blur(24px)",
+          borderLeft: "1px solid #27272A",
+          borderRight: "1px solid #27272A",
+          borderBottom: "1px solid #27272A",
+          borderTop: "none",
+          boxShadow: isHovered
+            ? "0 25px 60px -12px rgba(0, 0, 0, 0.95), 0 0 0 1px rgba(255, 255, 255, 0.08)"
+            : "0 15px 35px -8px rgba(0, 0, 0, 0.8)",
+        }}
+        className={cn(
+          "hidden lg:flex flex-col justify-between fixed top-16 left-3.5 z-20 select-none overflow-hidden",
+          "h-fit max-h-[calc(100vh-4.5rem)] rounded-b-[28px] text-white",
+          "transition-[width,box-shadow] duration-300 ease-[cubic-bezier(0.16,1,0.3,1)]",
+          isHovered ? "w-[240px]" : "w-[68px]"
+        )}
+      >
+        <div className="flex flex-col">
+          {/* Navigation Items (Directly starting from top, seamlessly extending from Navbar) */}
+          <nav className="p-1.5 pt-2 space-y-1">
             {navigationItems.map((item) => {
               const isActive =
                 pathname === item.href ||
@@ -206,62 +171,81 @@ export function Sidebar() {
                   key={item.href}
                   href={item.href}
                   className={cn(
-                    "flex items-center justify-between px-3.5 py-2.5 rounded-full text-xs font-medium transition-all duration-200 group relative",
+                    "flex items-center rounded-2xl transition-all duration-200 group relative",
                     isActive
-                      ? "bg-white text-black font-semibold shadow-xs"
-                      : "text-neutral-400 hover:text-white hover:bg-[#1C1C20]"
+                      ? "bg-white text-black font-bold p-1 shadow-xs"
+                      : "hover:bg-[#18181C] p-1 text-neutral-300 hover:text-white",
+                    isHovered ? "w-full justify-start" : "w-10 justify-center mx-auto"
                   )}
                 >
-                  <div className="flex items-center gap-3">
-                    <Icon
-                      className={cn(
-                        "h-4 w-4 transition-colors",
-                        isActive ? "text-black" : "text-neutral-400 group-hover:text-white"
-                      )}
-                    />
-                    <span className="truncate">{item.name}</span>
+                  {/* Rounded Squircle Tile */}
+                  <div
+                    className={cn(
+                      "w-9 h-9 rounded-xl flex items-center justify-center shrink-0 transition-all duration-200",
+                      isActive
+                        ? "bg-white text-black"
+                        : "bg-[#141417] text-neutral-300 border border-[#27272A] group-hover:bg-[#202024] group-hover:text-white group-hover:scale-105"
+                    )}
+                  >
+                    <Icon className="h-4 w-4" />
                   </div>
 
-                  {item.badge && !isActive && (
-                    <span className="text-[10px] font-medium px-2 py-0.5 rounded-full bg-[#1C1C20] text-neutral-400 border border-[#27272A]">
-                      {item.badge}
+                  {/* Text Label (visible when hovered/expanded) */}
+                  <div
+                    className={cn(
+                      "overflow-hidden transition-all duration-200 whitespace-nowrap pl-2.5",
+                      isHovered
+                        ? "opacity-100 max-w-[150px] translate-x-0"
+                        : "opacity-0 max-w-0 -translate-x-2 pointer-events-none"
+                    )}
+                  >
+                    <span
+                      className={cn(
+                        "text-[12.5px] truncate block font-medium",
+                        isActive ? "text-black font-bold" : "text-neutral-200 group-hover:text-white"
+                      )}
+                    >
+                      {item.name}
                     </span>
-                  )}
-
-                  {isActive && (
-                    <span className="w-1.5 h-1.5 rounded-full bg-black shrink-0" />
-                  )}
+                  </div>
                 </Link>
               );
             })}
           </nav>
         </div>
 
-        {/* Profile Status Footer Capsule */}
-        <div className="pt-2">
-          <Link href="/profile" className="block group">
-            <div className="bg-[#16161A] rounded-2xl p-3 border border-[#27272A] group-hover:border-neutral-600 transition-all shadow-xs">
-              <div className="flex items-center justify-between text-[11px] mb-1.5 font-medium">
-                <span className="text-neutral-400">Profile Status</span>
-                <span className="text-white font-bold bg-[#27272A] px-2 py-0.5 rounded-full text-[10px]">
-                  {profilePercentage}%
-                </span>
-              </div>
-              <div className="w-full bg-[#27272A] h-1.5 rounded-full overflow-hidden">
-                <div
-                  className="bg-white h-full rounded-full transition-all duration-500"
-                  style={{ width: `${profilePercentage}%` }}
-                />
-              </div>
-              <div className="mt-2.5 pt-2 border-t border-[#27272A] flex items-center justify-between text-[10px] text-neutral-400 group-hover:text-neutral-200 transition-colors">
-                <span>12 Benchmark Axes</span>
-                <ChevronRight className="h-3 w-3" />
-              </div>
+        {/* Bottom Section with Divider & Settings */}
+        <div className="p-1.5 pb-2">
+          <div className="border-t border-[#27272A] mx-1 mb-1" />
+          <Link
+            href="/profile"
+            className={cn(
+              "flex items-center rounded-2xl transition-all duration-200 group p-1 hover:bg-[#18181C] text-neutral-300 hover:text-white",
+              isHovered ? "w-full justify-start" : "w-10 justify-center mx-auto"
+            )}
+          >
+            <div className="w-9 h-9 rounded-xl bg-[#141417] text-neutral-300 border border-[#27272A] group-hover:bg-[#202024] group-hover:text-white group-hover:scale-105 flex items-center justify-center shrink-0 transition-all duration-200">
+              <Settings className="h-4 w-4" />
+            </div>
+
+            <div
+              className={cn(
+                "overflow-hidden transition-all duration-200 whitespace-nowrap pl-2.5",
+                isHovered
+                  ? "opacity-100 max-w-[150px] translate-x-0"
+                  : "opacity-0 max-w-0 -translate-x-2 pointer-events-none"
+              )}
+            >
+              <span className="text-[12.5px] font-medium text-neutral-200 group-hover:text-white truncate block">
+                Settings
+              </span>
             </div>
           </Link>
         </div>
       </aside>
+
+      {/* Spacer rail for Desktop Layout to reserve space next to fixed sidebar */}
+      <div className="hidden lg:block w-[76px] shrink-0" aria-hidden="true" />
     </>
   );
 }
-

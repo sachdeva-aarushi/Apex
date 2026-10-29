@@ -1,6 +1,6 @@
 "use client";
 
-import React from "react";
+import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import { Sidebar } from "@/components/layout/Sidebar";
 import { Header } from "@/components/layout/Header";
@@ -10,10 +10,26 @@ import { useProfile } from "@/hooks/useProfile";
 import { useAuth } from "@/hooks/useAuth";
 import { Button } from "@/components/ui/button";
 import { Edit3 } from "lucide-react";
+import { CandidateProfile } from "@/types/apex";
 
 export default function ProfilePage() {
   const { candidateId } = useAuth();
-  const { profile, saveProfile, isSaving } = useProfile(candidateId);
+  const { profile: serverProfile, saveProfile, isSaving } = useProfile(candidateId);
+  const [activeProfile, setActiveProfile] = useState<CandidateProfile | null>(null);
+
+  useEffect(() => {
+    try {
+      const stored = localStorage.getItem("apex_profile");
+      const storedProfile = stored ? JSON.parse(stored) : null;
+      if (storedProfile && (!serverProfile?.skills || serverProfile.skills.length === 0)) {
+        setActiveProfile(storedProfile);
+      } else if (serverProfile) {
+        setActiveProfile(serverProfile);
+      }
+    } catch {
+      if (serverProfile) setActiveProfile(serverProfile);
+    }
+  }, [serverProfile]);
 
   return (
     <div className="flex min-h-screen bg-[#FAFAFA] text-[#141414] selection:bg-neutral-200 selection:text-black">
@@ -32,9 +48,10 @@ export default function ProfilePage() {
           }
         >
           <ProfileForm
-            initialProfile={profile}
+            initialProfile={activeProfile || serverProfile || undefined}
             onSave={async (updated) => {
               await saveProfile(updated);
+              setActiveProfile(updated);
             }}
             isSaving={isSaving}
           />

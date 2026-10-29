@@ -16,6 +16,9 @@ class Skill(BaseModel):
     level: Optional[int] = Field(default=None, ge=1, le=10, description="Candidate or required proficiency level (1-10)")
     is_required: Optional[bool] = Field(default=None, description="Whether skill is mandatory/required vs preferred")
 
+# Backward-compatible alias for any router that imports ExtractedSkill
+ExtractedSkill = Skill
+
 
 class CulturePreferences(BaseModel):
     """Candidate or organization cultural preferences."""
@@ -117,10 +120,29 @@ class ResumeExtraction(BaseModel):
 class CandidateProfile(BaseModel):
     """Comprehensive candidate profile entity with version tracking."""
     id: Optional[str] = None
-    candidate_id: str = Field(..., description="Foreign key or Supabase auth user UUID")
-    version: int = Field(default=1, description="Incrementing profile version number")
-    headline: Optional[str] = None
+    candidate_id: Optional[str] = Field(default=None, description="Foreign key or Supabase auth user UUID")
+    name: Optional[str] = None
+    email: Optional[str] = None
+    phone: Optional[str] = None
+    location: Optional[str] = None
+    linkedin: Optional[str] = None
+    github: Optional[str] = None
     summary: Optional[str] = None
+    experience_years: Optional[float] = None
+    education: List[str] = Field(default_factory=list)
+    education_details: List[EducationDetail] = Field(default_factory=list, description="Structured education records")
+    work_experience: List[WorkExperience] = Field(default_factory=list, description="Work experience timeline")
+    projects: List[ProjectDetail] = Field(default_factory=list, description="Projects portfolio")
+    skills: List[Skill] = Field(default_factory=list)
+    hackathons: List[str] = Field(default_factory=list)
+    internships: List[str] = Field(default_factory=list)
+    certifications: List[str] = Field(default_factory=list)
+    preferred_roles: List[str] = Field(default_factory=list)
+    cv_file: Optional[str] = None
+    version: int = Field(default=1, description="Incrementing profile version number")
+    profile_version: Optional[int] = Field(default=1, description="Profile version (Supabase column)")
+    is_draft: bool = Field(default=False)
+    headline: Optional[str] = None
     skill_levels: Dict[str, int] = Field(
         default_factory=dict,
         description="Candidate rating across the 12 core categories (1-10 scale)"
@@ -156,6 +178,7 @@ class TalentCheckResult(BaseModel):
     overall_readiness_score: float = Field(..., ge=0, le=100)
     skill_readiness_score: float = Field(..., ge=0, le=100)
     culture_fit_score: float = Field(..., ge=0, le=100)
+    readiness_label: Optional[str] = None
     radar_data: List[RadarCategoryScore] = Field(default_factory=list)
     gaps: List[SkillGapItem] = Field(default_factory=list)
 
@@ -163,9 +186,13 @@ class TalentCheckResult(BaseModel):
 class SkillMatchResult(BaseModel):
     """Match comparison between a candidate profile and a specific JD."""
     jd_id: Optional[str] = None
-    overall_match_score: float = Field(..., ge=0, le=100)
+    match_score: Optional[float] = Field(default=0.0, ge=0, le=100)
+    overall_match_score: float = Field(default=0.0, ge=0, le=100)
     matched_skills: List[Skill] = Field(default_factory=list)
     missing_skills: List[Skill] = Field(default_factory=list)
+    match_label: Optional[str] = None
+    total_jd_skills: Optional[int] = 0
+    total_matched: Optional[int] = 0
     study_topics: Dict[str, List[str]] = Field(
         default_factory=dict,
         description="Mapping from missing skill name to recommended learning topics"

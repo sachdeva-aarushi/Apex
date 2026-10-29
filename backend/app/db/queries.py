@@ -14,7 +14,7 @@ def get_candidate_profile_by_id(candidate_id: str) -> Optional[Dict[str, Any]]:
         client.table("profiles")
         .select("*")
         .eq("candidate_id", candidate_id)
-        .order("version", desc=True)
+        .order("profile_version", desc=True)
         .limit(1)
         .execute()
     )

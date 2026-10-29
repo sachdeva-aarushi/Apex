@@ -1,14 +1,15 @@
 import { useMutation } from "@tanstack/react-query";
 import { api } from "@/lib/api";
-import { SkillMatchResult } from "@/types/apex";
+import { Skill, SkillMatchResult } from "@/types/apex";
 
 export function useSkillMatch() {
   const matchMutation = useMutation<
     SkillMatchResult,
     Error,
-    { profileId?: string; jdId?: string }
+    { candidateSkills: Skill[]; jdSkills: Skill[]; candidateId: string }
   >({
-    mutationFn: ({ profileId, jdId }) => api.runSkillMatch(profileId, jdId),
+    mutationFn: ({ candidateSkills, jdSkills, candidateId }) =>
+      api.runSkillMatch(candidateSkills, jdSkills, candidateId),
   });
 
   return {

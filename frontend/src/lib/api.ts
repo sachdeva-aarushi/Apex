@@ -2,8 +2,10 @@ import {
   BestFitRanking,
   CandidateProfile,
   CompanyOption,
+  CulturePreferences,
   JDExtraction,
   ResumeExtraction,
+  Skill,
   SkillMatchResult,
   TalentCheckResult,
 } from "@/types/apex";
@@ -67,6 +69,12 @@ export const api = {
   getProfile: (candidateId: string): Promise<CandidateProfile> =>
     fetchApi<CandidateProfile>(`/profile/${candidateId}`),
 
+  createProfileDraft: (resume: ResumeExtraction): Promise<CandidateProfile> =>
+    fetchApi<CandidateProfile>("/profile/draft", {
+      method: "POST",
+      body: JSON.stringify(resume),
+    }),
+
   saveProfile: (profile: CandidateProfile): Promise<CandidateProfile> =>
     fetchApi<CandidateProfile>("/profile", {
       method: "POST",
@@ -80,20 +88,50 @@ export const api = {
     }),
 
   // Talent Check
-  runTalentCheck: (profileId: string, companyId: string): Promise<TalentCheckResult> =>
+  runTalentCheck: (
+    profileId: string,
+    companyId: string,
+    candidateSkills: Skill[],
+    culturePreferences: CulturePreferences
+  ): Promise<TalentCheckResult> =>
     fetchApi<TalentCheckResult>("/talent-check", {
       method: "POST",
-      body: JSON.stringify({ profile_id: profileId, company_id: companyId }),
+      body: JSON.stringify({
+        profile_id: profileId,
+        company_id: companyId,
+        candidate_skills: candidateSkills,
+        culture_preferences: culturePreferences,
+      }),
     }),
 
   // Skill Match
-  runSkillMatch: (profileId?: string, jdId?: string): Promise<SkillMatchResult> =>
+  runSkillMatch: (
+    candidateSkills: Skill[],
+    jdSkills: Skill[],
+    candidateId: string
+  ): Promise<SkillMatchResult> =>
     fetchApi<SkillMatchResult>("/skill-match", {
       method: "POST",
-      body: JSON.stringify({ profile_id: profileId, jd_id: jdId }),
+      body: JSON.stringify({
+        candidate_skills: candidateSkills,
+        jd_skills: jdSkills,
+        candidate_id: candidateId,
+      }),
     }),
 
   // Best Fit
+  runBestFit: (
+    candidateSkills: Skill[],
+    culturePreferences: CulturePreferences
+  ): Promise<BestFitRanking[]> =>
+    fetchApi<BestFitRanking[]>("/best-fit", {
+      method: "POST",
+      body: JSON.stringify({
+        candidate_skills: candidateSkills,
+        culture_preferences: culturePreferences,
+      }),
+    }),
+
   getBestFitRankings: (candidateId: string): Promise<BestFitRanking[]> =>
     fetchApi<BestFitRanking[]>(`/best-fit/${candidateId}`),
 

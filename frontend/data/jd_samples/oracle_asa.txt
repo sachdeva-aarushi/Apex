@@ -1,0 +1,17 @@
+Job Title: Associate Solutions Architect (ASA)
+Company: Oracle Corporation
+Location: Seattle, WA / Hybrid
+
+About the Role:
+As an Associate Solutions Architect, you partner with strategic customers migrating enterprise workloads to Oracle Cloud Infrastructure (OCI).
+
+Key Responsibilities:
+- Design multi-tier architectures spanning networking, VPCs, compute instances, and storage.
+- Build proof-of-concept demonstrations showcasing OCI AI services and Autonomous Database.
+- Work closely with enterprise sales teams to answer technical RFPs and architecture reviews.
+- Provide best practices regarding high availability, disaster recovery, and data security.
+
+Requirements:
+- BS in Computer Science, Information Technology, or relevant degree.
+- Basic knowledge of cloud networking (DNS, CIDR, subnets, load balancing) and cloud security.
+- Excellent presentation and verbal communication skills.

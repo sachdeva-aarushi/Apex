@@ -13,9 +13,13 @@ export interface Skill {
 export interface CulturePreferences {
   burnout_tolerance: number;
   remote_preference: number;
-  collaboration_level: number;
-  pace_of_work: number;
-  innovation_appetite: number;
+  pace_preference?: number;
+  team_size_preference?: number;
+  learning_culture_importance?: number;
+  work_life_balance_priority?: number;
+  collaboration_level?: number;
+  pace_of_work?: number;
+  innovation_appetite?: number;
 }
 
 export interface JDExtraction {
@@ -42,20 +46,66 @@ export interface ResumeExtraction {
   skills: Skill[];
   experience_years?: number;
   education: string[];
+  education_details?: EducationDetailItem[];
+  work_experience?: WorkExperienceItem[];
+  projects?: ProjectDetailItem[];
+  certifications?: string[];
+  achievements?: string[];
   raw_sections: Record<string, string>;
+}
+
+export interface WorkExperienceItem {
+  title?: string;
+  company?: string;
+  start_date?: string;
+  end_date?: string;
+  description?: string;
+  technologies?: string[];
+  is_internship?: boolean;
+}
+
+export interface EducationDetailItem {
+  degree?: string;
+  institution?: string;
+  graduation_year?: string;
+  field_of_study?: string;
+}
+
+export interface ProjectDetailItem {
+  name?: string;
+  description?: string;
+  technologies?: string[];
+  link?: string;
 }
 
 export interface CandidateProfile {
   id?: string;
-  candidate_id: string;
-  version: number;
+  candidate_id?: string;
+  name?: string;
+  email?: string;
+  phone?: string;
+  location?: string;
+  linkedin?: string;
+  github?: string;
   headline?: string;
   summary?: string;
-  skill_levels: Record<string, number>;
+  experience_years?: number;
+  education?: string[];
+  education_details?: EducationDetailItem[];
+  work_experience?: WorkExperienceItem[];
+  projects?: ProjectDetailItem[];
+  skills?: Skill[];
+  skill_levels?: Record<string, number>;
+  hackathons?: string[];
+  internships?: string[];
+  certifications?: string[];
+  preferred_roles?: string[];
   culture_preferences: CulturePreferences;
-  achievements: string[];
-  created_at?: string;
-  updated_at?: string;
+  achievements?: string[];
+  cv_file?: string;
+  profile_version?: number;
+  version?: number;
+  is_draft?: boolean;
 }
 
 export interface RadarCategoryScore {
@@ -67,9 +117,13 @@ export interface RadarCategoryScore {
 }
 
 export interface SkillGapItem {
+  category_code: string;
   category: string;
   required_level: number;
+  candidate_level: number;
   current_level: number;
+  gap: boolean;
+  gap_magnitude: number;
   gap_delta: number;
   study_topics: string[];
 }
@@ -77,18 +131,25 @@ export interface SkillGapItem {
 export interface TalentCheckResult {
   company_id: string;
   company_name: string;
-  overall_readiness_score: number;
   skill_readiness_score: number;
   culture_fit_score: number;
+  overall_readiness_score: number;
+  skillset_gap: SkillGapItem[];
+  top_gap_categories: string[];
+  readiness_label: string;
   radar_data: RadarCategoryScore[];
   gaps: SkillGapItem[];
 }
 
 export interface SkillMatchResult {
   jd_id?: string;
+  match_score: number;
   overall_match_score: number;
   matched_skills: Skill[];
   missing_skills: Skill[];
+  match_label: string;
+  total_jd_skills: number;
+  total_matched: number;
   study_topics: Record<string, string[]>;
 }
 
@@ -99,8 +160,9 @@ export interface BestFitRanking {
   overall_fit_score: number;
   skill_score: number;
   culture_score: number;
-  top_strengths: string[];
-  top_gaps: string[];
+  readiness_label?: string;
+  top_strengths?: string[];
+  top_gaps?: string[];
 }
 
 export interface ChatMessage {
@@ -111,6 +173,8 @@ export interface ChatMessage {
 }
 
 export interface CompanyOption {
-  id: string;
-  name: string;
+  company_id: string;
+  company_name: string;
+  id?: string;
+  name?: string;
 }

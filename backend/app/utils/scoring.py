@@ -2,8 +2,8 @@
 Scoring utilities for APEX: weighted average, cosine similarity, score normalization.
 """
 
+import math
 from typing import Dict, List
-import numpy as np
 
 
 def normalize_score(value: float, min_val: float = 0.0, max_val: float = 10.0, target_max: float = 100.0) -> float:
@@ -17,11 +17,11 @@ def normalize_score(value: float, min_val: float = 0.0, max_val: float = 10.0, t
 def calculate_weighted_average(scores: Dict[str, float], weights: Dict[str, float]) -> float:
     """
     Calculate weighted average score given a dictionary of scores and weights.
-    
+
     Args:
         scores: Dict mapping category/feature key to numerical score.
         weights: Dict mapping category/feature key to weight value.
-        
+
     Returns:
         Weighted average as a float.
     """
@@ -41,18 +41,17 @@ def cosine_similarity_scores(vec_a: List[float], vec_b: List[float]) -> float:
     """
     Compute cosine similarity between two numeric vectors, returning 0.0 - 100.0.
     """
-    a = np.array(vec_a, dtype=float)
-    b = np.array(vec_b, dtype=float)
-    norm_a = np.linalg.norm(a)
-    norm_b = np.linalg.norm(b)
+    if not vec_a or not vec_b or len(vec_a) != len(vec_b):
+        return 0.0
+
+    dot = sum(a * b for a, b in zip(vec_a, vec_b))
+    norm_a = math.sqrt(sum(a * a for a in vec_a))
+    norm_b = math.sqrt(sum(b * b for b in vec_b))
 
     if norm_a == 0.0 or norm_b == 0.0:
         return 0.0
 
-    dot = np.dot(a, b)
-    similarity = float(dot / (norm_a * norm_b))
-    # Clip between -1 and 1 to prevent precision errors
+    similarity = dot / (norm_a * norm_b)
     similarity = max(-1.0, min(1.0, similarity))
-    # Map [-1, 1] to [0, 100]
     scaled = (similarity + 1.0) / 2.0 * 100.0
     return round(scaled, 2)

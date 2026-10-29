@@ -88,6 +88,19 @@
     
     --ring: 239 84% 60%;
     --radius: 0.875rem;
+
+    /* FlowField & Modern Surface Design Tokens */
+    --color-canvas: #f4f7f0;
+    --color-surface: #ffffff;
+    --color-surface-muted: #f4f5f5;
+    --color-ink: #17191c;
+    --color-ink-inverse: #ffffff;
+    --color-ink-soft: #5c6165;
+    --color-ink-faint: #6a7075;
+    --color-accent: #c8f24e;
+    --color-accent-strong: #b9e93a;
+    --color-accent-soft: #e6fbb0;
+    --color-accent-ink: #16200c;
   }
 
   * {
@@ -277,3 +290,6 @@ body {
 .animate-float {
   animation: floatSlow 4s ease-in-out infinite;
 }
+
+
+

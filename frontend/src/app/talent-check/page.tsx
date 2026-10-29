@@ -31,9 +31,22 @@ export default function TalentCheckPage() {
   const [selectedCompanyId, setSelectedCompanyId] = useState("google");
 
   const handleEvaluate = async () => {
+    let candidateSkills = [];
+    let culturePreferences = {};
+    try {
+      const stored = localStorage.getItem("apex_profile");
+      const storedProfile = stored ? JSON.parse(stored) : null;
+      candidateSkills = storedProfile?.skills ?? [];
+      culturePreferences = storedProfile?.culture_preferences ?? {};
+    } catch {
+      // ignore
+    }
+
     await runTalentCheck({
-      profileId: candidateId,
+      profileId: candidateId ?? localStorage.getItem("apex_candidate_id") ?? "demo-candidate-123e4567-e89b",
       companyId: selectedCompanyId,
+      candidateSkills,
+      culturePreferences: culturePreferences as any,
     });
   };
 
@@ -41,11 +54,11 @@ export default function TalentCheckPage() {
     companies.length > 0
       ? companies
       : [
-        { id: "google", name: "Google" },
-        { id: "microsoft", name: "Microsoft" },
-        { id: "oracle", name: "Oracle" },
-        { id: "amazon", name: "Amazon" },
-        { id: "meta", name: "Meta" },
+        { company_id: "google", company_name: "Google", id: "google", name: "Google" },
+        { company_id: "microsoft", company_name: "Microsoft", id: "microsoft", name: "Microsoft" },
+        { company_id: "oracle", company_name: "Oracle", id: "oracle", name: "Oracle" },
+        { company_id: "amazon", company_name: "Amazon", id: "amazon", name: "Amazon" },
+        { company_id: "meta", company_name: "Meta", id: "meta", name: "Meta" },
       ];
 
   return (
