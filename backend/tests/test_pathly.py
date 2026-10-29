@@ -244,3 +244,124 @@ def test_pathly_context_endpoint_demo_fallback(client: TestClient):
     # Falls back to demo auth candidate_id
     assert "demo" in data["candidate_id"].lower()
 
+
+
+@pytest.mark.asyncio
+async def test_pathly_agent_route_intent():
+    from app.services.pathly_agent import route_intent
+
+    # Plan requests
+    assert await route_intent("Please build a career plan for me") == "plan"
+    assert await route_intent("Generate my preparation roadmap") == "plan"
+
+    # Gap advice
+    assert await route_intent("What are my biggest skill gaps and weaknesses?") == "gap_advice"
+
+    # Schedule
+    assert await route_intent("How many hours should I study each week according to the schedule?") == "schedule"
+
+    # Interview
+    assert await route_intent("Tell me about mock interviews and technical interview questions") == "interview"
+
+    # Compare
+    assert await route_intent("Compare Google vs Microsoft for my profile") == "compare"
+
+    # General
+    assert await route_intent("Hello Pathly, how does your system work?") == "general"
+
+
+@pytest.mark.asyncio
+async def test_pathly_agent_plan_generation():
+    from app.services.pathly_agent import generate_pathly_plan_with_sections
+
+    res = await generate_pathly_plan_with_sections(
+        candidate_id="demo-cand-unit",
+        company_ids=["google", "microsoft"],
+        weeks_available=6,
+        hours_per_week=12.0,
+    )
+    assert "plan_json" in res
+    assert "markdown" in res
+
+    plan_json = res["plan_json"]
+    assert "stats" in plan_json
+    assert "gaps" in plan_json
+    assert "schedule" in plan_json
+    assert "checklists" in plan_json
+    assert "mermaid" in plan_json
+
+    # Check that schedule has 6 weeks
+    assert len(plan_json["schedule"]) == 6
+
+    # Verify Markdown contents: 8 sections, tables, checklists, mermaid
+    md = res["markdown"]
+    assert "## 1. Executive Summary" in md
+    assert "## 2. Readiness Assessment" in md
+    assert "## 3. Skill Gap Analysis" in md
+    assert "## 4. Strategic Study Plan" in md
+    assert "## 5. Recommended Portfolio Projects" in md
+    assert "## 6. Resume Revisions" in md
+    assert "## 7. Company-Specific Interview Preparation" in md
+    assert "## 8. 30/60/90 Day Career Outlook" in md
+
+    # Checklists
+    assert "- [ ]" in md
+
+    # Mermaid diagrams
+    assert "```mermaid" in md
+    assert "flowchart TD" in md
+    assert "flowchart LR" in md
+    assert "gantt" in md
+
+
+def test_post_pathly_plan_endpoint(client: TestClient):
+    payload = {
+        "candidateId": "demo-cand-e2e",
+        "companyIds": ["google", "microsoft"],
+        "weeksAvailable": 8,
+        "hoursPerWeek": 15.0,
+    }
+    response = client.post("/pathly/plan", json=payload)
+    assert response.status_code == 200
+    data = response.json()
+    assert "plan_json" in data
+    assert "markdown" in data
+
+    plan_json = data["plan_json"]
+    assert plan_json["stats"]["available_hours"] == 120.0
+    assert len(plan_json["schedule"]) == 8
+    assert "```mermaid" in data["markdown"]
+    assert "- [ ]" in data["markdown"]
+
+
+def test_post_pathly_chat_sse_plan_intent(client: TestClient):
+    payload = {
+        "message": "Can you generate my study roadmap plan?",
+        "candidateId": "demo-cand-chat",
+    }
+    response = client.post("/pathly/chat", json=payload)
+    assert response.status_code == 200
+    assert "text/event-stream" in response.headers.get("content-type", "")
+
+    # Plan intent should emit {"action": "generate_plan"}
+    text = response.text
+    assert '{"action": "generate_plan"}' in text
+    assert "[DONE]" in text
+
+
+def test_post_pathly_chat_sse_gap_advice(client: TestClient):
+    payload = {
+        "message": "What are my biggest skill gaps and deficits?",
+        "candidateId": "demo-cand-chat",
+    }
+    response = client.post("/pathly/chat", json=payload)
+    assert response.status_code == 200
+    assert "text/event-stream" in response.headers.get("content-type", "")
+
+    text = response.text
+    # Should stream tokens
+    assert '"type": "token"' in text
+    # Should emit diagram event
+    assert '"type": "diagram"' in text
+    assert "flowchart LR" in text
+    assert "[DONE]" in text
