@@ -436,14 +436,14 @@ export default function LandingPage() {
           <div className="w-full grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-8 items-center">
             
             {/* Left Column: Interactive 3D Dotted Globe (Shifted left) */}
-            <div className="lg:col-span-5 flex items-center justify-center lg:justify-start lg:-translate-x-8 xl:-translate-x-14">
-              <div className="relative w-full max-w-[360px] sm:max-w-[420px] lg:max-w-[460px] flex items-center justify-center">
+            <div className="lg:col-span-6 flex items-center justify-center">
+              <div className="relative w-full max-w-[440px] sm:max-w-[480px] lg:max-w-[500px] overflow-visible flex items-center justify-center py-4 -translate-x-4 sm:-translate-x-6 lg:-translate-x-10 xl:-translate-x-14">
                 <Globe />
               </div>
             </div>
 
             {/* Right Column: Hero Typography with borderless merging backdrop box */}
-            <div className="relative lg:col-span-7 flex flex-col items-center lg:items-start text-center lg:text-left lg:pl-6 xl:pl-10">
+            <div className="relative lg:col-span-6 flex flex-col items-center lg:items-start text-center lg:text-left lg:pl-4 xl:pl-8">
               
               {/* Borderless feather-merged backing box (no border, softly merging into canvas) */}
               <div 
@@ -485,7 +485,7 @@ export default function LandingPage() {
                 {/* Secondary Ghost Pill CTA */}
                 <Link
                   href="#how-it-works"
-                  className="inline-flex items-center justify-center px-7 py-3 rounded-full border border-[#0066cc] text-[#0066cc] text-[15px] sm:text-[16px] font-normal hover:bg-[#0066cc]/5 active:scale-95 transition-all"
+                  className="inline-flex items-center justify-center px-7 py-3 rounded-full border border-slate-300 bg-white text-[#1d1d1f] text-[15px] sm:text-[16px] font-normal hover:bg-slate-50 active:scale-95 transition-all shadow-2xs"
                 >
                   See How It Works
                 </Link>

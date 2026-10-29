@@ -2,6 +2,13 @@
 
 import React, { useEffect, useRef, useState } from "react";
 import createGlobe from "cobe";
+import {
+  Globe as GlobeIcon,
+  Landmark,
+  BarChart3,
+  Sparkles,
+  UserCheck,
+} from "lucide-react";
 
 export interface GlobeProps {
   className?: string;
@@ -193,13 +200,13 @@ export function Globe({
       phi: 0,
       theta: 0.25,
       dark: 1, // Dark globe
-      diffuse: 1.8, // 3D curvature illumination
-      mapSamples: 24000,
-      mapBrightness: 6, // Crisp, clearly visible continent dots
-      mapBaseBrightness: 0.1, // Subtle outline for land & oceans
-      baseColor: [0.12, 0.13, 0.18], // Rich dark slate-navy sphere (visible shape)
+      diffuse: 2.2, // Enhanced 3D curvature illumination
+      mapSamples: 28000, // Denser dots for crisp continent contours
+      mapBrightness: 14, // Bright, luminous country dots
+      mapBaseBrightness: 0.04, // Deep contrast for oceans so landmasses pop
+      baseColor: [0.08, 0.1, 0.15], // Deep dark navy sphere
       markerColor: [0, 0, 0], // Inactive
-      glowColor: [0.12, 0.18, 0.35], // Atmospheric rim glow defining sphere edge
+      glowColor: [0.18, 0.35, 0.7], // Atmospheric rim glow defining sphere edge
       markers: [], // NO BLUE DOTS
       arcs: [], // NO LINES
     });
@@ -397,6 +404,122 @@ export function Globe({
             </div>
           );
         })}
+      </div>
+
+      {/* 3D Glowing Orbital Ring */}
+      <div className="absolute inset-[-12%] pointer-events-none z-15 flex items-center justify-center">
+        <div className="w-full h-full rounded-full border border-gray-400/60 shadow-[black] [transform:rotate(-16deg)_rotateX(74deg)]" />
+      </div>
+
+      {/* Floating Feature Text Boxes Orbiting Globe */}
+      <div className="absolute inset-0 pointer-events-none z-30 overflow-visible">
+        {/* 1. Top Left: Global Opportunities */}
+        <div className="absolute top-[4%] -left-[4%] sm:-left-[10%] lg:-left-[14%] pointer-events-auto flex items-center gap-2.5 px-3.5 py-2 sm:px-4 sm:py-2.5 rounded-2xl bg-white/95 backdrop-blur-md border border-slate-200/90 shadow-[0_8px_30px_rgba(0,0,0,0.07),0_1px_3px_rgba(0,0,0,0.04)] hover:shadow-[0_12px_35px_-4px_rgba(0,102,204,0.18)] hover:scale-105 transition-all duration-200 cursor-default">
+          <div className="w-6 h-6 rounded-lg bg-blue-50 flex items-center justify-center text-[#0066cc] shrink-0 border border-blue-100">
+            <GlobeIcon className="w-3.5 h-3.5" />
+          </div>
+          <span className="text-xs sm:text-[13px] font-semibold text-[#1d1d1f] tracking-tight whitespace-nowrap">
+            Global Opportunities
+          </span>
+        </div>
+
+        {/* 2. Mid Left: Top Companies */}
+        <div className="absolute top-[44%] -left-[6%] sm:-left-[14%] lg:-left-[18%] pointer-events-auto flex items-center gap-2.5 px-3.5 py-2 sm:px-4 sm:py-2.5 rounded-2xl bg-white/95 backdrop-blur-md border border-slate-200/90 shadow-[0_8px_30px_rgba(0,0,0,0.07),0_1px_3px_rgba(0,0,0,0.04)] hover:shadow-[0_12px_35px_-4px_rgba(0,102,204,0.18)] hover:scale-105 transition-all duration-200 cursor-default">
+          <div className="w-6 h-6 rounded-lg bg-blue-50 flex items-center justify-center text-[#0066cc] shrink-0 border border-blue-100">
+            <Landmark className="w-3.5 h-3.5" />
+          </div>
+          <span className="text-xs sm:text-[13px] font-semibold text-[#1d1d1f] tracking-tight whitespace-nowrap">
+            Top Companies
+          </span>
+        </div>
+
+        {/* 3. Bottom Left: Career Insights */}
+        <div className="absolute bottom-[6%] -left-[2%] sm:-left-[8%] lg:-left-[12%] pointer-events-auto flex items-center gap-2.5 px-3.5 py-2 sm:px-4 sm:py-2.5 rounded-2xl bg-white/95 backdrop-blur-md border border-slate-200/90 shadow-[0_8px_30px_rgba(0,0,0,0.07),0_1px_3px_rgba(0,0,0,0.04)] hover:shadow-[0_12px_35px_-4px_rgba(0,102,204,0.18)] hover:scale-105 transition-all duration-200 cursor-default">
+          <div className="w-6 h-6 rounded-lg bg-blue-50 flex items-center justify-center text-[#0066cc] shrink-0 border border-blue-100">
+            <BarChart3 className="w-3.5 h-3.5" />
+          </div>
+          <span className="text-xs sm:text-[13px] font-semibold text-[#1d1d1f] tracking-tight whitespace-nowrap">
+            Career Insights
+          </span>
+        </div>
+
+        {/* 4. Top Right: AI-Powered Analysis */}
+        <div className="absolute top-[8%] -right-[2%] sm:-right-[8%] lg:-right-[12%] pointer-events-auto flex items-center gap-2.5 px-3.5 py-2 sm:px-4 sm:py-2.5 rounded-2xl bg-white/95 backdrop-blur-md border border-slate-200/90 shadow-[0_8px_30px_rgba(0,0,0,0.07),0_1px_3px_rgba(0,0,0,0.04)] hover:shadow-[0_12px_35px_-4px_rgba(0,102,204,0.18)] hover:scale-105 transition-all duration-200 cursor-default">
+          <div className="w-6 h-6 rounded-lg bg-blue-50 flex items-center justify-center text-[#0066cc] shrink-0 border border-blue-100">
+            <Sparkles className="w-3.5 h-3.5" />
+          </div>
+          <span className="text-xs sm:text-[13px] font-semibold text-[#1d1d1f] tracking-tight whitespace-nowrap">
+            AI-Powered Analysis
+          </span>
+        </div>
+
+        {/* 5. Bottom Right: Personalized Guidance */}
+        <div className="absolute bottom-[10%] -right-[2%] sm:-right-[8%] lg:-right-[12%] pointer-events-auto flex items-center gap-2.5 px-3.5 py-2 sm:px-4 sm:py-2.5 rounded-2xl bg-white/95 backdrop-blur-md border border-slate-200/90 shadow-[0_8px_30px_rgba(0,0,0,0.07),0_1px_3px_rgba(0,0,0,0.04)] hover:shadow-[0_12px_35px_-4px_rgba(0,102,204,0.18)] hover:scale-105 transition-all duration-200 cursor-default">
+          <div className="w-6 h-6 rounded-lg bg-blue-50 flex items-center justify-center text-[#0066cc] shrink-0 border border-blue-100">
+            <UserCheck className="w-3.5 h-3.5" />
+          </div>
+          <span className="text-xs sm:text-[13px] font-semibold text-[#1d1d1f] tracking-tight whitespace-nowrap">
+            Personalized Guidance
+          </span>
+        </div>
+      </div>
+
+      {/* 3D Glowing Orbital Ring */}
+      <div className="absolute inset-[-12%] pointer-events-none z-15 flex items-center justify-center">
+        <div className="w-full h-full rounded-full border border-sky-400/40 shadow-[0_0_30px_rgba(56,189,248,0.3)] [transform:rotate(-16deg)_rotateX(74deg)]" />
+      </div>
+
+      {/* Floating Feature Text Boxes Orbiting Globe */}
+      <div className="absolute inset-0 pointer-events-none z-30 overflow-visible">
+        {/* 1. Top Left: Global Opportunities */}
+        <div className="absolute top-[4%] -left-[4%] sm:-left-[10%] lg:-left-[14%] pointer-events-auto flex items-center gap-2.5 px-3.5 py-2 sm:px-4 sm:py-2.5 rounded-2xl bg-white/95 backdrop-blur-md border border-slate-200/90 shadow-[0_8px_30px_rgba(0,0,0,0.07),0_1px_3px_rgba(0,0,0,0.04)] hover:shadow-[0_12px_35px_-4px_rgba(0,102,204,0.18)] hover:scale-105 transition-all duration-200 cursor-default">
+          <div className="w-6 h-6 rounded-lg bg-blue-50 flex items-center justify-center text-[#0066cc] shrink-0 border border-blue-100">
+            <GlobeIcon className="w-3.5 h-3.5" />
+          </div>
+          <span className="text-xs sm:text-[13px] font-semibold text-[#1d1d1f] tracking-tight whitespace-nowrap">
+            Global Opportunities
+          </span>
+        </div>
+
+        {/* 2. Mid Left: Top Companies */}
+        <div className="absolute top-[44%] -left-[6%] sm:-left-[14%] lg:-left-[18%] pointer-events-auto flex items-center gap-2.5 px-3.5 py-2 sm:px-4 sm:py-2.5 rounded-2xl bg-white/95 backdrop-blur-md border border-slate-200/90 shadow-[0_8px_30px_rgba(0,0,0,0.07),0_1px_3px_rgba(0,0,0,0.04)] hover:shadow-[0_12px_35px_-4px_rgba(0,102,204,0.18)] hover:scale-105 transition-all duration-200 cursor-default">
+          <div className="w-6 h-6 rounded-lg bg-blue-50 flex items-center justify-center text-[#0066cc] shrink-0 border border-blue-100">
+            <Landmark className="w-3.5 h-3.5" />
+          </div>
+          <span className="text-xs sm:text-[13px] font-semibold text-[#1d1d1f] tracking-tight whitespace-nowrap">
+            Top Companies
+          </span>
+        </div>
+
+        {/* 3. Bottom Left: Career Insights */}
+        <div className="absolute bottom-[6%] -left-[2%] sm:-left-[8%] lg:-left-[12%] pointer-events-auto flex items-center gap-2.5 px-3.5 py-2 sm:px-4 sm:py-2.5 rounded-2xl bg-white/95 backdrop-blur-md border border-slate-200/90 shadow-[0_8px_30px_rgba(0,0,0,0.07),0_1px_3px_rgba(0,0,0,0.04)] hover:shadow-[0_12px_35px_-4px_rgba(0,102,204,0.18)] hover:scale-105 transition-all duration-200 cursor-default">
+          <div className="w-6 h-6 rounded-lg bg-blue-50 flex items-center justify-center text-[#0066cc] shrink-0 border border-blue-100">
+            <BarChart3 className="w-3.5 h-3.5" />
+          </div>
+          <span className="text-xs sm:text-[13px] font-semibold text-[#1d1d1f] tracking-tight whitespace-nowrap">
+            Career Insights
+          </span>
+        </div>
+
+        {/* 4. Top Right: AI-Powered Analysis */}
+        <div className="absolute top-[8%] -right-[2%] sm:-right-[8%] lg:-right-[12%] pointer-events-auto flex items-center gap-2.5 px-3.5 py-2 sm:px-4 sm:py-2.5 rounded-2xl bg-white/95 backdrop-blur-md border border-slate-200/90 shadow-[0_8px_30px_rgba(0,0,0,0.07),0_1px_3px_rgba(0,0,0,0.04)] hover:shadow-[0_12px_35px_-4px_rgba(0,102,204,0.18)] hover:scale-105 transition-all duration-200 cursor-default">
+          <div className="w-6 h-6 rounded-lg bg-blue-50 flex items-center justify-center text-[#0066cc] shrink-0 border border-blue-100">
+            <Sparkles className="w-3.5 h-3.5" />
+          </div>
+          <span className="text-xs sm:text-[13px] font-semibold text-[#1d1d1f] tracking-tight whitespace-nowrap">
+            AI-Powered Analysis
+          </span>
+        </div>
+
+        {/* 5. Bottom Right: Personalized Guidance */}
+        <div className="absolute bottom-[10%] -right-[2%] sm:-right-[8%] lg:-right-[12%] pointer-events-auto flex items-center gap-2.5 px-3.5 py-2 sm:px-4 sm:py-2.5 rounded-2xl bg-white/95 backdrop-blur-md border border-slate-200/90 shadow-[0_8px_30px_rgba(0,0,0,0.07),0_1px_3px_rgba(0,0,0,0.04)] hover:shadow-[0_12px_35px_-4px_rgba(0,102,204,0.18)] hover:scale-105 transition-all duration-200 cursor-default">
+          <div className="w-6 h-6 rounded-lg bg-blue-50 flex items-center justify-center text-[#0066cc] shrink-0 border border-blue-100">
+            <UserCheck className="w-3.5 h-3.5" />
+          </div>
+          <span className="text-xs sm:text-[13px] font-semibold text-[#1d1d1f] tracking-tight whitespace-nowrap">
+            Personalized Guidance
+          </span>
+        </div>
       </div>
     </div>
   );
