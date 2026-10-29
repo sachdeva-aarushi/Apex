@@ -1,5 +1,6 @@
+"use client";
+
 import React from "react";
-import { Badge } from "@/components/ui/badge";
 import { Compass, Sparkles } from "lucide-react";
 
 interface JDCultureHintsProps {
@@ -15,15 +16,16 @@ export function JDCultureHints({ hints }: JDCultureHintsProps) {
         <Compass className="h-4 w-4 text-[#141414]" />
         <span>Workplace Culture Signals Detected</span>
       </div>
-      <div className="flex flex-wrap gap-2">
+
+      <div className="flex flex-wrap gap-2 pt-0.5">
         {hints.map((hint, idx) => (
-          <Badge
+          <span
             key={idx}
-            className="bg-neutral-100 text-neutral-900 border-neutral-200 text-xs py-1 px-3.5 shadow-2xs font-medium rounded-full"
+            className="inline-flex items-center gap-1.5 px-3.5 py-1 rounded-full bg-neutral-100 border border-neutral-200/90 text-xs font-medium text-neutral-900 shadow-2xs"
           >
-            <Sparkles className="h-3 w-3 mr-1.5 text-neutral-500" />
-            {hint}
-          </Badge>
+            <Sparkles className="h-3.5 w-3.5 text-neutral-500" />
+            <span>{hint}</span>
+          </span>
         ))}
       </div>
     </div>
