@@ -46,7 +46,36 @@ export interface ResumeExtraction {
   skills: Skill[];
   experience_years?: number;
   education: string[];
+  education_details?: EducationDetailItem[];
+  work_experience?: WorkExperienceItem[];
+  projects?: ProjectDetailItem[];
+  certifications?: string[];
+  achievements?: string[];
   raw_sections: Record<string, string>;
+}
+
+export interface WorkExperienceItem {
+  title?: string;
+  company?: string;
+  start_date?: string;
+  end_date?: string;
+  description?: string;
+  technologies?: string[];
+  is_internship?: boolean;
+}
+
+export interface EducationDetailItem {
+  degree?: string;
+  institution?: string;
+  graduation_year?: string;
+  field_of_study?: string;
+}
+
+export interface ProjectDetailItem {
+  name?: string;
+  description?: string;
+  technologies?: string[];
+  link?: string;
 }
 
 export interface CandidateProfile {
@@ -62,6 +91,9 @@ export interface CandidateProfile {
   summary?: string;
   experience_years?: number;
   education?: string[];
+  education_details?: EducationDetailItem[];
+  work_experience?: WorkExperienceItem[];
+  projects?: ProjectDetailItem[];
   skills?: Skill[];
   skill_levels?: Record<string, number>;
   hackathons?: string[];

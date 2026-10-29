@@ -1,36 +1,73 @@
-import React from "react";
-import { CulturePreferences } from "@/types/apex";
+"use client";
+
+import React, { useState } from "react";
 import { SkillLevelSlider } from "./SkillLevelSlider";
-import { Compass } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Check, Sparkles } from "lucide-react";
+import { CulturePreferences } from "@/types/apex";
 
 interface CulturePreferenceFormProps {
-  preferences: CulturePreferences;
-  onChange: (updated: CulturePreferences) => void;
+  initialData?: CulturePreferences;
+  onSave?: (data: CulturePreferences) => void;
 }
 
 export function CulturePreferenceForm({
-  preferences,
-  onChange,
+  initialData,
+  onSave,
 }: CulturePreferenceFormProps) {
+  const [preferences, setPreferences] = useState<CulturePreferences>(
+    initialData || {
+      burnout_tolerance: 5,
+      remote_preference: 8,
+      collaboration_level: 8,
+      pace_of_work: 7,
+      innovation_appetite: 8,
+    }
+  );
+  const [saved, setSaved] = useState(false);
+
   const handleUpdate = (field: keyof CulturePreferences, value: number) => {
-    onChange({
-      ...preferences,
-      [field]: value,
-    });
+    setPreferences((prev) => ({ ...prev, [field]: value }));
+    setSaved(false);
+  };
+
+  const handleSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (onSave) {
+      onSave(preferences);
+    }
+    setSaved(true);
+    setTimeout(() => setSaved(false), 3000);
   };
 
   return (
-    <div className="space-y-4">
-      <div className="border-b border-[#E4E4E7] pb-3 flex items-center justify-between">
+    <div className="space-y-6">
+      <div className="flex items-center justify-between">
         <div>
-          <div className="flex items-center gap-2">
-            <Compass className="h-4 w-4 text-[#141414]" />
-            <h3 className="text-base font-bold text-[#141414] tracking-tight">Workplace Culture & Alignment Parameters</h3>
-          </div>
-          <p className="text-xs text-neutral-500 mt-0.5">
-            Evaluated via cosine similarity against engineering cultures (e.g. Google autonomy vs Amazon speed).
+          <h3 className="text-lg font-semibold text-neutral-900">
+            Workplace Culture & Operating Model
+          </h3>
+          <p className="text-sm text-neutral-500">
+            Calibrate your ideal work environment to match organizational cultural DNA.
           </p>
         </div>
+        <Button
+          type="button"
+          onClick={handleSubmit}
+          className="bg-indigo-600 hover:bg-indigo-700 text-white gap-2"
+        >
+          {saved ? (
+            <>
+              <Check className="h-4 w-4" />
+              <span>Calibrated</span>
+            </>
+          ) : (
+            <>
+              <Sparkles className="h-4 w-4" />
+              <span>Save Calibration</span>
+            </>
+          )}
+        </Button>
       </div>
 
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -43,25 +80,25 @@ export function CulturePreferenceForm({
         <SkillLevelSlider
           label="Remote vs On-Site Dynamics"
           description="1 = Strict In-Office, 10 = Fully Remote / Async-First"
-          value={preferences.remote_preference ?? 5}
+          value={preferences.remote_preference ?? 8}
           onChange={(val) => handleUpdate("remote_preference", val)}
         />
         <SkillLevelSlider
           label="Collaboration vs Solo Autonomy"
           description="Preference for pair programming & team consensus vs solo execution"
-          value={preferences.collaboration_level ?? 5}
+          value={preferences.collaboration_level ?? 8}
           onChange={(val) => handleUpdate("collaboration_level", val)}
         />
         <SkillLevelSlider
           label="Pace of Work & Velocity"
           description="High frequency rapid shipping vs methodical multi-quarter roadmaps"
-          value={preferences.pace_of_work ?? 5}
+          value={preferences.pace_of_work ?? 7}
           onChange={(val) => handleUpdate("pace_of_work", val)}
         />
         <SkillLevelSlider
           label="Nascent Tech & Bleeding-Edge Appetite"
           description="Desire to test nascent tech vs battle-tested enterprise stacks"
-          value={preferences.innovation_appetite ?? 5}
+          value={preferences.innovation_appetite ?? 8}
           onChange={(val) => handleUpdate("innovation_appetite", val)}
         />
       </div>

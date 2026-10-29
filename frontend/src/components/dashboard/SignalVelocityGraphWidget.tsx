@@ -23,7 +23,15 @@ const defaultData: MonthlyData[] = [
   { month: "Oct", value: 40, score: "78 pts" },
 ];
 
-export function SignalVelocityGraphWidget() {
+interface SignalVelocityGraphWidgetProps {
+  points?: string;
+  readiness?: string;
+}
+
+export function SignalVelocityGraphWidget({
+  points = "163 Points",
+  readiness = "84.5%",
+}: SignalVelocityGraphWidgetProps) {
   const [hoveredIdx, setHoveredIdx] = useState<number | null>(null);
 
   return (
@@ -44,7 +52,7 @@ export function SignalVelocityGraphWidget() {
         <div className="mt-2.5">
           <div className="flex items-baseline gap-2">
             <span className="text-3xl sm:text-4xl font-extrabold tracking-tight text-[#09090B] font-sans">
-              163 Points
+              {points}
             </span>
             <span className="text-xs font-semibold text-emerald-600 bg-emerald-50 px-2 py-0.5 rounded-md border border-emerald-200/60">
               +38% vs baseline
@@ -154,7 +162,7 @@ export function SignalVelocityGraphWidget() {
           </div>
           <div className="min-w-0">
             <div className="text-[9px] text-neutral-400 uppercase font-semibold truncate">Signals</div>
-            <div className="text-xs font-bold text-[#09090B] truncate">163 Pts</div>
+            <div className="text-xs font-bold text-[#09090B] truncate">{points}</div>
           </div>
         </div>
 
@@ -164,7 +172,7 @@ export function SignalVelocityGraphWidget() {
           </div>
           <div className="min-w-0">
             <div className="text-[9px] text-neutral-400 uppercase font-semibold truncate">Readiness</div>
-            <div className="text-xs font-bold text-[#09090B] truncate">84.5%</div>
+            <div className="text-xs font-bold text-[#09090B] truncate">{readiness}</div>
           </div>
         </div>
 

@@ -24,7 +24,7 @@ def create_resume_extraction_chain() -> Any:
         groq_api_key=groq_api_key,
         model_name="qwen/qwen3.8-27b",
         temperature=0.1,
-        max_tokens=900,
+        max_tokens=4096,
     )
 
     parser = JsonOutputParser(pydantic_object=ResumeExtraction)

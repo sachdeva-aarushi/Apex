@@ -33,9 +33,9 @@ FRONTEND_URL = os.getenv("FRONTEND_URL", "http://localhost:3000")
 @asynccontextmanager
 async def lifespan(app: FastAPI) -> AsyncGenerator[None, None]:
     """Application lifespan context manager for startup and shutdown routines."""
-    print("[INIT] RADIX / APEX Backend initialized successfully.")
+    print("RADIX / APEX Backend initialized successfully.")
     yield
-    print("[STOP] RADIX / APEX Backend shutting down.")
+    print("RADIX / APEX Backend shutting down.")
 
 
 app = FastAPI(

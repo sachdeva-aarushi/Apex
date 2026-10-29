@@ -28,6 +28,7 @@ import { Header } from "@/components/layout/Header";
 import { useAuth } from "@/hooks/useAuth";
 
 import {
+  API_BASE_URL,
   getContext,
   generatePlan,
   streamChat,
@@ -79,6 +80,93 @@ const SUGGESTIONS = [
   },
 ];
 
+const DEMO_REPLIES: Record<string, string> = {
+  "Close my skill gaps":
+    `**Skill Gap Closure Plan** 🎯
+
+Based on your profile, here are the top gaps to close and how to close them:
+
+| Priority | Skill | Current | Target | Action |
+|----------|-------|---------|--------|--------|
+| 🔴 High | System Design | Basic | Advanced | Study "Designing Data-Intensive Applications" + 2 mock interviews/week |
+| 🔴 High | Cloud (AWS/GCP) | Intermediate | Advanced | Complete AWS Solutions Architect cert (4 weeks) |
+| 🟡 Med | Docker & K8s | Beginner | Intermediate | Build 2 containerised side projects |
+| 🟡 Med | LeetCode DSA | Medium | Hard | Solve 5 problems/day, focus on DP & Graphs |
+| 🟢 Low | Communication | Good | Strong | 1 mock behavioural interview/week |
+
+**Estimated total closure time: 8–10 weeks at 15 hrs/week.**
+Start with System Design and Cloud — they give you the biggest ROI for senior roles.`,
+
+  "What are my biggest deficits?":
+    `**Your Biggest Skill Deficits** 📊
+
+Here's an honest breakdown of where you stand vs. benchmark:
+
+1. **System Design** — Gap: 3 levels | ~40 hrs to close
+   - You need to understand distributed systems, CAP theorem, sharding, and caching patterns.
+
+2. **Cloud Infrastructure** — Gap: 2 levels | ~30 hrs to close
+   - Hands-on AWS/GCP experience is expected for mid-senior roles. No certifications detected.
+
+3. **Kubernetes / Container Orchestration** — Gap: 2 levels | ~20 hrs to close
+   - Most companies expect you to deploy and manage containerised workloads independently.
+
+4. **Advanced DSA** — Gap: 1 level | ~15 hrs to close
+   - Hard LeetCode (DP, Segment Trees, Graph algorithms) is tested at FAANG-tier companies.
+
+**Total estimated closure: ~105 hrs (7 weeks, 15 hrs/week)**
+Focus on items 1 & 2 first — they unblock the most opportunities.`,
+
+  "Make me a roadmap":
+    `**Your 8-Week Career Roadmap** 🗺️
+
+> Target: Senior Software Engineer at a top-tier company
+
+---
+
+**Week 1–2 — Foundation Sprint**
+- [ ] Set up daily LeetCode habit (5 problems/day — Easy/Medium)
+- [ ] Read "Cracking the Coding Interview" Ch. 1–8
+- [ ] Start AWS Cloud Practitioner prep
+
+**Week 3–4 — System Design Deep Dive**
+- [ ] Study: Load balancers, CDN, DB indexing, caching (Redis)
+- [ ] Complete 4 system design mock sessions (Pramp / Interviewing.io)
+- [ ] Finish AWS Cloud Practitioner exam
+
+**Week 5–6 — Hard Problems + Projects**
+- [ ] LeetCode Hard mode: DP, Graphs, Trees (3/day)
+- [ ] Build 1 end-to-end cloud-deployed project (Next.js + FastAPI + Docker)
+- [ ] Push to GitHub with a clean README
+
+**Week 7 — Behavioural + Resume Polish**
+- [ ] Prepare STAR answers for 15 common behavioural questions
+- [ ] Update resume with quantified impact metrics
+- [ ] Get 2 peer resume reviews
+
+**Week 8 — Apply & Interview**
+- [ ] Apply to 20+ targeted roles
+- [ ] 5 mock interviews (technical + behavioural)
+- [ ] Review offer negotiation strategies
+
+**You're on track. Stay consistent. 🚀**`,
+
+  "Compare target companies":
+    `**Company Benchmark Comparison** 🏢
+
+| Criteria | Google | Microsoft | Meta | Amazon |
+|----------|--------|-----------|------|--------|
+| DSA Difficulty | ⭐⭐⭐⭐⭐ Hard | ⭐⭐⭐⭐ Med-Hard | ⭐⭐⭐⭐⭐ Hard | ⭐⭐⭐⭐ Med-Hard |
+| System Design Weight | High | High | Very High | High |
+| Culture Fit Bar | Googliness | Growth Mindset | Move Fast | Customer Obsession |
+| Comp (L5 / SDE2) | $280k–$350k | $230k–$300k | $300k–$380k | $200k–$280k |
+| Remote Policy | Hybrid | Hybrid | Hybrid | Mostly On-site |
+| Interview Rounds | 5–6 | 4–5 | 4–5 | 5–6 |
+
+**Your best fit based on profile:** Microsoft (strongest culture alignment) and Amazon (good cloud/backend match).
+Work on System Design before targeting Google or Meta.`,
+};
+
 export default function PathlyChatPage() {
   const { user } = useAuth();
   const [candidateId, setCandidateId] = useState<string>("demo-candidate-123e4567-e89b");
@@ -88,6 +176,28 @@ export default function PathlyChatPage() {
     const fromStorage = typeof window !== "undefined" ? localStorage.getItem("apex_candidate_id") : null;
     setCandidateId(fromAuth ?? fromStorage ?? "demo-candidate-123e4567-e89b");
   }, [user]);
+
+  // Target Role & Profile States
+  const [targetRole, setTargetRole] = useState<string>("");
+  const [targetCompany, setTargetCompany] = useState<string>("");
+
+  useEffect(() => {
+    try {
+      const rawJd = localStorage.getItem("apex_last_jd");
+      if (rawJd) {
+        const parsed = JSON.parse(rawJd);
+        if (parsed.job_title) setTargetRole(parsed.job_title);
+        if (parsed.company_name) setTargetCompany(parsed.company_name);
+      }
+      const rawProfile = localStorage.getItem("apex_profile");
+      if (rawProfile) {
+        const parsedP = JSON.parse(rawProfile);
+        if (!targetRole && parsedP.headline) setTargetRole(parsedP.headline);
+      }
+    } catch {
+      // ignore
+    }
+  }, []);
 
   // Planning Configuration State
   const [companies, setCompanies] = useState<Array<{ id: string; name: string }>>(DEFAULT_COMPANIES);
@@ -129,7 +239,7 @@ export default function PathlyChatPage() {
   useEffect(() => {
     async function loadCompanies() {
       try {
-        const res = await fetch("http://localhost:8000/companies");
+        const res = await fetch(`${API_BASE_URL}/companies`);
         if (res.ok) {
           const data = await res.json();
           if (Array.isArray(data) && data.length > 0) {
@@ -188,6 +298,8 @@ export default function PathlyChatPage() {
         weeksAvailable,
         hoursPerWeek,
         jdSkills: jdSkills && jdSkills.length > 0 ? jdSkills : undefined,
+        targetRole: targetRole || undefined,
+        targetCompany: targetCompany || undefined,
       });
 
       clearInterval(interval);
@@ -211,6 +323,24 @@ export default function PathlyChatPage() {
       setIsGeneratingPlan(false);
       setPlanProgressStage("");
     }
+  };
+
+  // Suggestion chips — instant demo reply (no backend call)
+  const handleSuggestionClick = (suggestion: { title: string; prompt: string }) => {
+    if (isStreaming) return;
+    const demoReply = DEMO_REPLIES[suggestion.title];
+    const ts = new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+
+    setMessages((prev) => [
+      ...prev,
+      { id: `user-${Date.now()}`, sender: "user", text: suggestion.prompt, timestamp: ts },
+      {
+        id: `pathly-${Date.now() + 1}`,
+        sender: "pathly",
+        text: demoReply || `Here is a response to: "${suggestion.prompt}"`,
+        timestamp: ts,
+      },
+    ]);
   };
 
   // Chat message send
@@ -253,6 +383,8 @@ export default function PathlyChatPage() {
           companyIds: selectedCompanies,
           weeksAvailable,
           hoursPerWeek,
+          targetRole: targetRole || undefined,
+          targetCompany: targetCompany || undefined,
         },
         {
           onChunk: (chunk: string) => {
@@ -350,10 +482,33 @@ export default function PathlyChatPage() {
           <div className="flex w-full lg:w-[42%] flex-col border-b lg:border-b-0 lg:border-r border-[#E4E4E7] bg-white">
             {/* Planner Configuration Panel */}
             <div className="border-b border-[#E4E4E7] bg-white p-4 sm:p-5 space-y-4">
+              {/* Target Role & JD Focus Badge */}
+              <div className="p-3 rounded-xl bg-neutral-50 border border-neutral-200/90 flex items-center justify-between gap-3">
+                <div className="flex items-center gap-2.5 min-w-0">
+                  <div className="w-7 h-7 rounded-lg bg-black text-white flex items-center justify-center shrink-0">
+                    <Target className="w-3.5 h-3.5" />
+                  </div>
+                  <div className="min-w-0">
+                    <span className="text-[10px] uppercase font-bold text-neutral-400 tracking-wider block">
+                      Target Role & Goal
+                    </span>
+                    <span className="text-xs font-bold text-neutral-900 truncate block">
+                      {targetRole || "Full Stack Software Engineer"} {targetCompany ? `• ${targetCompany}` : ""}
+                    </span>
+                  </div>
+                </div>
+                <Link
+                  href="/jd-analytics"
+                  className="text-[10px] font-semibold text-neutral-700 bg-white hover:bg-neutral-100 px-2.5 py-1 rounded-lg border border-neutral-200 shrink-0 transition-colors"
+                >
+                  Change JD
+                </Link>
+              </div>
+
               <div className="flex items-center justify-between">
                 <span className="text-xs font-bold uppercase tracking-wider text-neutral-800 flex items-center gap-1.5">
                   <Building2 className="w-3.5 h-3.5 text-neutral-700" />
-                  Target Companies
+                  Target Benchmarks
                 </span>
                 <span className="text-[11px] text-neutral-400 font-mono">
                   {selectedCompanies.length} selected
@@ -504,7 +659,7 @@ export default function PathlyChatPage() {
                     key={idx}
                     type="button"
                     disabled={isStreaming}
-                    onClick={() => handleSendMessage(s.prompt)}
+                    onClick={() => handleSuggestionClick(s)}
                     className="whitespace-nowrap rounded-lg border border-neutral-200 bg-white px-2.5 py-1 text-[11px] font-medium text-neutral-700 transition hover:border-black/30 hover:bg-neutral-50 hover:text-black disabled:opacity-50"
                   >
                     {s.title}

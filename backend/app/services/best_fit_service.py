@@ -11,16 +11,15 @@ from app.services.talent_check_service import run_talent_check, COMPANY_BENCHMAR
 
 SEEDED_COMPANIES_BENCHMARKS = [
     {
-        "id": c_data["company_id"],
-        "name": c_data["company_name"],
-        "company_id": c_data["company_id"],
-        "company_name": c_data["company_name"],
+        **c_data,
+        "id": c_data.get("company_id", k),
+        "name": c_data.get("company_name", ""),
         "benchmarks": c_data.get("required_levels", {}),
         "culture": c_data.get("culture_vector", {}),
         "required_levels": c_data.get("required_levels", {}),
         "culture_vector": c_data.get("culture_vector", {}),
     }
-    for c_data in COMPANY_BENCHMARKS.values()
+    for k, c_data in COMPANY_BENCHMARKS.items()
 ]
 __all__ = ["compute_best_fit_rankings", "COMPANY_BENCHMARKS", "SEEDED_COMPANIES_BENCHMARKS"]
 
@@ -34,48 +33,43 @@ async def compute_best_fit_rankings(
 
     Args:
         candidate_skills: List of candidate skill dicts in RADIX format.
-        culture_preferences: Candidate culture preference instance.
+        culture_preferences: CulturePreferences model.
 
     Returns:
-        List of BestFitRanking sorted by overall_fit_score descending.
+        Sorted list of BestFitRanking items (highest match_percentage first).
     """
     tasks = [
         run_talent_check(
-            profile_id="best-fit",
-            company_id=company_id,
+            company_id=company_data["company_id"],
             candidate_skills=candidate_skills,
             culture_preferences=culture_preferences,
         )
-        for company_id in COMPANY_BENCHMARKS.keys()
+        for company_data in COMPANY_BENCHMARKS.values()
     ]
-
     results = await asyncio.gather(*tasks, return_exceptions=True)
 
     rankings: list[BestFitRanking] = []
-
-    for result in results:
+    for company_data, result in zip(COMPANY_BENCHMARKS.values(), results):
         if isinstance(result, Exception):
             continue
+
         rankings.append(
             BestFitRanking(
                 company_id=result.company_id,
                 company_name=result.company_name,
-                rank=0,
-                overall_fit_score=result.overall_readiness_score,
-                skill_score=result.skill_readiness_score,
+                overall_fit_score=result.overall_match_score,
+                skill_score=result.skill_match_score,
                 culture_score=result.culture_fit_score,
-                top_strengths=[
-                    item.category_code
-                    for item in result.skillset_gap
-                    if not item.gap
-                ][:3],
-                top_gaps=result.top_gap_categories[:3],
+                top_strengths=result.top_strengths,
+                top_gaps=result.top_gaps,
             )
         )
 
+    # Sort descending by overall_fit_score
     rankings.sort(key=lambda r: r.overall_fit_score, reverse=True)
 
-    for idx, item in enumerate(rankings):
-        item.rank = idx + 1
+    # Assign ranks 1..N
+    for rank_idx, ranking in enumerate(rankings, start=1):
+        ranking.rank = rank_idx
 
     return rankings
