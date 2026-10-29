@@ -2,7 +2,6 @@ import type { Metadata } from "next";
 import "./globals.css";
 import { Providers } from "./providers";
 import { ApexFloatingAssistant } from "@/components/ui/ApexFloatingAssistant";
-import { PathlyFloatingButton } from "@/components/layout/PathlyFloatingButton";
 
 export const metadata: Metadata = {
   title: "APEX - Career Intelligence & Precision Talent Matching",
@@ -25,7 +24,6 @@ export default function RootLayout({
       <body className="font-sans antialiased text-[#141414] bg-gradient-to-b from-[#D9D9D9] via-[#CDCDCD] to-[#BFBFBF] min-h-screen selection:bg-neutral-300 selection:text-black">
         <Providers>
           {children}
-          <PathlyFloatingButton />
           <ApexFloatingAssistant />
         </Providers>
       </body>
