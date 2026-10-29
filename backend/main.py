@@ -11,6 +11,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from dotenv import load_dotenv
 
 # Routers
+from app.routers.pathly import router as pathly_router
 from app.routers import (
     jd_router,
     resume_router,
@@ -70,6 +71,7 @@ app.include_router(skill_match_router)
 app.include_router(best_fit_router)
 app.include_router(chat_router)
 app.include_router(companies_router)
+app.include_router(pathly_router)
 
 # Mount backward-compatible un-prefixed aliases for frontend fetchApi
 from app.routers.resume_parser import upload_resume
