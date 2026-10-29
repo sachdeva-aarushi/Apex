@@ -10,6 +10,7 @@ interface PageWrapperProps {
   actions?: React.ReactNode;
   className?: string;
   contentClassName?: string;
+  hideBackdrop?: boolean;
 }
 
 export function PageWrapper({
@@ -19,6 +20,7 @@ export function PageWrapper({
   actions,
   className,
   contentClassName,
+  hideBackdrop,
 }: PageWrapperProps) {
   return (
     <PageShell
@@ -27,6 +29,7 @@ export function PageWrapper({
       actions={actions}
       className={className}
       contentClassName={contentClassName}
+      hideBackdrop={hideBackdrop}
     >
       {children}
     </PageShell>

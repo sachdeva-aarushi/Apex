@@ -69,6 +69,7 @@ export default function DashboardPage() {
 
   return (
     <PageWrapper
+      hideBackdrop
       title="Candidate Command Center"
       subtitle="Holistic intelligence on technical benchmark readiness, competency health, and organizational matches."
       actions={

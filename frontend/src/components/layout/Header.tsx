@@ -2,10 +2,11 @@
 
 import React, { useEffect, useState } from "react";
 import Link from "next/link";
-import { LogOut, User, Bell } from "lucide-react";
+import { LogOut, User } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useAuth } from "@/hooks/useAuth";
 import { ApexLogo } from "@/components/ui/ApexLogo";
+import { NotificationDropdown } from "./NotificationDropdown";
 
 export function Header() {
   const { user, signOut } = useAuth();
@@ -77,13 +78,8 @@ export function Header() {
             </Button>
           </Link>
 
-          <button
-            type="button"
-            aria-label="Notifications"
-            className="p-2 text-neutral-400 hover:text-white hover:bg-[#1E1E22] rounded-full transition-colors cursor-pointer"
-          >
-            <Bell className="h-4 w-4" />
-          </button>
+          {/* Functional Notification Bell Dropdown */}
+          <NotificationDropdown />
 
           <div className="flex items-center gap-3 pl-3 border-l border-[#27272A]">
             <Link href="/profile" className="flex items-center gap-2.5 group">
