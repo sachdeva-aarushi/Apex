@@ -57,70 +57,18 @@ export default function ResumeParserPage() {
   const router = useRouter();
   const { mutateAsync: parseResume, isPending } = useResumeParser();
   const [result, setResult] = useState<ResumeExtraction | null>(null);
+  const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
   const handleFileSelect = async (file: File) => {
+    setErrorMessage(null);
     let parsedData: ResumeExtraction | null = null;
     try {
       parsedData = await parseResume(file);
       setResult(parsedData);
-    } catch {
-      // Preserve the existing fallback behavior.
-      parsedData = {
-        contact_info: {
-          name: "Alex Morgan",
-          email: "alex.morgan@example.com",
-          phone: "+1 (555) 019-8234",
-          location: "Seattle, WA",
-          linkedin: "linkedin.com/in/alexmorgan",
-          github: "github.com/alexmorgan",
-        },
-        summary:
-          "Full stack engineer with 5 years experience scaling web services and cloud infrastructure.",
-        experience_years: 5.0,
-        education: [
-          "B.S. in Computer Science - University of Washington",
-        ],
-        skills: [
-          {
-            name: "TypeScript",
-            category: "frontend",
-            confidence: 0.96,
-            level: 8,
-          },
-          {
-            name: "React",
-            category: "frontend",
-            confidence: 0.94,
-            level: 8,
-          },
-          {
-            name: "Python",
-            category: "backend",
-            confidence: 0.9,
-            level: 7,
-          },
-          {
-            name: "PostgreSQL",
-            category: "database",
-            confidence: 0.88,
-            level: 7,
-          },
-          {
-            name: "Docker",
-            category: "cloud_devops",
-            confidence: 0.85,
-            level: 7,
-          },
-          {
-            name: "Kubernetes",
-            category: "cloud_devops",
-            confidence: 0.78,
-            level: 6,
-          },
-        ],
-        raw_sections: {},
-      };
-      setResult(parsedData);
+    } catch (err: any) {
+      console.error("Resume parse failed:", err);
+      setErrorMessage(err?.message || "Failed to parse resume document. Please check the file and try again.");
+      return;
     }
 
     if (parsedData) {
@@ -131,10 +79,11 @@ export default function ResumeParserPage() {
         if (candidateId) {
           localStorage.setItem("apex_candidate_id", candidateId);
           localStorage.setItem("apex_profile", JSON.stringify(saved));
+        } else {
+          localStorage.setItem("apex_profile", JSON.stringify(draft));
         }
       } catch (err) {
         console.error("Profile save failed after resume parse:", err);
-        // Store the draft locally even if save fails
         localStorage.setItem("apex_profile", JSON.stringify(parsedData));
       }
       router.push("/profile");

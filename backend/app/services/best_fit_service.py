@@ -9,6 +9,8 @@ from typing import Any
 from app.models.contract import BestFitRanking, CulturePreferences
 from app.services.talent_check_service import run_talent_check, COMPANY_BENCHMARKS
 
+SEEDED_COMPANIES_BENCHMARKS = [{**v, "id": v.get("company_id", k)} for k, v in COMPANY_BENCHMARKS.items()]
+
 
 async def compute_best_fit_rankings(
     candidate_skills: list[dict],

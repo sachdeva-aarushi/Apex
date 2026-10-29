@@ -130,6 +130,9 @@ class CandidateProfile(BaseModel):
     summary: Optional[str] = None
     experience_years: Optional[float] = None
     education: List[str] = Field(default_factory=list)
+    education_details: List[EducationDetail] = Field(default_factory=list, description="Structured education records")
+    work_experience: List[WorkExperience] = Field(default_factory=list, description="Work experience timeline")
+    projects: List[ProjectDetail] = Field(default_factory=list, description="Projects portfolio")
     skills: List[Skill] = Field(default_factory=list)
     hackathons: List[str] = Field(default_factory=list)
     internships: List[str] = Field(default_factory=list)

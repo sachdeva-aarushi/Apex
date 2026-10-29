@@ -1,3 +1,4 @@
+import json
 """Profile management router."""
 
 import logging
@@ -24,6 +25,42 @@ PROFILE_DB_COLUMNS = {
     "created_at", "updated_at"
 }
 
+def _pack_profile_payload(profile: CandidateProfile) -> dict:
+    """Prepares Supabase payload, packing rich nested fields into cv_file metadata."""
+    payload = profile.model_dump()
+    extra_meta = {
+        "work_experience": payload.get("work_experience", []),
+        "education_details": payload.get("education_details", []),
+        "projects": payload.get("projects", []),
+        "achievements": payload.get("achievements", []),
+    }
+    # Only store extra_meta if cv_file is not an actual file path
+    cv_val = payload.get("cv_file")
+    if not cv_val or not cv_val.startswith("http") and not cv_val.endswith(".pdf"):
+        payload["cv_file"] = json.dumps(extra_meta)
+
+    return {k: v for k, v in payload.items() if k in PROFILE_DB_COLUMNS}
+
+
+def _unpack_profile_record(record: dict) -> CandidateProfile:
+    """Restores rich nested fields packed into cv_file."""
+    cv_val = record.get("cv_file")
+    if cv_val and isinstance(cv_val, str) and cv_val.strip().startswith("{"):
+        try:
+            extra = json.loads(cv_val)
+            if isinstance(extra, dict):
+                if extra.get("work_experience") and not record.get("work_experience"):
+                    record["work_experience"] = extra["work_experience"]
+                if extra.get("education_details") and not record.get("education_details"):
+                    record["education_details"] = extra["education_details"]
+                if extra.get("projects") and not record.get("projects"):
+                    record["projects"] = extra["projects"]
+                if extra.get("achievements") and not record.get("achievements"):
+                    record["achievements"] = extra["achievements"]
+        except Exception:
+            pass
+    return CandidateProfile.model_validate(record)
+
 
 @router.get("/{candidate_id}", response_model=CandidateProfile)
 async def get_candidate_profile(
@@ -48,7 +85,7 @@ async def get_candidate_profile(
             .execute()
         )
         if res.data and len(res.data) > 0:
-            return CandidateProfile.model_validate(res.data[0])
+            return _unpack_profile_record(res.data[0])
     except Exception as exc:
         logger.warning("Error fetching profile for %s from database: %s", candidate_id, exc)
 
@@ -94,8 +131,7 @@ async def save_profile(
         The saved CandidateProfile instance.
     """
     profile.candidate_id = candidate_id
-    payload = profile.model_dump()
-    payload = {k: v for k, v in payload.items() if k in PROFILE_DB_COLUMNS}
+    payload = _pack_profile_payload(profile)
 
     try:
         db = get_supabase_client()
@@ -109,7 +145,7 @@ async def save_profile(
                 status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
                 detail="Profile save failed",
             )
-        return CandidateProfile.model_validate(res.data[0])
+        return _unpack_profile_record(res.data[0])
     except HTTPException:
         raise
     except Exception as e:
@@ -156,9 +192,7 @@ async def update_profile(
             form_data=new_profile.model_dump(exclude_unset=True),
         )
         merged.candidate_id = candidate_id
-
-        payload = merged.model_dump()
-        payload = {k: v for k, v in payload.items() if k in PROFILE_DB_COLUMNS}
+        payload = _pack_profile_payload(merged)
 
         try:
             db = get_supabase_client()
@@ -172,7 +206,7 @@ async def update_profile(
                     status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
                     detail="Profile update failed",
                 )
-            return CandidateProfile.model_validate(res.data[0])
+            return _unpack_profile_record(res.data[0])
         except HTTPException:
             raise
         except Exception as e:

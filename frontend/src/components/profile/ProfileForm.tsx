@@ -87,10 +87,12 @@ export function ProfileForm({ initialProfile, onSave, isSaving }: ProfileFormPro
   const [savedSuccess, setSavedSuccess] = useState(false);
 
   // Form State
-  const [headline, setHeadline] = useState(initialProfile?.headline || "Senior Full Stack Engineer");
-  const [summary, setSummary] = useState(
-    initialProfile?.summary || "Specialized in cloud distributed microservices and modern web frameworks."
+  const [headline, setHeadline] = useState(
+    initialProfile?.headline ||
+    (initialProfile?.preferred_roles && initialProfile.preferred_roles[0]) ||
+    ""
   );
+  const [summary, setSummary] = useState(initialProfile?.summary || "");
   const [skills, setSkills] = useState<Record<string, number>>(
     initialProfile?.skill_levels || {
       frontend: 7, backend: 8, cloud_devops: 6, database: 7,
@@ -108,10 +110,7 @@ export function ProfileForm({ initialProfile, onSave, isSaving }: ProfileFormPro
     }
   );
   const [achievements, setAchievements] = useState<string[]>(
-    initialProfile?.achievements || [
-      "Designed and deployed zero-downtime database migration for 10M+ rows.",
-      "Optimized API latency by 45% using Redis caching and connection pooling.",
-    ]
+    initialProfile?.achievements || []
   );
   const [newAchievement, setNewAchievement] = useState("");
 
@@ -122,14 +121,75 @@ export function ProfileForm({ initialProfile, onSave, isSaving }: ProfileFormPro
   const [draftCulture, setDraftCulture] = useState(culture);
   const [draftAchievements, setDraftAchievements] = useState(achievements);
 
-  // Sync state if initialProfile changes from query
+  // Sync state if initialProfile changes from query or localStorage
   useEffect(() => {
-    if (initialProfile) {
-      if (initialProfile.headline) setHeadline(initialProfile.headline);
-      if (initialProfile.summary) setSummary(initialProfile.summary);
-      if (initialProfile.skill_levels) setSkills(initialProfile.skill_levels);
-      if (initialProfile.culture_preferences) setCulture(initialProfile.culture_preferences);
-      if (initialProfile.achievements) setAchievements(initialProfile.achievements);
+    let stored: any = null;
+    try {
+      const raw = localStorage.getItem("apex_profile");
+      if (raw) stored = JSON.parse(raw);
+    } catch {
+      // ignore
+    }
+
+    const p: any = initialProfile || stored;
+    if (p) {
+      if (p.headline) setHeadline(p.headline);
+      if (p.summary) setSummary(p.summary);
+      if (p.skill_levels) setSkills(p.skill_levels);
+      if (p.culture_preferences) setCulture(p.culture_preferences);
+      if (p.achievements && Array.isArray(p.achievements) && p.achievements.length > 0) {
+        setAchievements(p.achievements);
+      }
+
+      // Hydrate experiences from resume
+      if (p.work_experience && Array.isArray(p.work_experience) && p.work_experience.length > 0) {
+        setExperiences(
+          p.work_experience.map((w: any, idx: number) => ({
+            id: String(idx),
+            title: w.title || "Software Engineer",
+            organization: w.company || "",
+            dates: [w.start_date, w.end_date].filter(Boolean).join(" - ") || "",
+            description: w.description || "",
+          }))
+        );
+      }
+
+      // Hydrate education from resume
+      if (p.education_details && Array.isArray(p.education_details) && p.education_details.length > 0) {
+        setEducationList(
+          p.education_details.map((e: any, idx: number) => ({
+            id: String(idx),
+            title: e.degree || "Degree",
+            organization: e.institution || "",
+            dates: e.graduation_year || "",
+            description: e.field_of_study || "",
+          }))
+        );
+      } else if (p.education && Array.isArray(p.education) && p.education.length > 0) {
+        setEducationList(
+          p.education.map((eduStr: string, idx: number) => ({
+            id: String(idx),
+            title: eduStr,
+            organization: "",
+            dates: "",
+            description: "",
+          }))
+        );
+      }
+
+      // Hydrate projects from resume
+      if (p.projects && Array.isArray(p.projects) && p.projects.length > 0) {
+        setProjectsList(
+          p.projects.map((proj: any, idx: number) => ({
+            id: String(idx),
+            title: proj.name || "Project",
+            organization: Array.isArray(proj.technologies) ? proj.technologies.join(", ") : "",
+            dates: "",
+            description: proj.description || "",
+            link: proj.link || "",
+          }))
+        );
+      }
     }
   }, [initialProfile]);
 
@@ -147,7 +207,20 @@ export function ProfileForm({ initialProfile, onSave, isSaving }: ProfileFormPro
 
   // User display name & role derived from existing auth / profile state
   const userAny = user as any;
+  let localStoredName = "";
+  try {
+    const raw = typeof window !== "undefined" ? localStorage.getItem("apex_profile") : null;
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      localStoredName = parsed.name || parsed.contact_info?.name || "";
+    }
+  } catch {
+    // ignore
+  }
+
   const userName =
+    initialProfile?.name ||
+    localStoredName ||
     userAny?.user_metadata?.full_name ||
     userAny?.user_metadata?.name ||
     userAny?.user_metadata?.user_name ||
@@ -239,9 +312,18 @@ export function ProfileForm({ initialProfile, onSave, isSaving }: ProfileFormPro
     const payload: CandidateProfile = {
       ...baseProfile,
       candidate_id: baseProfile.candidate_id || user?.id || "demo-candidate-123e4567-e89b",
-      name: baseProfile.name || ((user as any)?.user_metadata?.full_name as string) || "Candidate",
+      name: baseProfile.name || localStoredName || ((user as any)?.user_metadata?.full_name as string) || "Candidate",
       email: baseProfile.email || user?.email || undefined,
       education: baseProfile.education || [],
+      education_details: (baseProfile.education_details && baseProfile.education_details.length > 0)
+        ? baseProfile.education_details
+        : educationList.map(e => ({ degree: e.title, institution: e.organization, graduation_year: e.dates, field_of_study: e.description })),
+      work_experience: (baseProfile.work_experience && baseProfile.work_experience.length > 0)
+        ? baseProfile.work_experience
+        : experiences.map(e => ({ title: e.title, company: e.organization, start_date: e.dates, description: e.description })),
+      projects: (baseProfile.projects && baseProfile.projects.length > 0)
+        ? baseProfile.projects
+        : projectsList.map(p => ({ name: p.title, description: p.description, link: p.link })),
       skills: (baseProfile.skills && baseProfile.skills.length > 0) ? baseProfile.skills : (fallbackProfile?.skills || []),
       version: ((baseProfile.version || baseProfile.profile_version || 0) as number) + 1,
       profile_version: ((baseProfile.version || baseProfile.profile_version || 0) as number) + 1,
@@ -251,6 +333,12 @@ export function ProfileForm({ initialProfile, onSave, isSaving }: ProfileFormPro
       culture_preferences: culture,
       achievements,
     };
+
+    try {
+      localStorage.setItem("apex_profile", JSON.stringify(payload));
+    } catch {
+      // ignore
+    }
 
     await onSave(payload);
     setIsEditing(false);

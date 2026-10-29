@@ -47,13 +47,24 @@ export default function DashboardPage() {
     }
   }, [authCandidateId]);
 
-  const hasSkills = Array.isArray((storedProfile as Record<string, unknown> | null)?.skills)
-    ? ((storedProfile as Record<string, unknown>).skills as unknown[]).length > 0
-    : false;
-  const hasName = Boolean((storedProfile as Record<string, unknown> | null)?.name);
-  const hasSummary = Boolean((storedProfile as Record<string, unknown> | null)?.summary);
-  const completedCount = [hasSkills, hasName, hasSummary].filter(Boolean).length;
-  const percentage = Math.round((completedCount / 3) * 100);
+  const profileObj = storedProfile as any;
+  const hasSkills = Array.isArray(profileObj?.skills) ? profileObj.skills.length > 0 : false;
+  const hasName = Boolean(profileObj?.name || profileObj?.contact_info?.name);
+  const hasSummary = Boolean(profileObj?.summary);
+  const hasExp = Array.isArray(profileObj?.work_experience) ? profileObj.work_experience.length > 0 : false;
+  const completedCount = [hasSkills, hasName, hasSummary, hasExp].filter(Boolean).length;
+  const percentage = Math.round((completedCount / 4) * 100);
+
+  const skillCount = Array.isArray(profileObj?.skills) ? profileObj.skills.length : 0;
+  const expCount = Array.isArray(profileObj?.work_experience) ? profileObj.work_experience.length : 0;
+  const projCount = Array.isArray(profileObj?.projects) ? profileObj.projects.length : 0;
+  const eduCount = Array.isArray(profileObj?.education) ? profileObj.education.length : 0;
+  const rawSignalSum = (skillCount * 8) + (expCount * 12) + (projCount * 10) + (eduCount * 10);
+  const signalPoints = rawSignalSum > 0 ? `${rawSignalSum} Points` : "0 Points";
+
+  const topFitPercent = (rankings && rankings.length > 0 && typeof rankings[0].overall_fit_score === "number")
+    ? `${rankings[0].overall_fit_score.toFixed(1)}%`
+    : "—";
 
   const completedTasks: string[] = [];
   const pendingTasks: string[] = [];
@@ -136,7 +147,7 @@ export default function DashboardPage() {
                 </div>
               </div>
               <span className="text-lg sm:text-xl font-bold tracking-tight text-[#141414] shrink-0">
-                163 Points
+                {signalPoints}
               </span>
             </div>
           </SpotlightCard>
@@ -157,7 +168,7 @@ export default function DashboardPage() {
                 </div>
               </div>
               <span className="text-lg sm:text-xl font-bold tracking-tight text-[#141414] shrink-0">
-                84.5%
+                {topFitPercent}
               </span>
             </div>
           </SpotlightCard>

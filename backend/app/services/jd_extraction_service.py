@@ -12,7 +12,10 @@ import re
 from typing import Any, Dict, List, Optional, Set, Tuple
 
 from ..models.contract import JDExtraction, Skill
+import logging
+from .llm_gateway import call_llm
 from .llm_provider import get_llm_provider
+logger = logging.getLogger(__name__)
 from .resume_extractor import match_skill_in_text
 from .taxonomy_service import get_taxonomy_service
 
@@ -341,40 +344,149 @@ def extract_jd_data_sync(raw_text: str, warnings: Optional[List[str]] = None, us
 
 async def extract_jd_data(raw_text: str, warnings: Optional[List[str]] = None, use_llm: bool = True) -> JDExtraction:
     """
-    Parse a job description into structured analytics.
-    1. Extracts title, company, requirements, qualifications, and skills.
+    Parse a job description into structured analytics using LLM Gateway.
+    1. Extracts real title, company, requirements, qualifications, and skills.
     2. Distinguishes required vs preferred skills based strictly on source text.
-    3. Normalizes all extracted skills.
-    4. Optionally enriches via LLM when credentials are present.
+    3. Normalizes all extracted skills to the 12 APEX categories.
     """
-    extraction = extract_jd_data_sync(raw_text, warnings=warnings)
     text = (raw_text or "").strip()
+    if not text:
+        return JDExtraction(
+            job_title="Unknown Position",
+            company_name=None,
+            experience_years_required=None,
+            skills=[],
+            culture_hints=[],
+            raw_summary=None,
+            warnings=["Empty or whitespace-only job description provided."],
+        )
 
-    if not text or not use_llm:
-        return extraction
+    base_extraction = extract_jd_data_sync(text, warnings=warnings)
+    if not use_llm:
+        return base_extraction
 
-    api_key = os.getenv("GROQ_API_KEY", "").strip()
-    if api_key and not api_key.startswith("gsk_your_groq"):
-        try:
-            llm = get_llm_provider()
-            system_prompt = (
-                "You are RADIX JD Analytics Engine. Parse the job description into structured JSON. "
-                "Distinguish strictly between required (mandatory) skills and preferred (optional) skills. "
-                "Never invent skills that do not appear in the text."
-            )
-            prompt = (
-                f"Job Description Text:\n\"\"\"{text[:4000]}\"\"\"\n\n"
-                "Return JSON with keys: job_title, company_name, role_description, seniority_level, "
-                "experience_years_required, required_skills, preferred_skills, responsibilities, "
-                "qualifications, culture_hints."
-            )
-            llm_result = await llm.generate_json(prompt, system_prompt=system_prompt)
-            if isinstance(llm_result, dict):
-                if llm_result.get("role_description") and not extraction.role_description:
-                    extraction.role_description = str(llm_result["role_description"])
-                if llm_result.get("seniority_level") and extraction.seniority_level == "Mid-Level":
-                    extraction.seniority_level = str(llm_result["seniority_level"])
-        except Exception:
-            pass
+    system_prompt = """You are APEX JD Analytics Engine, an expert technical recruiter and talent evaluator.
+Your mission is to parse the raw Job Description text into a complete, structured JSON specification.
+Extract the true job title, hiring organization/company, seniority, required experience years, and categorized skills.
 
-    return extraction
+Skill categories must be mapped strictly to the 12 APEX categories:
+frontend, backend, cloud_devops, database, ml_ai, data_engineering, system_design, security, testing_qa, algorithms, leadership, product_thinking.
+
+Output strictly valid JSON with no conversational text.
+"""
+
+    user_prompt = f"""Analyze this Job Description and extract all entities into JSON:
+{{
+  "job_title": "Accurate job title from the text",
+  "company_name": "Company or organization name (or null if not found)",
+  "seniority_level": "Entry | Mid-Level | Senior | Staff | Principal | Lead | Intern",
+  "experience_years_required": 3.0,
+  "role_description": "2-4 sentence executive summary of the role",
+  "responsibilities": ["Key responsibility 1", "Key responsibility 2"],
+  "qualifications": ["Key qualification 1", "Key qualification 2"],
+  "culture_hints": ["e.g. Fast-paced, Cross-functional collaboration, High autonomy"],
+  "required_skills": [
+    {{"name": "Skill name", "category": "one of the 12 categories", "confidence": 0.95, "level": 8}}
+  ],
+  "preferred_skills": [
+    {{"name": "Skill name", "category": "one of the 12 categories", "confidence": 0.85, "level": 6}}
+  ]
+}}
+
+JOB DESCRIPTION:
+---
+{text[:9000]}
+---
+
+Return ONLY the JSON object:
+"""
+
+    try:
+        llm_data = await call_llm(system_prompt=system_prompt, user_prompt=user_prompt, temperature=0.1)
+
+        job_title = llm_data.get("job_title") or base_extraction.job_title
+        company_name = llm_data.get("company_name") or base_extraction.company_name
+        seniority_level = llm_data.get("seniority_level") or base_extraction.seniority_level
+        role_description = llm_data.get("role_description") or base_extraction.role_description or text[:400]
+
+        exp_years = llm_data.get("experience_years_required")
+        if exp_years is not None:
+            try:
+                exp_years = float(exp_years)
+            except (ValueError, TypeError):
+                exp_years = base_extraction.experience_years_required
+        else:
+            exp_years = base_extraction.experience_years_required
+
+        required_skills: List[Skill] = []
+        for s in (llm_data.get("required_skills") or []):
+            if isinstance(s, dict) and s.get("name"):
+                required_skills.append(
+                    Skill(
+                        name=str(s["name"]).strip(),
+                        category=str(s.get("category", "backend")).strip().lower(),
+                        confidence=float(s.get("confidence", 0.95)),
+                        level=int(s.get("level", 7)),
+                        is_required=True,
+                    )
+                )
+
+        preferred_skills: List[Skill] = []
+        for s in (llm_data.get("preferred_skills") or []):
+            if isinstance(s, dict) and s.get("name"):
+                preferred_skills.append(
+                    Skill(
+                        name=str(s["name"]).strip(),
+                        category=str(s.get("category", "backend")).strip().lower(),
+                        confidence=float(s.get("confidence", 0.85)),
+                        level=int(s.get("level", 6)),
+                        is_required=False,
+                    )
+                )
+
+        if required_skills or preferred_skills:
+            all_skills = list({s.name.lower(): s for s in (required_skills + preferred_skills)}.values())
+        else:
+            required_skills = base_extraction.required_skills
+            preferred_skills = base_extraction.preferred_skills
+            all_skills = base_extraction.skills
+
+        responsibilities = llm_data.get("responsibilities") or base_extraction.responsibilities
+        qualifications = llm_data.get("qualifications") or base_extraction.qualifications
+        culture_hints = llm_data.get("culture_hints") or base_extraction.culture_hints
+
+        taxonomy = get_taxonomy_service()
+        all_skill_names = [s.name for s in all_skills]
+        classified = taxonomy.classify_skills(all_skill_names)
+
+        return JDExtraction(
+            job_title=job_title,
+            company_name=company_name,
+            experience_years_required=exp_years,
+            skills=all_skills,
+            culture_hints=culture_hints,
+            raw_summary=role_description,
+            role_description=role_description,
+            required_skills=required_skills,
+            preferred_skills=preferred_skills,
+            programming_languages=classified["programming_languages"],
+            frameworks_and_libraries=classified["frameworks_and_libraries"],
+            tools_and_platforms=classified["tools_and_platforms"],
+            experience_requirements=base_extraction.experience_requirements,
+            education_requirements=base_extraction.education_requirements,
+            qualifications=qualifications,
+            responsibilities=responsibilities,
+            soft_skills=classified["soft_skills"],
+            seniority_level=seniority_level,
+            normalized_skills=all_skill_names,
+            evidence={
+                "source": "llm_enhanced",
+                "required_skill_count": len(required_skills),
+                "preferred_skill_count": len(preferred_skills),
+            },
+            warnings=warnings or [],
+        )
+
+    except Exception as e:
+        logger.warning(f"LLM JD extraction failed, using deterministic baseline: {e}")
+        return base_extraction

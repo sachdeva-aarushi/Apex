@@ -1,13 +1,46 @@
 "use client";
 
-import React from "react";
+import React, { useEffect, useState } from "react";
 import Link from "next/link";
-import { LogOut, User, Bell, Sparkles } from "lucide-react";
+import { LogOut, User, Bell } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useAuth } from "@/hooks/useAuth";
 
 export function Header() {
   const { user, signOut } = useAuth();
+  const [profileName, setProfileName] = useState<string>("");
+
+  useEffect(() => {
+    try {
+      const stored = localStorage.getItem("apex_profile");
+      if (stored) {
+        const parsed = JSON.parse(stored);
+        const name = parsed.name || parsed.contact_info?.name;
+        if (name) setProfileName(name);
+      }
+    } catch {
+      // ignore
+    }
+  }, []);
+
+  const userAny = user as any;
+  const displayName =
+    profileName ||
+    userAny?.user_metadata?.full_name ||
+    userAny?.user_metadata?.name ||
+    user?.email?.split("@")[0] ||
+    "Candidate";
+
+  const initials = React.useMemo(() => {
+    if (!displayName || displayName === "Candidate") {
+      return user?.email ? user.email.slice(0, 2).toUpperCase() : "AP";
+    }
+    const parts = displayName.trim().split(/\s+/);
+    if (parts.length >= 2) {
+      return (parts[0][0] + parts[parts.length - 1][0]).toUpperCase();
+    }
+    return displayName.slice(0, 2).toUpperCase();
+  }, [displayName, user?.email]);
 
   return (
     <header className="h-16 border-b border-[#27272A] bg-[#0E0E11]/95 backdrop-blur-xl px-6 flex items-center justify-between sticky top-0 z-20 text-white">
@@ -46,11 +79,11 @@ export function Header() {
         <div className="flex items-center gap-3 pl-3 border-l border-[#27272A]">
           <Link href="/profile" className="flex items-center gap-2.5 group">
             <div className="w-8 h-8 rounded-full bg-[#1F1F24] border border-[#2E2E34] flex items-center justify-center text-white text-xs font-bold shadow-2xs group-hover:border-neutral-500 transition-all">
-              {user?.email ? user.email.slice(0, 2).toUpperCase() : <User className="h-4 w-4 text-neutral-300" />}
+              {initials}
             </div>
             <div className="hidden md:block text-left">
               <p className="text-xs font-semibold text-neutral-200 group-hover:text-white transition-colors">
-                {user?.email || "Candidate"}
+                {displayName}
               </p>
               <p className="text-[10px] text-neutral-500 uppercase tracking-wider font-medium">Software Engineer</p>
             </div>

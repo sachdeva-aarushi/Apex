@@ -68,6 +68,12 @@ def resume_to_profile_draft(
             except Exception:
                 continue
 
+        work_experience = list(getattr(resume, "work_experience", []) or [])
+        education_details = list(getattr(resume, "education_details", []) or [])
+        projects = list(getattr(resume, "projects", []) or [])
+        achievements = list(getattr(resume, "achievements", []) or [])
+        certifications = list(getattr(resume, "certifications", []) or [])
+
         return CandidateProfile(
             candidate_id=candidate_id,
             name=name,
@@ -79,10 +85,14 @@ def resume_to_profile_draft(
             summary=summary,
             experience_years=experience_years,
             education=education,
+            education_details=education_details,
+            work_experience=work_experience,
+            projects=projects,
             skills=radix_skills,
             hackathons=[],
             internships=[],
-            certifications=[],
+            certifications=certifications,
+            achievements=achievements,
             preferred_roles=[],
             culture_preferences=CulturePreferences(),
             cv_file=None,
