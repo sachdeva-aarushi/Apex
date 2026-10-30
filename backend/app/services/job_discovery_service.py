@@ -3,6 +3,7 @@ Job Discovery & Match Improvement Service.
 Integrates with APEX Skill Matching Engine, RADIX Taxonomy, authentic tech job listings,
 and live web crawlers (RemoteOK, Arbeitnow, Jobicy) with BeautifulSoup4 HTML parsing.
 Provides real active job postings, match scoring, explainable gap analysis, and what-if simulation.
+Enforces strict domain gating to eliminate irrelevant sales, non-technical, and German-only administrative roles.
 """
 
 import logging
@@ -26,12 +27,35 @@ from app.services.job_crawler_service import (
     crawler_service,
     CrawledJobDetail,
     CrawlAuditReport,
+    is_valid_tech_posting,
+    NON_TECH_ROLE_REGEX,
+    TECH_TITLE_REGEX,
 )
 
 logger = logging.getLogger(__name__)
 
 # Registry of live crawled jobs for simulation & roadmap lookup
 _LIVE_JOBS_REGISTRY: Dict[str, "JobListing"] = {}
+
+# ---------------------------------------------------------------------------
+# Job Discovery Agent System Prompt
+# ---------------------------------------------------------------------------
+
+JOB_DISCOVERY_SYSTEM_PROMPT = """You are APEX Autonomous Job Discovery & Match Intelligence Agent.
+Your mandate is to discover, evaluate, and rank authentic engineering and software development opportunities that genuinely match the candidate's verified technical competencies.
+
+CORE INTEGRITY RULES:
+1. DOMAIN RELEVANCE:
+   - For candidates with software, cloud, systems, or data skills, strictly focus on authentic engineering, software development, cloud, devops, and technical architecture roles.
+   - Disqualify and filter out non-technical sales (e.g., Account Executive, BDR, SDR, Cold Calling), recruiting, clerical/administrative (e.g., Sachbearbeiter, Assistant), marketing, and non-English German-speaking administrative roles.
+2. MATCH DEPTH & EXPLAINABILITY:
+   - A 100% or high match score requires comprehensive multi-skill coverage across languages, frameworks, system design, and databases.
+   - Never award a high compatibility score based on a single peripheral keyword casually mentioned in a non-engineering listing.
+3. LANGUAGE ALIGNMENT:
+   - Disqualify German-language administrative job ads unless the candidate explicitly possesses verified German proficiency.
+4. EVIDENCE-BASED RECOMMENDATIONS:
+   - Provide explainable, concrete improvement steps rooted in APEX RADIX competency benchmarks.
+"""
 
 
 # ---------------------------------------------------------------------------
@@ -153,7 +177,7 @@ AUTHENTIC_JOB_CATALOG: List[JobListing] = [
             Skill(name="Docker", category="CLOUD", level=7, is_required=False),
             Skill(name="gRPC", category="NETW", level=7, is_required=True),
             Skill(name="Data Structures & Algorithms", category="DSA", level=8, is_required=True),
-            Skill(name="Linux Internals", category="OS", level=7, is_required=False),
+            Skill(name="Linux", category="OS", level=7, is_required=False),
             Skill(name="PostgreSQL", category="SQL", level=6, is_required=False),
             Skill(name="CI/CD", category="SWE", level=7, is_required=False),
         ],
@@ -398,7 +422,10 @@ def evaluate_job_match(
     job: JobListing,
     candidate_skills: List[Skill],
 ) -> JobMatchEvaluation:
-    """Evaluates candidate profile against a specific authentic or crawled job listing."""
+    """
+    Evaluates candidate profile against a specific authentic or crawled job listing.
+    Enforces depth scaling and title alignment to prevent shallow 1-skill jobs from scoring 100%.
+    """
     jd_skills = job.required_skills
     total_jd = len(jd_skills)
     
@@ -461,9 +488,21 @@ def evaluate_job_match(
             level_multipliers.append(min(1.0, c_lvl / max(1, r_lvl)))
             
         avg_level_factor = (sum(level_multipliers) / len(level_multipliers)) if level_multipliers else 0.0
-        final_score = round(min(100.0, (base_ratio * 0.75 + (base_ratio * avg_level_factor) * 0.25) * 100.0), 1)
+        raw_score = (base_ratio * 0.75 + (base_ratio * avg_level_factor) * 0.25) * 100.0
+
+        # Depth Scaling: A genuine engineering role benchmark expects at least 4 core skills.
+        # Roles with 1 skill scale to max 35%, 2 skills to max 55%, 3 skills to max 75%, 4+ skills to 100%.
+        depth_scale = min(1.0, max(0.35, total_jd / 4.0))
+
+        # Title / Domain alignment:
+        is_non_tech = bool(NON_TECH_ROLE_REGEX.search(job.title))
+        is_tech_title = bool(TECH_TITLE_REGEX.search(job.title))
+        title_multiplier = 0.0 if is_non_tech else (1.0 if is_tech_title else 0.6)
+
+        final_score = round(min(100.0, raw_score * depth_scale * title_multiplier), 1)
     else:
-        final_score = 100.0
+        # 0 technical skills extracted means 0% match
+        final_score = 0.0
 
     match_label = get_match_label(final_score)
     top_missing_impact = sum(m.impact_score for m in missing_skills[:2])
@@ -515,7 +554,8 @@ async def discover_and_rank_jobs(
     Evaluates and ranks active jobs matching the candidate profile.
     Orchestrates live web crawl across job boards (RemoteOK, Arbeitnow, Jobicy)
     and combines with verified tech employer openings.
-    Ranks by match_score descending so that genuine matches for the candidate appear first.
+    Filters out non-technical sales/clerical and German-only administrative postings.
+    Ranks by match_score descending so genuine technical matches appear first.
     """
     job_pool: List[JobListing] = []
     crawl_audit: Optional[CrawlAuditReport] = None
@@ -525,10 +565,14 @@ async def discover_and_rank_jobs(
         try:
             crawled_details, audit = await crawler_service.crawl_live_jobs_for_candidate(
                 candidate_skills=candidate_skills,
-                max_results=35,
+                max_results=40,
             )
             crawl_audit = audit
             for cd in crawled_details:
+                # Extra gate: check title and description validity
+                if not is_valid_tech_posting(cd.title, cd.description):
+                    continue
+
                 jl = JobListing(
                     id=cd.id,
                     title=cd.title,
@@ -546,7 +590,6 @@ async def discover_and_rank_jobs(
                     is_live_crawled=True,
                 )
                 job_pool.append(jl)
-                # Store in registry for simulator and roadmap lookups
                 _LIVE_JOBS_REGISTRY[jl.id] = jl
         except Exception as exc:
             logger.warning("Live web crawl error in discover_and_rank_jobs: %s", exc)
@@ -559,6 +602,10 @@ async def discover_and_rank_jobs(
     evaluations: List[JobMatchEvaluation] = []
     
     for job in job_pool:
+        # Strict technical validation
+        if not is_valid_tech_posting(job.title, job.description):
+            continue
+
         if filter_company and filter_company.lower() not in job.company.lower() and filter_company.lower() != job.company_id.lower():
             continue
             
@@ -574,7 +621,7 @@ async def discover_and_rank_jobs(
                 
         evaluations.append(evaluation)
         
-    # Rank by match score descending — jobs that are actually a match for user rank first!
+    # Rank by match score descending
     evaluations.sort(key=lambda e: (e.match_score, e.readiness_score), reverse=True)
     return evaluations, crawl_audit
 
@@ -585,7 +632,6 @@ def simulate_skill_improvement(
     hypothetical_skills: List[Skill],
 ) -> WhatIfSimulationResult:
     """Simulates what the match score becomes if candidate acquires/improves hypothetical skills."""
-    # Look in live registry first, then catalog
     target_job = _LIVE_JOBS_REGISTRY.get(job_id)
     if not target_job:
         target_job = next((j for j in AUTHENTIC_JOB_CATALOG if j.id == job_id), None)

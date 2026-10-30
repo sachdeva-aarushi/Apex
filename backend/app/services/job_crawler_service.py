@@ -3,6 +3,7 @@ Live Job Web Crawler Service.
 Crawls and parses real active job postings across live web job platforms (RemoteOK, Arbeitnow, Jobicy)
 matching the candidate's actual APEX skill profile.
 Uses BeautifulSoup4 for HTML DOM parsing and the RADIX taxonomy engine for technical competency extraction.
+Includes strict domain gating and language filtering to eliminate irrelevant sales and non-English roles.
 """
 
 import hashlib
@@ -18,6 +19,83 @@ from app.models.contract import Skill
 from app.services.skill_match_service import SKILL_STUDY_TOPICS
 
 logger = logging.getLogger(__name__)
+
+# ---------------------------------------------------------------------------
+# Strict Domain & Language Relevance Filters
+# ---------------------------------------------------------------------------
+
+NON_TECH_ROLE_REGEX = re.compile(
+    r"\b("
+    # Sales / Telemarketing / BD
+    r"sales|account executive|business development|bdr|sdr|account manager|cold calling|telemarketing|"
+    r"telemarketer|call center|customer service|customer support|kundenbetreuer|vertrieb|verkäufer|verkaufs|"
+    r"außendienst|outreach|sales representative|inside sales|"
+    # German Administrative / Clerical
+    r"sachbearbeiter|forderungen|forderungsmanagement|kaufmännisch|kaufm|buchhalter|buchhaltung|assistenz|"
+    r"büro|empfangskraft|bürokraft|office assistant|office manager|"
+    # Medical / Nursing / Service
+    r"pflegekraft|krankenpfleger|arzthelfer|nurse|medical assistant|physician|"
+    # HR / Recruiting / Content / Non-Tech / Tutoring
+    r"recruiter|talent acquisition|headhunter|copywriter|content writer|social media|receptionist|clerk|"
+    r"risk analyst|underwriter|legal counsel|teaching|tutor|instructor|course creator|lesson|apac python"
+    r")\b"
+    r"|\(m/w/d\)|\(d/m/w\)|\(gn\)",
+    re.IGNORECASE,
+)
+
+TECH_TITLE_REGEX = re.compile(
+    r"\b("
+    r"engineer|developer|software|architect|programmer|devops|sre|data|cloud|backend|frontend|"
+    r"fullstack|full-stack|full stack|systems|infrastructure|qa|test|testing|security|machine learning|ai|ml|"
+    r"coder|tech lead|solutions architect|platform|site reliability|mobile|ios|android|embedded|firmware|"
+    r"web developer|database|distributed systems|automation"
+    r")\b",
+    re.IGNORECASE,
+)
+
+GERMAN_BODY_MARKERS = [
+    "ihre aufgaben",
+    "ihr profil",
+    "wir suchen",
+    "wir bieten",
+    "anforderungen",
+    "qualifikationen",
+    "vollzeit",
+    "berufserfahrung",
+    "deutschkenntnisse",
+    "bewerbung",
+    "unser team",
+    "standort",
+    "ab sofort",
+    "festanstellung",
+    "homeoffice-möglichkeit",
+]
+
+
+def is_valid_tech_posting(title: str, cleaned_desc: str, tags: Optional[List[str]] = None) -> bool:
+    """
+    Validates that a crawled opening is an authentic technical engineering / developer role.
+    Filters out non-technical sales, recruiting, administrative, and German-only language postings.
+    """
+    if not title:
+        return False
+
+    # 1. Reject explicit non-tech roles (sales, German admin, clerical, customer support, tutoring)
+    if NON_TECH_ROLE_REGEX.search(title):
+        return False
+
+    # 2. Must strictly match genuine technical engineering/developer title pattern
+    if not TECH_TITLE_REGEX.search(title):
+        return False
+
+    # 3. Detect non-English German-language body postings
+    desc_lower = cleaned_desc.lower()
+    german_hits = sum(1 for marker in GERMAN_BODY_MARKERS if marker in desc_lower)
+    if german_hits >= 2:
+        return False
+
+    return True
+
 
 # ---------------------------------------------------------------------------
 # Comprehensive RADIX Technical Competency Dictionary for HTML Parsing
@@ -189,7 +267,6 @@ class JobCrawlerService:
 
             matched = False
             for alias in aliases:
-                # Use word boundary search
                 pattern = r"\b" + re.escape(alias) + r"\b"
                 if re.search(pattern, combined_text):
                     matched = True
@@ -197,7 +274,6 @@ class JobCrawlerService:
 
             if matched:
                 seen_names.add(canonical_name)
-                # Check if it's explicitly marked as mandatory vs nice to have
                 is_req = True
                 preferred_ctx = r"(nice to have|bonus|preferred|plus|optional|advantageous)[\s\S]{0,80}\b" + re.escape(canonical_name.lower())
                 if re.search(preferred_ctx, combined_text):
@@ -229,10 +305,9 @@ class JobCrawlerService:
                 data = res.json()
                 raw_items = [item for item in data if isinstance(item, dict) and "position" in item]
 
-                # Match against user keywords if present
                 kw_set = {k.lower() for k in keywords}
 
-                for item in raw_items[:60]:
+                for item in raw_items[:80]:
                     title = item.get("position", "").strip()
                     company = item.get("company", "").strip()
                     if not title or not company:
@@ -242,7 +317,11 @@ class JobCrawlerService:
                     cleaned_desc = self._clean_html_text(raw_desc)
                     tags = [t.lower() for t in item.get("tags", []) if isinstance(t, str)]
 
-                    # Check if relevant to candidate
+                    # Strict filter: exclude sales, admin, non-tech, and German roles
+                    if not is_valid_tech_posting(title, cleaned_desc, tags):
+                        continue
+
+                    # Check keyword relevance
                     title_lower = title.lower()
                     has_kw_match = any(
                         k in title_lower or any(k in t for t in tags) or k in cleaned_desc[:400].lower()
@@ -253,10 +332,10 @@ class JobCrawlerService:
                         continue
 
                     skills = self.extract_radix_skills(cleaned_desc, tags)
-                    if not skills:
+                    # Legitimate technical role must have at least 2 distinct technical skills
+                    if not skills or len(skills) < 2:
                         continue
 
-                    # Determine salary
                     sal_min = item.get("salary_min", 0)
                     sal_max = item.get("salary_max", 0)
                     if sal_min and sal_max:
@@ -271,7 +350,7 @@ class JobCrawlerService:
                     if not job_url.startswith("http"):
                         job_url = f"https://remoteok.com{job_url}"
 
-                    culture_tags = ["Remote OK", "Global", "Verified Listing"]
+                    culture_tags = ["Remote OK", "Global", "Verified Tech Listing"]
                     if "devops" in tags:
                         culture_tags.append("Cloud Native")
                     if "ai" in tags or "machine learning" in tags:
@@ -325,7 +404,10 @@ class JobCrawlerService:
                     cleaned_desc = self._clean_html_text(raw_desc)
                     tags = [t.lower() for t in item.get("tags", []) if isinstance(t, str)]
 
-                    # Filter for tech/engineering roles matching candidate skills
+                    # Strict filter: exclude sales, admin, and German-only language roles
+                    if not is_valid_tech_posting(title, cleaned_desc, tags):
+                        continue
+
                     title_lower = title.lower()
                     has_kw_match = any(
                         k in title_lower or any(k in t for t in tags) or k in cleaned_desc[:400].lower()
@@ -336,6 +418,7 @@ class JobCrawlerService:
                         continue
 
                     skills = self.extract_radix_skills(cleaned_desc, tags)
+                    # Legitimate technical role must have at least 2 distinct technical skills
                     if not skills or len(skills) < 2:
                         continue
 
@@ -390,6 +473,10 @@ class JobCrawlerService:
                     raw_desc = item.get("jobDescription", "")
                     cleaned_desc = self._clean_html_text(raw_desc)
 
+                    # Strict filter
+                    if not is_valid_tech_posting(title, cleaned_desc):
+                        continue
+
                     title_lower = title.lower()
                     has_kw_match = any(
                         k in title_lower or k in cleaned_desc[:400].lower()
@@ -400,7 +487,7 @@ class JobCrawlerService:
                         continue
 
                     skills = self.extract_radix_skills(cleaned_desc)
-                    if not skills:
+                    if not skills or len(skills) < 2:
                         continue
 
                     slug = hashlib.md5(f"jobicy-{company}-{title}".encode()).hexdigest()[:10]
@@ -441,14 +528,14 @@ class JobCrawlerService:
     ) -> Tuple[List[CrawledJobDetail], CrawlAuditReport]:
         """
         Main crawler entrypoint:
-        1. Derives top keywords from the candidate's actual profile.
+        1. Derives top keywords from candidate's profile.
         2. Queries live websites (RemoteOK, Arbeitnow, Jobicy).
-        3. Parses HTML DOM with BeautifulSoup and maps skills to RADIX.
-        4. Deduplicates and caches results.
+        3. Parses HTML DOM with BeautifulSoup, extracts RADIX skills.
+        4. Filters out sales, clerical, and German administrative roles.
+        5. Deduplicates and caches results.
         """
         start_time = time.time()
 
-        # Extract normalized keywords from user's skills
         candidate_keywords = [
             re.sub(r"[^a-zA-Z0-9#+]", "", s.name.lower())
             for s in candidate_skills
@@ -504,7 +591,6 @@ class JobCrawlerService:
                 seen.add(key)
                 unique_jobs.append(j)
 
-        # Cache valid crawled jobs
         if unique_jobs:
             _CRAWL_CACHE[cache_key] = (now, unique_jobs)
 
@@ -519,7 +605,7 @@ class JobCrawlerService:
         )
 
         logger.info(
-            "Crawl completed in %.2fs: parsed %d jobs across %d sources for %d candidate keywords",
+            "Crawl completed in %.2fs: parsed %d authentic tech jobs across %d sources for %d candidate keywords",
             elapsed,
             len(unique_jobs),
             len(succeeded),
@@ -529,6 +615,4 @@ class JobCrawlerService:
         return unique_jobs[:max_results], audit
 
 
-# Singleton instance
 crawler_service = JobCrawlerService()
-
