@@ -17,6 +17,7 @@ import {
 import { ResumeExploreFeatures } from "@/components/resume/ResumeExploreFeatures";
 import { ResumeContactInfo } from "@/components/resume/ResumeContactInfo";
 import { ResumeSkillList } from "@/components/resume/ResumeSkillList";
+import { ResumeScorecards } from "@/components/resume/ResumeScorecards";
 import { useResumeParser } from "@/hooks/useResumeParser";
 import { ResumeExtraction } from "@/types/apex";
 import { api } from "@/lib/api";
@@ -30,6 +31,10 @@ import {
   ShieldCheck,
   Cpu,
   Lock,
+  User,
+  Sparkles,
+  Layers,
+  Compass,
 } from "lucide-react";
 
 const STORAGE_KEY_RECENT_RESUMES = "apex_recent_resumes";
@@ -208,10 +213,7 @@ export default function ResumeParserPage() {
               </div>
             </div>
 
-            {/* ── 4 CAPABILITY METRICS CARDS ── */}
-            <ResumeStats />
-
-            {/* ── MAIN ROW: UPLOAD (~65%) + SAMPLES & RECENTS (~35%) ── */}
+            {/* ── MAIN ROW: UPLOAD (~65%) + SAMPLES (~35%) ── */}
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
               {/* Left Column: Upload Dropzone & Paste Text */}
               <div className="lg:col-span-8 space-y-6">
@@ -223,17 +225,11 @@ export default function ResumeParserPage() {
                 />
               </div>
 
-              {/* Right Column: Sample Resumes & Recent Analyses */}
+              {/* Right Column: Sample Resumes */}
               <div className="lg:col-span-4 space-y-6">
                 <ResumeSampleList
                   onSelectSampleFile={handleFileSelect}
                   isLoading={isPending}
-                />
-
-                <ResumeRecentList
-                  analyses={recentAnalyses}
-                  onSelectAnalysis={handleSelectFromHistory}
-                  onDeleteAnalysis={handleDeleteAnalysis}
                 />
               </div>
             </div>
@@ -279,52 +275,150 @@ export default function ResumeParserPage() {
                   </div>
                 </div>
 
-                {/* Experience & Education Highlights */}
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                  {result.experience_years !== undefined && (
-                    <SpotlightCard className="p-5 sm:p-6 rounded-2xl bg-white border border-[#E4E4E7] shadow-xs flex items-center gap-4">
-                      <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-neutral-100 border border-neutral-200/80 text-[#141414] shadow-2xs">
-                        <Briefcase className="h-5 w-5" />
-                      </div>
-                      <div className="min-w-0 flex-1">
-                        <p className="text-[10px] font-semibold uppercase tracking-wider text-neutral-400">
-                          Industry Experience
-                        </p>
-                        <p className="mt-1 text-2xl font-bold tracking-tight text-[#141414]">
-                          {result.experience_years}{" "}
-                          <span className="text-xs font-medium text-neutral-500">years</span>
-                        </p>
-                        <p className="mt-0.5 text-[11px] text-neutral-400">
-                          Extracted from career chronology
-                        </p>
-                      </div>
-                    </SpotlightCard>
-                  )}
+                {/* ── STARRY NIGHT MOUNTAIN HERO CARD FOR EXTRACTED PROFILE ── */}
+                <SpotlightCard
+                  variant="dark"
+                  spotlightColor="rgba(255, 255, 255, 0.12)"
+                  borderColor="rgba(255, 255, 255, 0.3)"
+                  className="relative overflow-hidden p-6 sm:p-8 rounded-3xl border border-white/15 text-white shadow-2xl shadow-black/35 group"
+                >
+                  {/* Starry Night Mountain Background Film */}
+                  <div className="absolute inset-0 z-0 overflow-hidden pointer-events-none">
+                    <img
+                      src="/images/scorecards-bg.jpg"
+                      alt="Candidate Profile background"
+                      className="w-full h-full object-cover filter brightness-[0.55] contrast-[1.2] group-hover:scale-102 transition-transform duration-700 ease-out"
+                    />
+                    <div className="absolute inset-0 bg-gradient-to-b from-[#080D18]/85 via-[#080D18]/70 to-[#080D18]/95" />
+                    <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_top,_var(--tw-gradient-stops))] from-white/10 via-transparent to-transparent opacity-60" />
+                  </div>
 
-                  {result.education && result.education.length > 0 && (
-                    <SpotlightCard className="p-5 sm:p-6 rounded-2xl bg-white border border-[#E4E4E7] shadow-xs flex items-center gap-4">
-                      <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-neutral-100 border border-neutral-200/80 text-[#141414] shadow-2xs">
-                        <GraduationCap className="h-5 w-5" />
-                      </div>
-                      <div className="min-w-0 flex-1">
-                        <p className="text-[10px] font-semibold uppercase tracking-wider text-neutral-400">
-                          Academic Background
-                        </p>
-                        <p className="mt-1 text-sm font-semibold text-[#141414] line-clamp-1">
-                          {result.education[0]}
-                        </p>
-                        <p className="mt-0.5 text-[11px] text-neutral-400">
-                          Extracted degree credentials
-                        </p>
-                      </div>
-                    </SpotlightCard>
-                  )}
-                </div>
+                  {/* Card Content Wrapper */}
+                  <div className="relative z-1 space-y-6">
+                    <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-5">
+                      <div className="flex items-start gap-4">
+                        {/* Candidate Avatar / Initials Orb */}
+                        <div className="w-14 h-14 rounded-2xl bg-white/10 border border-white/20 p-2.5 flex items-center justify-center shrink-0 backdrop-blur-md shadow-xs text-white font-black text-xl">
+                          {result.contact_info?.name
+                            ? result.contact_info.name
+                                .split(" ")
+                                .map((n) => n[0])
+                                .join("")
+                                .slice(0, 2)
+                                .toUpperCase()
+                            : "CP"}
+                        </div>
 
-                {/* Contact Information */}
+                        <div>
+                          <div className="flex items-center gap-2">
+                            <h2 className="text-xl sm:text-2xl font-black tracking-tight text-white">
+                              {result.contact_info?.name || "Candidate Dossier"}
+                            </h2>
+                            <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-white/10 border border-white/20 text-[10px] font-bold text-white backdrop-blur-md">
+                              <ShieldCheck className="h-3 w-3 text-white" />
+                              Verified Profile
+                            </span>
+                          </div>
+
+                          <div className="flex flex-wrap items-center gap-2 mt-1.5 text-xs">
+                            <span className="font-bold text-neutral-200 flex items-center gap-1.5">
+                              <User className="h-3.5 w-3.5 text-neutral-300" />
+                              <span>Extracted Talent Profile</span>
+                            </span>
+                            <span className="text-neutral-400">·</span>
+                            <span className="text-neutral-300 font-medium">
+                              Vectorized across 12 RADIX Competency Axes
+                            </span>
+                          </div>
+                        </div>
+                      </div>
+
+                      {/* Header Highlights Badges */}
+                      <div className="flex flex-wrap items-center gap-2">
+                        {result.experience_years !== undefined && (
+                          <div className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-white/15 border border-white/25 text-xs font-bold text-white shadow-2xs backdrop-blur-md">
+                            <Briefcase className="h-3.5 w-3.5 text-white" />
+                            <span>{result.experience_years} Years Experience</span>
+                          </div>
+                        )}
+
+                        {result.education && result.education.length > 0 && (
+                          <div className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-white/15 border border-white/25 text-xs font-bold text-white shadow-2xs backdrop-blur-md max-w-xs truncate">
+                            <GraduationCap className="h-3.5 w-3.5 text-white shrink-0" />
+                            <span className="truncate">{result.education[0]}</span>
+                          </div>
+                        )}
+                      </div>
+                    </div>
+
+                    {/* Quick Skills Summary Chips on Dark Hero */}
+                    {result.skills && result.skills.length > 0 && (
+                      <div className="pt-2 border-t border-white/10">
+                        <div className="flex items-center justify-between gap-2 mb-2.5">
+                          <span className="text-[11px] font-semibold tracking-wider uppercase text-neutral-300">
+                            Top Core Competencies ({result.skills.length} Detected)
+                          </span>
+                          <span className="text-[11px] text-neutral-400">
+                            Confidence Calibrated
+                          </span>
+                        </div>
+                        <div className="flex flex-wrap gap-1.5">
+                          {result.skills.slice(0, 10).map((skill, idx) => (
+                            <span
+                              key={idx}
+                              className="inline-flex items-center gap-1 px-3 py-1 rounded-full bg-white/10 hover:bg-white/15 border border-white/15 text-xs font-medium text-white backdrop-blur-md transition"
+                            >
+                              <span>{skill.name}</span>
+                              <span className="text-[10px] text-neutral-300 font-bold">
+                                {Math.round((skill.confidence ?? 0.85) * 100)}%
+                              </span>
+                            </span>
+                          ))}
+                          {result.skills.length > 10 && (
+                            <span className="inline-flex items-center px-2.5 py-1 rounded-full bg-white/5 border border-white/10 text-xs text-neutral-300">
+                              +{result.skills.length - 10} more skills
+                            </span>
+                          )}
+                        </div>
+                      </div>
+                    )}
+
+                    {/* Action bar inside the hero card */}
+                    <div className="flex flex-wrap items-center justify-between gap-3 pt-3 border-t border-white/10">
+                      <div className="flex items-center gap-2 text-xs text-neutral-300">
+                        <Sparkles className="h-3.5 w-3.5 text-white" />
+                        <span>Profile ready for RADIX benchmarking & automated JD matching</span>
+                      </div>
+
+                      <div className="flex items-center gap-2">
+                        <button
+                          type="button"
+                          onClick={() => router.push("/jd-analytics")}
+                          className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-white/10 hover:bg-white/20 border border-white/20 text-xs font-bold text-white transition cursor-pointer backdrop-blur-md"
+                        >
+                          <Compass className="h-3.5 w-3.5" />
+                          <span>Match Jobs</span>
+                        </button>
+
+                        <Button
+                          onClick={() => router.push("/profile")}
+                          className="inline-flex items-center gap-1.5 px-4 py-1.5 rounded-full bg-white hover:bg-neutral-100 text-neutral-900 text-xs font-bold shadow-md transition cursor-pointer"
+                        >
+                          <span>Open Profile Builder</span>
+                          <ArrowRight className="h-3.5 w-3.5 text-neutral-900" />
+                        </Button>
+                      </div>
+                    </div>
+                  </div>
+                </SpotlightCard>
+
+                {/* ── 3 DARK SCORECARD METRICS (OVERALL READINESS, TECHNICAL COMPETENCY, CULTURE VECTOR FIT) ── */}
+                <ResumeScorecards result={result} />
+
+                {/* ── CONTACT INFORMATION ── */}
                 <ResumeContactInfo contact={result.contact_info} />
 
-                {/* Parsed Technical Skills */}
+                {/* ── PARSED TECHNICAL SKILLS (Searchable & Filterable) ── */}
                 <ResumeSkillList skills={result.skills} />
 
                 {/* Action Handoff to Profile / Benchmark */}

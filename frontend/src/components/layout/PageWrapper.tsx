@@ -11,6 +11,7 @@ interface PageWrapperProps {
   className?: string;
   contentClassName?: string;
   hideBackdrop?: boolean;
+  hidePattern?: boolean;
 }
 
 export function PageWrapper({
@@ -21,6 +22,7 @@ export function PageWrapper({
   className,
   contentClassName,
   hideBackdrop,
+  hidePattern,
 }: PageWrapperProps) {
   return (
     <PageShell
@@ -30,6 +32,7 @@ export function PageWrapper({
       className={className}
       contentClassName={contentClassName}
       hideBackdrop={hideBackdrop}
+      hidePattern={hidePattern}
     >
       {children}
     </PageShell>

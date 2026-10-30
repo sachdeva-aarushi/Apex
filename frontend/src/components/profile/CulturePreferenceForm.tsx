@@ -66,7 +66,7 @@ export function CulturePreferenceForm({
         <Button
           type="button"
           onClick={handleSubmit}
-          className="bg-indigo-600 hover:bg-indigo-700 text-white gap-2"
+          className="bg-[#141414] hover:bg-neutral-800 text-white gap-2 rounded-xl text-xs font-semibold"
         >
           {saved ? (
             <>

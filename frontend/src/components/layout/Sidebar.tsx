@@ -283,7 +283,19 @@ export function Sidebar() {
       </aside>
 
       {/* Spacer rail for Desktop Layout to reserve space next to fixed sidebar */}
-      <div className="hidden lg:block w-[76px] shrink-0" aria-hidden="true" />
+      <div className="hidden lg:block w-[76px] shrink-0 self-stretch relative overflow-hidden" aria-hidden="true">
+        {pathname !== "/dashboard" && !pathname?.startsWith("/chat") && !pathname?.startsWith("/pathly") && (
+          <div
+            className="absolute inset-0 opacity-[0.065] dark:opacity-[0.04] dark:invert pointer-events-none"
+            style={{
+              backgroundImage: "url('/images/woven-pattern.png')",
+              backgroundRepeat: "repeat",
+              backgroundSize: "93px 192px",
+              backgroundAttachment: "fixed",
+            }}
+          />
+        )}
+      </div>
     </>
   );
 }

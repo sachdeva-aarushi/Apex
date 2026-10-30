@@ -3,6 +3,7 @@
 import React, { useState, useEffect } from "react";
 import Link from "next/link";
 import { PageWrapper } from "@/components/layout/PageWrapper";
+import { CandidateJourneyFlow } from "@/components/dashboard/CandidateJourneyFlow";
 import { ProfileCompletionWidget } from "@/components/dashboard/ProfileCompletionWidget";
 import { BestFitRankingTable } from "@/components/dashboard/BestFitRankingTable";
 import { SignalVelocityGraphWidget } from "@/components/dashboard/SignalVelocityGraphWidget";
@@ -88,6 +89,16 @@ export default function DashboardPage() {
         </div>
       }
     >
+      {/* ── 1. CANDIDATE LIFECYCLE FLOW: WHERE YOU STAND & WHAT TO DO NEXT ── */}
+      <CandidateJourneyFlow
+        hasResume={hasSkills || expCount > 0}
+        hasProfile={hasName && hasSummary}
+        hasCalibratedSkills={Boolean((profileObj?.skills && profileObj.skills.length > 0) || (profileObj?.skill_levels && Object.keys(profileObj.skill_levels).length > 0))}
+        profileScore={percentage}
+        candidateName={profileObj?.name || profileObj?.contact_info?.name || ""}
+        className="mb-6 sm:mb-8"
+      />
+
       {/* Career Profile Calibration & Intelligence Highlights: Balanced Two-Column Section */}
       <div className="grid grid-cols-1 md:grid-cols-12 gap-4 lg:gap-5 items-stretch">
         {/* Left column — Career Profile Calibration (approx 58% width on desktop) */}

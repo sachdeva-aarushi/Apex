@@ -1,13 +1,16 @@
 "use client";
 
 import React, { useState } from "react";
-import { FileText, ChevronRight } from "lucide-react";
+import { ChevronRight, Sparkles, Building2 } from "lucide-react";
+import { CompanyLogo } from "@/components/talent-check/CompanyLogo";
 import { cn } from "@/lib/utils";
 
 export interface SampleJobItem {
   id: string;
   role: string;
   company: string;
+  companyId: string;
+  tier: string;
   type: string;
   fileName: string;
   content: string;
@@ -16,10 +19,12 @@ export interface SampleJobItem {
 export const SAMPLE_JOBS: SampleJobItem[] = [
   {
     id: "swe-google",
-    role: "Software Engineer",
-    company: "Google",
-    type: "Full-time",
-    fileName: "google_swe.txt",
+    role: "Software Engineer III",
+    company: "Google LLC",
+    companyId: "google",
+    tier: "L5 SWE Bar",
+    type: "Cloud Infrastructure",
+    fileName: "google_swe_l5.txt",
     content: `Job Title: Software Engineer III, Cloud Infrastructure
 Company: Google LLC
 Location: Mountain View, CA / Remote
@@ -48,10 +53,12 @@ Preferred Qualifications:
   },
   {
     id: "ds-microsoft",
-    role: "Data Scientist",
+    role: "Senior Applied AI Scientist",
     company: "Microsoft",
-    type: "Full-time",
-    fileName: "microsoft_data_scientist.txt",
+    companyId: "microsoft",
+    tier: "Senior SDE Bar",
+    type: "Applied AI & LLMs",
+    fileName: "microsoft_applied_ai.txt",
     content: `Job Title: Senior Data Scientist, Applied AI
 Company: Microsoft Corporation
 Location: Redmond, WA / Hybrid
@@ -68,31 +75,85 @@ Key Responsibilities:
 Requirements:
 - MS or PhD in Computer Science, Statistics, Machine Learning, or related quantitative field.
 - 4+ years practical experience in ML modeling, feature engineering, and statistical analysis.
-- Advanced proficiency in Python, SQL, and distributed data processing.`,
+- Advanced proficiency in Python, SQL, and distributed data processing.
+- Experience with RAG pipelines, Vector Databases (Pinecone, Milvus), and LangChain.`,
+  },
+  {
+    id: "meta-e5",
+    role: "Systems & Infra Engineer",
+    company: "Meta",
+    companyId: "meta",
+    tier: "E5 Systems Bar",
+    type: "Distributed Infra",
+    fileName: "meta_systems_e5.txt",
+    content: `Job Title: Production Engineer / Systems SWE
+Company: Meta Platforms, Inc.
+Location: Menlo Park, CA / Remote
+
+About the Role:
+Work on the foundational infrastructure powering billions of users. Design, scale, and optimize low-latency storage, caching, and RPC protocols.
+
+Key Responsibilities:
+- Build high-scale C++ and Rust services for caching, consensus (Raft/Paxos), and replication.
+- Optimize Linux kernel tuning, memory allocators, network stack (eBPF, DPDK).
+- Automate cluster lifecycle orchestration, capacity planning, and live fleet rollouts.
+- Participate in on-call triage and post-incident architectural remediation.
+
+Qualifications:
+- 4+ years of systems programming with C++, Rust, or Go.
+- Deep understanding of TCP/IP, multithreading, cache coherency, and kernel tracing.
+- Experience with distributed datastores and async I/O (io_uring, epoll).`,
   },
   {
     id: "pm-amazon",
-    role: "Product Manager",
+    role: "SDE-III Architecture Bar",
     company: "Amazon",
-    type: "Full-time",
-    fileName: "amazon_product_manager.txt",
-    content: `Job Title: Technical Product Manager, Logistics Intelligence
+    companyId: "amazon",
+    tier: "Amazon L6 Bar",
+    type: "Logistics Platform",
+    fileName: "amazon_sde3_logistics.txt",
+    content: `Job Title: SDE-III, Logistics Intelligence Platforms
 Company: Amazon.com Services LLC
 Location: Seattle, WA / Hybrid
 
 About the Role:
-We are looking for a Technical Product Manager to lead AWS Fulfillment and Logistics Optimization Platforms at global scale.
+We are looking for a Principal / SDE-III to lead AWS Fulfillment and Logistics Optimization Platforms at global scale.
 
 Key Responsibilities:
-- Define product roadmaps, requirements documents (PRDs), and customer-facing service level agreements.
-- Work with distributed engineering teams to prioritize high-scale system design and event-driven architectures.
-- Analyze massive datasets using SQL, QuickSight, and customer telemetry to guide roadmap prioritization.
-- Evangelize product strategy with cross-functional leadership, operations, and design stakeholders.
+- Architect distributed event-driven systems utilizing AWS DynamoDB, SQS, SNS, and Lambda.
+- Lead architectural reviews and author Operational Excellence standards across 8 squads.
+- Drive zero-downtime database sharding and migration for petabyte-scale state machines.
+- Mentor senior engineers on distributed consensus and high availability patterns.
 
 Basic Qualifications:
-- Bachelor's degree in Engineering, Business, Computer Science or equivalent.
-- 4+ years of technical product management experience delivering high-scale software systems.
-- Strong experience with Agile roadmapping, telemetry KPIs, and Working Backwards customer planning.`,
+- Bachelor's degree in Computer Science or equivalent.
+- 5+ years of software design experience in Java, Kotlin, or Go.
+- Proven track record with large-scale distributed architectures and 24x7 mission-critical systems.`,
+  },
+  {
+    id: "oracle-cloud",
+    role: "Principal Cloud Architect",
+    company: "Oracle",
+    companyId: "oracle",
+    tier: "OCI IC4 Bar",
+    type: "Cloud Infrastructure",
+    fileName: "oracle_oci_principal.txt",
+    content: `Job Title: Principal Cloud Infrastructure Engineer
+Company: Oracle Corporation
+Location: Austin, TX / Remote
+
+About the Role:
+Architect next-generation OCI bare-metal compute, RDMA high-bandwidth networking, and autonomous database engines for AI training clusters.
+
+Key Responsibilities:
+- Develop software-defined networking (SDN) and virtualization layers for OCI Gen-2 clusters.
+- Design resilient storage backends using C/C++, NVMe-over-Fabrics, and RoCE v2.
+- Lead security compliance, multi-tenant isolation, and automated telemetry collectors.
+
+Qualifications:
+- 6+ years hands-on cloud systems development.
+- Deep expertise in Linux kernel internals, hypervisors (KVM), and distributed storage.
+- Proficiency in Python, C, and Go.`,
   },
 ];
 
@@ -102,7 +163,10 @@ interface JDSampleJobsProps {
 }
 
 export function JDSampleJobs({ onSelectSampleFile, isLoading = false }: JDSampleJobsProps) {
+  const [selectedId, setSelectedId] = useState<string | null>(null);
+
   const handleSelect = (sample: SampleJobItem) => {
+    setSelectedId(sample.id);
     const file = new File([sample.content], sample.fileName, { type: "text/plain" });
     onSelectSampleFile(file);
   };
@@ -110,56 +174,103 @@ export function JDSampleJobs({ onSelectSampleFile, isLoading = false }: JDSample
   return (
     <div
       id="sample-jobs"
-      className="w-full h-full rounded-2xl border border-[#E4E4E7] bg-white p-5 flex flex-col justify-between shadow-xs"
+      className="w-full h-full rounded-2xl border border-neutral-200/90 bg-white p-5 flex flex-col justify-between shadow-2xs hover:border-neutral-300 transition-colors"
     >
       <div>
-        <h3 className="text-sm sm:text-base font-bold text-[#141414] tracking-tight">
-          Try a Sample Job Description
-        </h3>
-        <p className="text-xs text-neutral-500 mt-0.5 mb-3.5 font-normal">
-          See how the analysis works with these examples.
+        <div className="flex items-center justify-between gap-2">
+          <div className="flex items-center gap-2">
+            <Building2 className="h-4 w-4 text-[#141414]" />
+            <h3 className="text-sm sm:text-base font-bold text-[#141414] tracking-tight">
+              Enterprise Benchmark Samples
+            </h3>
+          </div>
+          <span className="inline-flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 rounded-full bg-neutral-100 text-neutral-600 border border-neutral-200">
+            <Sparkles className="h-2.5 w-2.5 text-neutral-500" />
+            <span>5 Presets</span>
+          </span>
+        </div>
+
+        <p className="text-xs text-neutral-500 mt-1 mb-3.5 font-normal">
+          Click any role to test instant zero-shot extraction.
         </p>
 
-        <div className="space-y-2.5">
-          {SAMPLE_JOBS.map((sample) => (
-            <button
-              key={sample.id}
-              type="button"
-              disabled={isLoading}
-              onClick={() => handleSelect(sample)}
-              className={cn(
-                "w-full text-left p-3 rounded-xl border border-neutral-200/90 bg-white hover:border-neutral-900 hover:bg-neutral-50/70 active:bg-neutral-100 transition-all duration-150 flex items-center justify-between group cursor-pointer disabled:opacity-60 shadow-2xs",
-                "focus:outline-none focus:ring-2 focus:ring-neutral-400"
-              )}
-            >
-              <div className="flex items-center gap-3 min-w-0">
-                <div className="w-8 h-8 rounded-lg bg-neutral-100 border border-neutral-200 flex items-center justify-center text-neutral-700 group-hover:text-black group-hover:bg-neutral-200 transition-colors shrink-0">
-                  <FileText className="h-4 w-4" />
-                </div>
-                <div className="min-w-0">
-                  <h4 className="text-xs sm:text-sm font-bold text-[#141414] truncate group-hover:text-black transition-colors">
-                    {sample.role}
-                  </h4>
-                  <p className="text-[11px] sm:text-xs text-neutral-500 truncate flex items-center gap-1 mt-0.5">
-                    <span className="font-medium text-neutral-700">{sample.company}</span>
-                    <span>·</span>
-                    <span>{sample.type}</span>
-                  </p>
-                </div>
-              </div>
+        <div className="space-y-2">
+          {SAMPLE_JOBS.map((sample) => {
+            const isCurrent = selectedId === sample.id;
+            return (
+              <button
+                key={sample.id}
+                type="button"
+                disabled={isLoading}
+                onClick={() => handleSelect(sample)}
+                className={cn(
+                  "w-full text-left p-2.5 sm:p-3 rounded-xl border text-neutral-800 transition-all duration-150 flex items-center justify-between group cursor-pointer disabled:opacity-60 shadow-2xs",
+                  isCurrent
+                    ? "bg-[#141414] text-white border-[#141414] shadow-md shadow-black/10"
+                    : "bg-white hover:bg-neutral-50/80 border-neutral-200/90 hover:border-neutral-400"
+                )}
+              >
+                <div className="flex items-center gap-3 min-w-0">
+                  {/* Real Official Company Logo */}
+                  <div
+                    className={cn(
+                      "w-8 h-8 rounded-lg flex items-center justify-center p-1.5 shrink-0 transition-colors",
+                      isCurrent
+                        ? "bg-white/10 ring-1 ring-white/20"
+                        : "bg-neutral-100 border border-neutral-200/90 group-hover:bg-white"
+                    )}
+                  >
+                    <CompanyLogo companyId={sample.companyId} className="w-5 h-5 object-contain" />
+                  </div>
 
-              <div className="text-neutral-400 group-hover:text-black group-hover:translate-x-0.5 transition-all shrink-0 ml-2">
-                <ChevronRight className="h-4 w-4" />
-              </div>
-            </button>
-          ))}
+                  <div className="min-w-0">
+                    <h4
+                      className={cn(
+                        "text-xs sm:text-sm font-bold truncate leading-tight transition-colors",
+                        isCurrent ? "text-white" : "text-[#141414] group-hover:text-black"
+                      )}
+                    >
+                      {sample.role}
+                    </h4>
+                    <div className="flex items-center gap-1.5 mt-0.5 text-[11px] truncate">
+                      <span
+                        className={cn(
+                          "font-semibold",
+                          isCurrent ? "text-neutral-200" : "text-neutral-700"
+                        )}
+                      >
+                        {sample.company}
+                      </span>
+                      <span className={isCurrent ? "text-neutral-400" : "text-neutral-300"}>·</span>
+                      <span
+                        className={cn(
+                          "truncate font-medium",
+                          isCurrent ? "text-neutral-300" : "text-neutral-500"
+                        )}
+                      >
+                        {sample.tier}
+                      </span>
+                    </div>
+                  </div>
+                </div>
+
+                <div
+                  className={cn(
+                    "shrink-0 ml-2 transition-transform duration-200 group-hover:translate-x-0.5",
+                    isCurrent ? "text-white" : "text-neutral-400 group-hover:text-black"
+                  )}
+                >
+                  <ChevronRight className="h-4 w-4" />
+                </div>
+              </button>
+            );
+          })}
         </div>
       </div>
 
-      <div className="pt-3 border-t border-neutral-100 mt-3 text-right">
-        <span className="text-[11px] text-neutral-400">
-          Uploads sample directly to extraction engine
-        </span>
+      <div className="pt-3 border-t border-neutral-100 mt-3 flex items-center justify-between text-[11px] text-neutral-400">
+        <span>Pre-loaded FAANG specs</span>
+        <span className="font-medium text-neutral-600">Click to run</span>
       </div>
     </div>
   );

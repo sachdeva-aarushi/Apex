@@ -78,6 +78,12 @@ export default function SkillMatchPage() {
           candidateId: effectiveId,
         });
         setResult(res);
+        try {
+          localStorage.setItem("apex_skill_match_done", "true");
+          localStorage.setItem("apex_last_match_result", JSON.stringify(res));
+        } catch {
+          // ignore
+        }
       } catch (err: unknown) {
         const msg =
           err instanceof Error

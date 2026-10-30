@@ -26,13 +26,13 @@ export function GapBreakdown({ gaps }: GapBreakdownProps) {
     <div className="space-y-4">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
         <div className="flex items-center gap-2 text-[#141414] text-base font-bold">
-          <AlertTriangle className="h-4 w-4 text-[#BE185D]" />
+          <AlertTriangle className="h-4 w-4 text-amber-500" />
           <span>Identified Competency Gaps ({gaps.length})</span>
         </div>
 
         <Link
           href="/chat"
-          className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#BE185D] hover:text-[#9D174D] transition-colors"
+          className="inline-flex items-center gap-1.5 text-xs font-semibold text-neutral-700 hover:text-neutral-900 transition-colors"
         >
           <Sparkles className="h-3.5 w-3.5" />
           <span>Ask Pathly to generate a roadmap for these gaps</span>

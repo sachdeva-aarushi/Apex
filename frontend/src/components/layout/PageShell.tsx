@@ -1,6 +1,7 @@
 "use client";
 
 import React from "react";
+import { usePathname } from "next/navigation";
 import { cn } from "@/lib/utils";
 
 interface PageShellProps {
@@ -11,6 +12,7 @@ interface PageShellProps {
   className?: string;
   contentClassName?: string;
   hideBackdrop?: boolean;
+  hidePattern?: boolean;
 }
 
 export function PageShell({
@@ -21,25 +23,47 @@ export function PageShell({
   className,
   contentClassName,
   hideBackdrop = false,
+  hidePattern = false,
 }: PageShellProps) {
+  const pathname = usePathname();
+
+  // Pattern is active on all pages EXCEPT Dashboard and Pathly (/chat)
+  const isExcluded =
+    hidePattern ||
+    pathname === "/dashboard" ||
+    pathname?.startsWith("/chat") ||
+    pathname?.startsWith("/pathly");
+
   return (
     <div className={cn("relative min-h-[calc(100vh-4rem)] flex-1 overflow-x-hidden", className)}>
-      {/* ── UNIFORM SUBTLE LIGHT-GREY BACKDROP ───────────────────────────── */}
+      {/* ── UNIFORM SUBTLE BACKDROP ──────────────────────────────────────── */}
       {!hideBackdrop && (
         <div
           className="pointer-events-none absolute inset-0 z-0 select-none overflow-hidden"
           aria-hidden="true"
         >
-          {/* Soft textured gradient + fine dot-grid via CSS variables */}
+          {/* Base background fill & subtle radial gradient */}
           <div
-            className="absolute inset-0 opacity-80 dark:opacity-40"
+            className="absolute inset-0"
             style={{
               backgroundColor: "var(--page-shell-bg)",
-              backgroundImage: "var(--page-shell-gradient), var(--page-shell-dots)",
-              backgroundSize: "100% 100%, 24px 24px",
+              backgroundImage: "var(--page-shell-gradient)",
               backgroundAttachment: "fixed",
             }}
           />
+
+          {/* User Provided Diagonal Woven Basketweave Pattern Layer (All pages except Dashboard & Pathly) */}
+          {!isExcluded && (
+            <div
+              className="absolute inset-0 opacity-[0.065] dark:opacity-[0.04] dark:invert"
+              style={{
+                backgroundImage: "url('/images/woven-pattern.png')",
+                backgroundRepeat: "repeat",
+                backgroundSize: "93px 192px",
+                backgroundAttachment: "fixed",
+              }}
+            />
+          )}
 
           {/* Ambient blurred neutral radial depth glows */}
           <div className="absolute -top-24 left-1/4 h-[28rem] w-[28rem] rounded-full bg-neutral-200/40 dark:bg-neutral-800/20 blur-3xl transform-gpu" />
@@ -80,4 +104,3 @@ export function PageShell({
     </div>
   );
 }
-

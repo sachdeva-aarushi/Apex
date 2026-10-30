@@ -189,7 +189,7 @@ export function JobDiscoveryAgent({ profile }: JobDiscoveryAgentProps) {
             <Button
               onClick={handleLiveCrawl}
               disabled={isCrawling || isLoading || !profile}
-              className="rounded-xl bg-[#BE185D] hover:bg-[#9D174D] text-white text-xs font-semibold px-4 py-2.5 h-auto shadow-xs gap-2 shrink-0 disabled:opacity-50"
+              className="rounded-full bg-[#141414] hover:bg-black text-white text-xs font-semibold px-4 py-2.5 h-auto shadow-xs gap-2 shrink-0 disabled:opacity-50 cursor-pointer"
             >
               {isCrawling || isLoading ? (
                 <>
@@ -266,14 +266,14 @@ export function JobDiscoveryAgent({ profile }: JobDiscoveryAgentProps) {
               <p className="text-[10px] text-indigo-600 mt-0.5">Across all opportunities</p>
             </div>
 
-            <div className="p-3 rounded-xl bg-rose-50 border border-rose-100">
-              <span className="text-[10px] uppercase font-bold text-rose-700 tracking-wider">
+            <div className="p-3 rounded-xl bg-neutral-50 border border-neutral-200">
+              <span className="text-[10px] uppercase font-bold text-neutral-500 tracking-wider">
                 Target Positions
               </span>
-              <p className="text-xl font-black text-rose-900 mt-0.5">
+              <p className="text-xl font-black text-neutral-900 mt-0.5">
                 {stats.highMatchCount} Roles
               </p>
-              <p className="text-[10px] text-rose-600 mt-0.5">&ge; 50% match score</p>
+              <p className="text-[10px] text-neutral-500 mt-0.5">&ge; 50% match score</p>
             </div>
           </div>
         )}
@@ -290,7 +290,7 @@ export function JobDiscoveryAgent({ profile }: JobDiscoveryAgentProps) {
               placeholder="Search by role title, company, skill (e.g. Python, Docker, Go)..."
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              className="w-full pl-9 pr-3 py-1.5 text-xs text-neutral-800 placeholder:text-neutral-400 bg-neutral-50 rounded-lg border border-neutral-200 focus:outline-hidden focus:bg-white focus:border-[#BE185D] transition-colors"
+              className="w-full pl-9 pr-3 py-1.5 text-xs text-neutral-800 placeholder:text-neutral-400 bg-neutral-50 rounded-lg border border-neutral-200 focus:outline-hidden focus:bg-white focus:border-neutral-900 transition-colors"
             />
           </div>
 
@@ -325,7 +325,7 @@ export function JobDiscoveryAgent({ profile }: JobDiscoveryAgentProps) {
                 onClick={() => setSelectedSourceType("benchmark")}
                 className={`px-2.5 py-1 rounded-md text-[11px] font-semibold transition-colors ${
                   selectedSourceType === "benchmark"
-                    ? "bg-white text-[#BE185D] shadow-2xs font-bold"
+                    ? "bg-white text-[#141414] shadow-2xs font-bold"
                     : "text-neutral-500 hover:text-neutral-800"
                 }`}
               >
@@ -363,7 +363,7 @@ export function JobDiscoveryAgent({ profile }: JobDiscoveryAgentProps) {
                   onClick={() => setMinScoreFilter(opt.value)}
                   className={`px-2 py-1 rounded-md text-[11px] font-semibold transition-colors ${
                     minScoreFilter === opt.value
-                      ? "bg-white text-[#BE185D] shadow-2xs"
+                      ? "bg-white text-[#141414] shadow-2xs font-bold"
                       : "text-neutral-500 hover:text-neutral-800"
                   }`}
                 >
@@ -386,7 +386,7 @@ export function JobDiscoveryAgent({ profile }: JobDiscoveryAgentProps) {
       {/* Loading Skeleton */}
       {(isLoading || isCrawling) && (
         <div className="p-12 text-center bg-white rounded-2xl border border-neutral-200 space-y-3">
-          <Loader2 className="h-8 w-8 animate-spin text-[#BE185D] mx-auto" />
+          <Loader2 className="h-8 w-8 animate-spin text-[#141414] mx-auto" />
           <h3 className="text-sm font-bold text-neutral-800">
             Crawling Live Web for Matching Openings...
           </h3>

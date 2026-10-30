@@ -7,6 +7,7 @@ import { Header } from "@/components/layout/Header";
 import { PageWrapper } from "@/components/layout/PageWrapper";
 import { SpotlightCard } from "@/components/ui/spotlight-card";
 import { Button } from "@/components/ui/button";
+import { JDStatsBar } from "@/components/jd/JDStatsBar";
 import { JDUpload } from "@/components/jd/JDUpload";
 import { JDSampleJobs } from "@/components/jd/JDSampleJobs";
 import { JDFeatures } from "@/components/jd/JDFeatures";
@@ -16,6 +17,7 @@ import {
 } from "@/components/jd/JDRecentAnalyses";
 import { JDSkillList } from "@/components/jd/JDSkillList";
 import { JDCultureHints } from "@/components/jd/JDCultureHints";
+import { CompanyLogo } from "@/components/talent-check/CompanyLogo";
 import { useJDAnalysis } from "@/hooks/useJDAnalysis";
 import { JDExtraction } from "@/types/apex";
 import {
@@ -26,6 +28,11 @@ import {
   Download,
   RotateCcw,
   CheckCircle2,
+  Sparkles,
+  Layers,
+  Compass,
+  FileCheck2,
+  ExternalLink,
 } from "lucide-react";
 
 const STORAGE_KEY_LAST_JD = "apex_last_jd";
@@ -74,7 +81,7 @@ export default function JDAnalyticsPage() {
       fileName,
       fileType,
       jobTitle: data.job_title || "Extracted Role",
-      company: data.company_name || "Target Company",
+      company: data.company_name || "Target Organization",
       date: today,
       data,
     };
@@ -163,22 +170,44 @@ export default function JDAnalyticsPage() {
 
   return (
     <div className="flex min-h-screen bg-[var(--page-shell-bg)] text-[#141414] selection:bg-neutral-200 selection:text-black">
-      {/* ── APEX GLOBAL SIDEBAR ── */}
+      {/* APEX GLOBAL SIDEBAR */}
       <Sidebar />
 
       <div className="flex-1 flex flex-col min-w-0">
-        {/* ── APEX TOP HEADER BAR ── */}
+        {/* APEX TOP HEADER BAR */}
         <Header />
 
-        {/* ── APEX PAGE SHELL WRAPPER ── */}
+        {/* APEX PAGE SHELL WRAPPER */}
         <PageWrapper
           title="Job Description Analytics"
-          subtitle="Upload any job posting to extract categorized technical skills, experience prerequisites, and subtle workplace culture signals."
+          subtitle="Extract categorized engineering competencies, seniority prerequisites, and workplace culture signals from any job posting."
+          actions={
+            <div className="flex items-center gap-2">
+              <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-white border border-neutral-200/90 text-neutral-800 shadow-2xs">
+                <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
+                <span>12-Axis RADIX Engine</span>
+              </span>
+
+              {result && (
+                <button
+                  type="button"
+                  onClick={handleDownloadJSON}
+                  className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-neutral-100 hover:bg-neutral-200 text-neutral-800 border border-neutral-200/90 transition cursor-pointer"
+                >
+                  <Download className="h-3.5 w-3.5 text-neutral-700" />
+                  <span>Export JSON</span>
+                </button>
+              )}
+            </div>
+          }
         >
           <div className="space-y-6">
-            {/* ── ROW 1: UPLOAD AREA + SAMPLE JOBS ── */}
+            {/* ── STATS BAR (Dynamic from live result and history) ── */}
+            <JDStatsBar result={result} recentAnalyses={recentAnalyses} />
+
+            {/* ── ROW 1: INPUT CONSOLE (Dropzone/Paste) + SAMPLES ── */}
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
-              {/* Left Column: Upload Dropzone (~65%) */}
+              {/* Left Column: Upload & Paste Console (8 cols) */}
               <div className="lg:col-span-8 flex flex-col justify-center">
                 <JDUpload
                   onFileSelect={handleFileSelect}
@@ -188,7 +217,7 @@ export default function JDAnalyticsPage() {
                 />
               </div>
 
-              {/* Right Column: Try Sample Job Description (~35%) */}
+              {/* Right Column: Pre-loaded Enterprise FAANG Samples (4 cols) */}
               <div className="lg:col-span-4 flex flex-col">
                 <JDSampleJobs
                   onSelectSampleFile={handleFileSelect}
@@ -197,21 +226,18 @@ export default function JDAnalyticsPage() {
               </div>
             </div>
 
-            {/* ── ROW 2: FOUR FEATURE SUMMARIES ── */}
-            <JDFeatures />
-
-            {/* ── RESULTS SECTION (When a JD is analyzed or selected) ── */}
+            {/* ── ROW 2: EXTRACTED RESULTS SECTION (When a JD is analyzed) ── */}
             {result && (
               <div
                 ref={resultsRef}
                 className="pt-2 space-y-6 animate-fadeIn scroll-mt-24"
               >
                 {/* Results Action Bar */}
-                <div className="flex items-center justify-between pb-2 border-b border-[#E4E4E7]">
+                <div className="flex items-center justify-between pb-2 border-b border-neutral-200">
                   <div className="flex items-center gap-2">
                     <CheckCircle2 className="h-5 w-5 text-[#141414]" />
                     <h3 className="text-sm sm:text-base font-bold text-[#141414] tracking-tight">
-                      Analysis Results
+                      Extraction Results & Discipline Taxonomy
                     </h3>
                     {activeFileName && (
                       <span className="text-xs text-neutral-500 font-normal">
@@ -236,71 +262,125 @@ export default function JDAnalyticsPage() {
                       className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full border border-neutral-200 bg-white hover:bg-neutral-100 text-xs font-semibold text-neutral-800 shadow-2xs transition-colors cursor-pointer"
                     >
                       <RotateCcw className="h-3.5 w-3.5 text-neutral-600" />
-                      <span>Clear Results</span>
+                      <span>Clear Scan</span>
                     </button>
                   </div>
                 </div>
 
-                {/* Role Metadata Header Card */}
-                <SpotlightCard className="bg-white border-[#E4E4E7] shadow-xs overflow-hidden p-6 space-y-4">
-                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-                    <div className="flex items-center gap-3.5">
-                      <div className="w-12 h-12 rounded-2xl bg-neutral-100 border border-neutral-200/80 flex items-center justify-center text-[#141414] shadow-2xs shrink-0">
-                        <Briefcase className="h-5 w-5" />
-                      </div>
-                      <div>
-                        <h2 className="text-xl font-bold tracking-tight text-[#141414]">
-                          {result.job_title}
-                        </h2>
-                        {result.company_name && (
-                          <p className="text-xs text-neutral-500 flex items-center gap-1.5 mt-0.5 font-normal">
-                            <Building className="h-3.5 w-3.5 text-neutral-400" />
-                            <span className="font-semibold text-neutral-700">
-                              {result.company_name}
+                {/* Dark Starry Landscape Hero Card for Extracted Role */}
+                <SpotlightCard
+                  variant="dark"
+                  spotlightColor="rgba(255, 255, 255, 0.12)"
+                  borderColor="rgba(255, 255, 255, 0.3)"
+                  className="relative overflow-hidden p-6 sm:p-8 rounded-3xl border border-white/15 text-white shadow-2xl shadow-black/35 group"
+                >
+                  {/* Starry Night Mountain Background Film */}
+                  <div className="absolute inset-0 z-0 overflow-hidden pointer-events-none">
+                    <img
+                      src="/images/scorecards-bg.jpg"
+                      alt="Role background"
+                      className="w-full h-full object-cover filter brightness-[0.55] contrast-[1.2] group-hover:scale-102 transition-transform duration-700 ease-out"
+                    />
+                    <div className="absolute inset-0 bg-gradient-to-b from-[#080D18]/85 via-[#080D18]/70 to-[#080D18]/95" />
+                    <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_top,_var(--tw-gradient-stops))] from-white/10 via-transparent to-transparent opacity-60" />
+                  </div>
+
+                  {/* Card Content Wrapper */}
+                  <div className="relative z-1 space-y-6">
+                    <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-5">
+                      <div className="flex items-start gap-4">
+                        {/* Company Vector Logo or Fallback */}
+                        <div className="w-14 h-14 rounded-2xl bg-white/10 border border-white/20 p-2.5 flex items-center justify-center shrink-0 backdrop-blur-md shadow-xs">
+                          <CompanyLogo
+                            companyId={result.company_name || "enterprise"}
+                            className="w-8 h-8 object-contain"
+                          />
+                        </div>
+
+                        <div>
+                          <div className="flex items-center gap-2">
+                            <h2 className="text-xl sm:text-2xl font-black tracking-tight text-white">
+                              {result.job_title}
+                            </h2>
+                          </div>
+
+                          <div className="flex flex-wrap items-center gap-2 mt-1.5 text-xs">
+                            {result.company_name && (
+                              <span className="font-bold text-neutral-200 flex items-center gap-1.5">
+                                <Building className="h-3.5 w-3.5 text-neutral-300" />
+                                <span>{result.company_name}</span>
+                              </span>
+                            )}
+                            <span className="text-neutral-400">·</span>
+                            <span className="text-neutral-300 font-medium">
+                              Standardized against RADIX Bar
                             </span>
-                          </p>
+                          </div>
+                        </div>
+                      </div>
+
+                      {/* Header Badges */}
+                      <div className="flex flex-wrap items-center gap-2">
+                        {result.experience_years_required !== undefined && (
+                          <div className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-white/15 border border-white/25 text-xs font-bold text-white shadow-2xs backdrop-blur-md">
+                            <Clock className="h-3.5 w-3.5 text-white" />
+                            <span>{result.experience_years_required}+ Years Required</span>
+                          </div>
                         )}
+
+                        <div className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-white/15 border border-white/25 text-xs font-bold text-white shadow-2xs backdrop-blur-md">
+                          <Layers className="h-3.5 w-3.5 text-white" />
+                          <span>{result.skills?.length || 0} Competencies</span>
+                        </div>
                       </div>
                     </div>
 
-                    {result.experience_years_required !== undefined && (
-                      <div className="flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-neutral-100 text-xs font-semibold text-neutral-800 border border-neutral-200 w-fit shadow-2xs">
-                        <Clock className="h-3.5 w-3.5 text-neutral-700" />
-                        <span>{result.experience_years_required}+ Years Required Experience</span>
+                    {/* Raw Summary Quote */}
+                    {result.raw_summary && (
+                      <div className="p-4 rounded-2xl bg-white/10 border border-white/15 backdrop-blur-md text-xs sm:text-sm text-neutral-200 leading-relaxed font-normal italic">
+                        &ldquo;{result.raw_summary}&rdquo;
                       </div>
                     )}
-                  </div>
 
-                  {result.raw_summary && (
-                    <p className="text-xs text-neutral-600 pt-3 border-t border-[#E4E4E7] leading-relaxed italic">
-                      &ldquo;{result.raw_summary}&rdquo;
-                    </p>
-                  )}
+                    {/* Action Handoffs Bar */}
+                    <div className="flex flex-col sm:flex-row items-center justify-between gap-3 pt-3 border-t border-white/10">
+                      <p className="text-xs text-neutral-300 font-normal">
+                        Job requirements extracted and cached. Ready to run your profile benchmark?
+                      </p>
+
+                      <div className="flex items-center gap-2.5 w-full sm:w-auto">
+                        <Button
+                          onClick={() => router.push("/skill-match")}
+                          className="flex-1 sm:flex-none inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-full bg-white text-[#141414] hover:bg-neutral-100 text-xs font-bold shadow-xs transition-all cursor-pointer"
+                        >
+                          <span>Match Profile</span>
+                          <ArrowRight className="h-4 w-4" />
+                        </Button>
+
+                        <Button
+                          onClick={() => router.push("/talent-check")}
+                          className="flex-1 sm:flex-none inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-full bg-white/15 hover:bg-white/25 text-white border border-white/25 text-xs font-bold shadow-xs transition-all cursor-pointer backdrop-blur-md"
+                        >
+                          <span>Talent Check</span>
+                          <ExternalLink className="h-3.5 w-3.5" />
+                        </Button>
+                      </div>
+                    </div>
+                  </div>
                 </SpotlightCard>
 
                 {/* Culture Signals */}
                 <JDCultureHints hints={result.culture_hints} />
 
-                {/* Categorized Skills */}
+                {/* Categorized Skills Breakdown */}
                 <JDSkillList skills={result.skills} />
-
-                {/* Action Handoff Footer: Navigate to skill-match */}
-                <div className="flex flex-col sm:flex-row items-center justify-between gap-3 pt-2">
-                  <p className="text-xs text-neutral-500 font-normal">
-                    Job requirements extracted and cached. Ready to benchmark against your candidate profile?
-                  </p>
-                  <Button
-                    onClick={() => router.push("/skill-match")}
-                    className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-full bg-[#141414] hover:bg-black text-white text-xs sm:text-sm font-semibold shadow-xs transition-colors cursor-pointer"
-                  >
-                    <span>Match Against My Profile</span>
-                    <ArrowRight className="h-4 w-4" />
-                  </Button>
-                </div>
               </div>
             )}
 
-            {/* ── ROW 3: RECENT ANALYSES ── */}
+            {/* ── ROW 3: FOUR CAPABILITY HIGHLIGHT CARDS ── */}
+            <JDFeatures />
+
+            {/* ── ROW 4: RECENT ANALYSES TABLE ── */}
             <JDRecentAnalyses
               analyses={recentAnalyses}
               onSelectAnalysis={handleSelectFromHistory}

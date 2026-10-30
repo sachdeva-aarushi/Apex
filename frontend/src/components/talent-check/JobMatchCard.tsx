@@ -17,7 +17,9 @@ import {
   TrendingUp,
   Lightbulb,
   Globe,
+  Sparkles,
 } from "lucide-react";
+import { CompanyLogo } from "./CompanyLogo";
 import { WhatIfSimulatorModal } from "./WhatIfSimulatorModal";
 import { ImprovementPlanModal } from "./ImprovementPlanModal";
 
@@ -34,35 +36,32 @@ export function JobMatchCard({ evaluation, rank, candidateSkills }: JobMatchCard
   const [isSimulatorOpen, setIsSimulatorOpen] = useState(false);
   const [isPlanOpen, setIsPlanOpen] = useState(false);
 
-  // Score color helper
+  // Score color helper - Clean high-end APEX palette (NO PINK, NO PURPLE)
   const getScoreTheme = (score: number) => {
-    if (score >= 75) {
+    if (score >= 70) {
       return {
         text: "text-emerald-700",
-        badge: "bg-emerald-50 text-emerald-700 border-emerald-200",
-        border: "border-emerald-200/80",
-        ring: "ring-emerald-500",
-        rankBg: "bg-emerald-600 text-white",
-        barBg: "bg-emerald-500",
+        badge: "bg-emerald-50 text-emerald-800 border-emerald-200/90",
+        border: "border-emerald-200/90",
+        rankBg: "bg-[#141414] text-white",
+        barBg: "bg-[#141414]",
       };
     }
     if (score >= 45) {
       return {
         text: "text-amber-700",
-        badge: "bg-amber-50 text-amber-700 border-amber-200",
-        border: "border-amber-200/80",
-        ring: "ring-amber-500",
-        rankBg: "bg-amber-600 text-white",
-        barBg: "bg-amber-500",
+        badge: "bg-amber-50 text-amber-800 border-amber-200/90",
+        border: "border-amber-200/90",
+        rankBg: "bg-neutral-800 text-white",
+        barBg: "bg-neutral-800",
       };
     }
     return {
-      text: "text-rose-700",
-      badge: "bg-rose-50 text-rose-700 border-rose-200",
-      border: "border-rose-200/80",
-      ring: "ring-rose-500",
-      rankBg: "bg-rose-600 text-white",
-      barBg: "bg-rose-500",
+      text: "text-[#141414]",
+      badge: "bg-neutral-100 text-neutral-700 border-neutral-300",
+      border: "border-neutral-200/90",
+      rankBg: "bg-[#141414] text-white",
+      barBg: "bg-[#141414]",
     };
   };
 
@@ -73,28 +72,32 @@ export function JobMatchCard({ evaluation, rank, candidateSkills }: JobMatchCard
   return (
     <>
       <SpotlightCard
-        className={`p-5 rounded-2xl bg-white border ${theme.border} shadow-xs hover:shadow-md transition-all flex flex-col justify-between relative overflow-hidden`}
+        className={`p-6 rounded-3xl bg-white border ${theme.border} shadow-xs hover:shadow-md transition-all flex flex-col justify-between relative overflow-hidden group`}
       >
         <div>
-          {/* Header Row: Rank, Company Name, Portal/Crawler Badge, Match Score */}
-          <div className="flex items-start justify-between gap-3 mb-3">
+          {/* Header Row: Rank, Company Vector Logo, Badges, Match Score */}
+          <div className="flex items-start justify-between gap-3 mb-3.5">
             <div className="flex items-start gap-3">
+              {/* Rank Badge */}
               <span
-                className={`w-7 h-7 rounded-lg ${theme.rankBg} flex items-center justify-center text-xs font-bold shadow-xs shrink-0 mt-0.5`}
+                className={`w-8 h-8 rounded-xl ${theme.rankBg} flex items-center justify-center text-xs font-black shadow-xs shrink-0 mt-0.5`}
               >
                 #{rank}
               </span>
 
               <div>
                 <div className="flex items-center gap-2 flex-wrap">
-                  <h3 className="text-sm font-bold text-[#141414] flex items-center gap-1.5">
-                    <Building2 className="h-3.5 w-3.5 text-neutral-400" />
+                  {/* Company Header with Logo */}
+                  <div className="flex items-center gap-1.5 font-bold text-sm text-[#141414]">
+                    <div className="w-5 h-5 rounded-md bg-neutral-50 border border-neutral-200/80 p-0.5 flex items-center justify-center shrink-0">
+                      <CompanyLogo companyId={job.company_id || job.company} className="w-3.5 h-3.5 object-contain" />
+                    </div>
                     <span>{job.company}</span>
-                  </h3>
+                  </div>
 
-                  {/* Crawled vs Official Badge */}
+                  {/* Crawled vs Official Portal Badge */}
                   {job.is_live_crawled ? (
-                    <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-blue-50 text-blue-700 border border-blue-200/80 flex items-center gap-1">
+                    <span className="text-[10px] font-semibold px-2.5 py-0.5 rounded-full bg-blue-50 text-blue-700 border border-blue-200/80 flex items-center gap-1">
                       <Globe className="h-2.5 w-2.5" />
                       <span>Live Crawled · {job.source_website || "Web"}</span>
                     </span>
@@ -109,13 +112,13 @@ export function JobMatchCard({ evaluation, rank, candidateSkills }: JobMatchCard
                   </span>
                 </div>
 
-                <h4 className="text-base font-bold text-[#141414] mt-1 leading-snug">
+                <h4 className="text-base font-bold text-[#141414] mt-1.5 leading-snug">
                   {job.title}
                 </h4>
               </div>
             </div>
 
-            {/* Match Score Badge */}
+            {/* Match Score Badge (Clean high-contrast) */}
             <div className="text-right shrink-0">
               <div className="flex items-baseline justify-end gap-0.5">
                 <span className={`text-2xl font-black tracking-tight ${theme.text}`}>
@@ -130,28 +133,28 @@ export function JobMatchCard({ evaluation, rank, candidateSkills }: JobMatchCard
             </div>
           </div>
 
-          {/* Role Metadata: Location, Salary, Verified Link */}
-          <div className="flex flex-wrap items-center gap-3 text-xs text-neutral-500 mb-3 pb-3 border-b border-neutral-100">
+          {/* Role Metadata: Location, Employment Type, Salary, External Apply */}
+          <div className="flex flex-wrap items-center gap-3 text-xs text-neutral-500 mb-3.5 pb-3 border-b border-neutral-100">
             <span className="flex items-center gap-1">
-              <MapPin className="h-3 w-3 text-neutral-400" />
+              <MapPin className="h-3.5 w-3.5 text-neutral-400" />
               <span>{job.location}</span>
             </span>
             <span className="flex items-center gap-1">
-              <Briefcase className="h-3 w-3 text-neutral-400" />
+              <Briefcase className="h-3.5 w-3.5 text-neutral-400" />
               <span>{job.employment_type}</span>
             </span>
-            <span className="flex items-center gap-1 font-semibold text-neutral-700">
-              <DollarSign className="h-3 w-3 text-emerald-600" />
+            <span className="flex items-center gap-1 font-semibold text-neutral-800">
+              <DollarSign className="h-3.5 w-3.5 text-emerald-600" />
               <span>{job.salary_range}</span>
             </span>
             <a
               href={job.apply_url}
               target="_blank"
               rel="noopener noreferrer"
-              className="ml-auto text-xs font-semibold text-[#BE185D] hover:underline flex items-center gap-1 bg-rose-50/70 hover:bg-rose-100 px-2 py-1 rounded-md transition-colors"
+              className="ml-auto text-xs font-semibold text-neutral-900 hover:text-black hover:bg-neutral-100 flex items-center gap-1 px-2.5 py-1 rounded-full border border-neutral-200/90 bg-neutral-50 transition-colors shadow-2xs"
             >
               <span>{job.is_live_crawled ? `Apply on ${job.source_website || "Source"}` : `Apply on ${job.company}`}</span>
-              <ExternalLink className="h-3 w-3" />
+              <ExternalLink className="h-3 w-3 text-neutral-500" />
             </a>
           </div>
 
@@ -161,24 +164,24 @@ export function JobMatchCard({ evaluation, rank, candidateSkills }: JobMatchCard
           </p>
 
           {/* Match Score Progress Bar & Potential Banner */}
-          <div className="mb-4 p-3 rounded-xl bg-neutral-50/80 border border-neutral-100 space-y-2">
+          <div className="mb-4 p-3.5 rounded-2xl bg-neutral-50/70 border border-neutral-200/70 space-y-2">
             <div className="flex items-center justify-between text-xs">
-              <span className="text-neutral-500 font-medium">Profile Skill Match</span>
-              <span className="font-bold text-neutral-800">
+              <span className="text-neutral-500 font-semibold">Profile Skill Match</span>
+              <span className="font-bold text-[#141414]">
                 {matched_skills.length} of {job.required_skills.length} skills matched
               </span>
             </div>
 
-            <div className="w-full bg-neutral-200 h-2 rounded-full overflow-hidden flex">
+            <div className="w-full bg-neutral-200/80 h-2 rounded-full overflow-hidden flex">
               <div
-                className={`h-full ${theme.barBg} transition-all duration-500`}
-                style={{ width: `${Math.min(100, roundedScore)}%` }}
+                className={`h-full ${theme.barBg} rounded-full transition-all duration-500`}
+                style={{ width: `${Math.min(100, Math.max(5, roundedScore))}%` }}
               />
             </div>
 
             {roundedPotential > roundedScore && (
               <div className="flex items-center justify-between text-[11px] pt-1">
-                <span className="text-neutral-500 flex items-center gap-1">
+                <span className="text-neutral-500 flex items-center gap-1 font-medium">
                   <TrendingUp className="h-3 w-3 text-emerald-600" />
                   <span>Improvement potential:</span>
                 </span>
@@ -200,10 +203,10 @@ export function JobMatchCard({ evaluation, rank, candidateSkills }: JobMatchCard
                 {matched_skills.map((s) => (
                   <span
                     key={s.name}
-                    className="inline-flex items-center gap-1 text-[11px] font-medium px-2 py-0.5 rounded-md bg-emerald-50 text-emerald-800 border border-emerald-200/60"
+                    className="inline-flex items-center gap-1 text-[11px] font-medium px-2.5 py-0.5 rounded-md bg-emerald-50 text-emerald-800 border border-emerald-200/70"
                   >
                     <span>{s.name}</span>
-                    <span className="text-[9px] text-emerald-600 font-semibold">
+                    <span className="text-[9px] text-emerald-600 font-bold">
                       Lvl {s.candidate_level || 6}
                     </span>
                   </span>
@@ -212,21 +215,21 @@ export function JobMatchCard({ evaluation, rank, candidateSkills }: JobMatchCard
             </div>
           )}
 
-          {/* Missing Skills with Impact Badges */}
+          {/* Missing Skills with Impact Badges (Zero Pink) */}
           {missing_skills.length > 0 && (
             <div className="mb-4">
               <p className="text-[10px] uppercase font-bold text-neutral-400 tracking-wider mb-1.5 flex items-center gap-1">
-                <AlertCircle className="h-3 w-3 text-rose-500" />
+                <AlertCircle className="h-3 w-3 text-amber-600" />
                 <span>Missing Skills to Cover ({missing_skills.length})</span>
               </p>
               <div className="flex flex-wrap gap-1.5">
                 {missing_skills.slice(0, 4).map((s) => (
                   <span
                     key={s.name}
-                    className="inline-flex items-center gap-1 text-[11px] font-medium px-2 py-0.5 rounded-md bg-rose-50 text-rose-800 border border-rose-200/60"
+                    className="inline-flex items-center gap-1 text-[11px] font-medium px-2.5 py-0.5 rounded-md bg-neutral-100 text-neutral-800 border border-neutral-200"
                   >
                     <span>{s.name}</span>
-                    <span className="text-[9px] font-bold text-[#BE185D]">
+                    <span className="text-[9px] font-bold text-neutral-900 bg-white px-1 rounded shadow-2xs">
                       +{s.impact_score}%
                     </span>
                   </span>
@@ -242,29 +245,29 @@ export function JobMatchCard({ evaluation, rank, candidateSkills }: JobMatchCard
         </div>
 
         {/* Action Buttons: Simulator & Roadmap */}
-        <div className="pt-3 border-t border-neutral-100 flex items-center gap-2">
+        <div className="pt-3 border-t border-neutral-100 flex items-center gap-2.5">
           <Button
             variant="outline"
             size="sm"
             onClick={() => setIsSimulatorOpen(true)}
-            className="flex-1 rounded-xl border-neutral-200 text-xs font-semibold hover:bg-neutral-50 gap-1.5 h-8 text-[#141414]"
+            className="flex-1 rounded-full border-neutral-200 hover:bg-neutral-100 text-xs font-semibold gap-1.5 h-9 text-[#141414] cursor-pointer shadow-2xs active:scale-98"
           >
-            <Sliders className="h-3.5 w-3.5 text-[#BE185D]" />
+            <Sliders className="h-3.5 w-3.5 text-[#141414]" />
             <span>Simulate Improvements</span>
           </Button>
 
           <Button
             size="sm"
             onClick={() => setIsPlanOpen(true)}
-            className="flex-1 rounded-xl bg-[#141414] hover:bg-neutral-800 text-white text-xs font-semibold gap-1.5 h-8 shadow-xs"
+            className="flex-1 rounded-full bg-[#141414] hover:bg-black text-white text-xs font-semibold gap-1.5 h-9 shadow-xs cursor-pointer active:scale-98"
           >
-            <Lightbulb className="h-3.5 w-3.5 text-amber-300" />
+            <Lightbulb className="h-3.5 w-3.5 text-amber-400" />
             <span>Action Roadmap</span>
           </Button>
         </div>
       </SpotlightCard>
 
-      {/* What-If Simulator Modal */}
+      {/* What-If Simulator Modal (Mounted via Portal) */}
       <WhatIfSimulatorModal
         isOpen={isSimulatorOpen}
         onClose={() => setIsSimulatorOpen(false)}
@@ -276,7 +279,7 @@ export function JobMatchCard({ evaluation, rank, candidateSkills }: JobMatchCard
         missingSkills={missing_skills}
       />
 
-      {/* Actionable Improvement Roadmap Modal */}
+      {/* Actionable Improvement Roadmap Modal (Mounted via Portal) */}
       <ImprovementPlanModal
         isOpen={isPlanOpen}
         onClose={() => setIsPlanOpen(false)}
