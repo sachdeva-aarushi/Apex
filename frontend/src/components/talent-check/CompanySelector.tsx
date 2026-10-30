@@ -93,15 +93,17 @@ export function CompanySelector({
       {/* Quick Select Company Chips */}
       <div className="grid grid-cols-2 sm:grid-cols-5 gap-2">
         {companies.slice(0, 5).map((c) => {
-          const isSelected = c.id === selectedCompanyId;
-          const meta = COMPANY_BENCHMARK_META[c.id];
+          const compId = c.id || c.company_id;
+          const compName = c.name || c.company_name || compId;
+          const isSelected = compId === selectedCompanyId;
+          const meta = compId ? COMPANY_BENCHMARK_META[compId] : undefined;
 
           return (
             <button
-              key={c.id}
+              key={compId}
               type="button"
               disabled={isLoading}
-              onClick={() => onSelect(c.id)}
+              onClick={() => onSelect(compId)}
               className={`group relative flex items-center gap-2.5 p-2.5 rounded-xl border text-left transition-all duration-200 cursor-pointer ${
                 isSelected
                   ? "bg-[#141414] text-white border-[#141414] shadow-md shadow-black/10 scale-[1.02]"
@@ -116,12 +118,12 @@ export function CompanySelector({
                     : "bg-white border border-neutral-200/90 shadow-2xs group-hover:border-neutral-300"
                 }`}
               >
-                <CompanyLogo companyId={c.id} className="w-5 h-5 object-contain shrink-0" />
+                <CompanyLogo companyId={compId} className="w-5 h-5 object-contain shrink-0" />
               </div>
 
               <div className="min-w-0 flex-1">
                 <p className="text-xs font-bold truncate leading-tight">
-                  {c.name.replace(" LLC", "").replace(" Corporation", "").replace(" Platforms, Inc.", "").replace(".com, Inc.", "")}
+                  {compName.replace(" LLC", "").replace(" Corporation", "").replace(" Platforms, Inc.", "").replace(".com, Inc.", "")}
                 </p>
                 <p
                   className={`text-[10px] truncate font-medium ${

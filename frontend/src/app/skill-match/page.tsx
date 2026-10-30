@@ -1,542 +1,559 @@
 "use client";
 
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useCallback, useRef } from "react";
 import Link from "next/link";
-import { useQuery } from "@tanstack/react-query";
 import { Sidebar } from "@/components/layout/Sidebar";
 import { Header } from "@/components/layout/Header";
 import { PageShell } from "@/components/layout/PageShell";
-import { CompactStepper } from "@/components/skill-match/CompactStepper";
-import { SemanticSimilarityBar } from "@/components/skill-match/SemanticSimilarityBar";
+import { ReadinessRadar } from "@/components/talent-check/ReadinessRadar";
+import { GapBreakdown } from "@/components/talent-check/GapBreakdown";
+import { MatchedSkillsList } from "@/components/skill-match/MatchedSkillsList";
+import { MissingSkillsList } from "@/components/skill-match/MissingSkillsList";
 import { RemediationRoadmapCards } from "@/components/skill-match/RemediationRoadmapCards";
-import { SkillMatchSkeleton } from "@/components/skill-match/SkillMatchSkeleton";
-import { ProfileReadinessRing } from "@/components/dashboard/ProfileReadinessRing";
-import { MATCHING_CONFIG } from "@/config/matching";
-import { api } from "@/lib/api";
+import { useSkillMatch } from "@/hooks/useSkillMatch";
 import { useAuth } from "@/hooks/useAuth";
+import { api } from "@/lib/api";
 import { Button } from "@/components/ui/button";
-import { Skill, SkillMatchResult, CompanyOption } from "@/types/apex";
+import { SpotlightCard } from "@/components/ui/spotlight-card";
 import {
+  Skill,
+  SkillMatchResult,
+  SkillGapItem,
+  JDExtraction,
+  CandidateProfile,
+} from "@/types/apex";
+import {
+  Briefcase,
+  User,
   Sparkles,
   Loader2,
   AlertCircle,
-  Building2,
-  Briefcase,
-  Layers,
   CheckCircle2,
-  Lock,
   ArrowRight,
+  UploadCloud,
+  FileText,
+  Target,
   RefreshCw,
-  Cpu,
 } from "lucide-react";
-
-const BENCHMARK_COMPANY_SKILLS: Record<string, Skill[]> = {
-  google: [
-    { name: "Python", category: "COD", confidence: 1.0 },
-    { name: "Distributed Systems", category: "SYSD", confidence: 1.0 },
-    { name: "Kubernetes", category: "CLOUD", confidence: 1.0 },
-    { name: "Algorithms", category: "DSA", confidence: 1.0 },
-    { name: "System Design", category: "SYSD", confidence: 1.0 },
-    { name: "Go", category: "COD", confidence: 1.0 },
-    { name: "Computer Networking", category: "NETW", confidence: 1.0 },
-    { name: "Operating Systems", category: "OS", confidence: 1.0 },
-  ],
-  microsoft: [
-    { name: "C#", category: "COD", confidence: 1.0 },
-    { name: "Azure", category: "CLOUD", confidence: 1.0 },
-    { name: "REST APIs", category: "SWE", confidence: 1.0 },
-    { name: "SQL", category: "SQL", confidence: 1.0 },
-    { name: "Object-Oriented Design", category: "OOD", confidence: 1.0 },
-    { name: "CI/CD", category: "SWE", confidence: 1.0 },
-    { name: "Algorithms", category: "DSA", confidence: 1.0 },
-  ],
-  oracle: [
-    { name: "Java", category: "COD", confidence: 1.0 },
-    { name: "SQL", category: "SQL", confidence: 1.0 },
-    { name: "OCI", category: "CLOUD", confidence: 1.0 },
-    { name: "REST APIs", category: "SWE", confidence: 1.0 },
-    { name: "Linux", category: "OS", confidence: 1.0 },
-    { name: "Computer Networking", category: "NETW", confidence: 1.0 },
-    { name: "Object-Oriented Design", category: "OOD", confidence: 1.0 },
-  ],
-  amazon: [
-    { name: "Java", category: "COD", confidence: 1.0 },
-    { name: "AWS", category: "CLOUD", confidence: 1.0 },
-    { name: "Distributed Systems", category: "SYSD", confidence: 1.0 },
-    { name: "DynamoDB", category: "SQL", confidence: 1.0 },
-    { name: "Algorithms", category: "DSA", confidence: 1.0 },
-    { name: "System Design", category: "SYSD", confidence: 1.0 },
-    { name: "Object-Oriented Design", category: "OOD", confidence: 1.0 },
-  ],
-  meta: [
-    { name: "Python", category: "COD", confidence: 1.0 },
-    { name: "C++", category: "COD", confidence: 1.0 },
-    { name: "Distributed Systems", category: "SYSD", confidence: 1.0 },
-    { name: "Algorithms", category: "DSA", confidence: 1.0 },
-    { name: "System Design", category: "SYSD", confidence: 1.0 },
-    { name: "GraphQL", category: "SWE", confidence: 1.0 },
-    { name: "Machine Learning", category: "AI", confidence: 1.0 },
-  ],
-};
 
 export default function SkillMatchPage() {
   const { candidateId: authCandidateId } = useAuth();
-  const [candidateId, setCandidateId] = useState(authCandidateId || "demo-candidate-123e4567-e89b");
+  const { runMatch, isMatching } = useSkillMatch();
 
-  // Profile Calibration State (Loaded from localStorage/state with real values)
-  const [storedProfile, setStoredProfile] = useState<Record<string, unknown> | null>(null);
-  const [customJd, setCustomJd] = useState<{ job_title?: string; company_name?: string; skills?: Skill[] } | null>(null);
+  // State for loaded entities from localStorage
+  const [jdData, setJdData] = useState<JDExtraction | null>(null);
+  const [profileData, setProfileData] = useState<CandidateProfile | null>(null);
 
-  // Target Role Selection
-  const [selectedTargetId, setSelectedTargetId] = useState<string>("google");
-
-  // Matching Execution State (Only set after explicit user action)
+  // Match result state
   const [result, setResult] = useState<SkillMatchResult | null>(null);
-  const [isMatching, setIsMatching] = useState(false);
-  const [actionError, setActionError] = useState<string | null>(null);
+  const [matchError, setMatchError] = useState<string | null>(null);
 
-  // Fetch target benchmark companies from API
-  const { data: companiesData, isLoading: isLoadingCompanies } = useQuery<CompanyOption[], Error>({
-    queryKey: ["companies"],
-    queryFn: () => api.getCompanies(),
-  });
+  // Direct upload dropzone state
+  const [isUploadingJd, setIsUploadingJd] = useState(false);
+  const [uploadError, setUploadError] = useState<string | null>(null);
+  const [showUploadZone, setShowUploadZone] = useState(false);
+  const fileInputRef = useRef<HTMLInputElement | null>(null);
 
-  const companiesList = companiesData && companiesData.length > 0
-    ? companiesData
-    : [
-        { company_id: "google", company_name: "Google LLC" },
-        { company_id: "microsoft", company_name: "Microsoft Corporation" },
-        { company_id: "oracle", company_name: "Oracle Corporation" },
-        { company_id: "amazon", company_name: "Amazon.com Inc" },
-        { company_id: "meta", company_name: "Meta Platforms Inc" },
-      ];
+  // Core match runner
+  const executeMatch = useCallback(
+    async (profile: CandidateProfile, jd: JDExtraction) => {
+      const candidateSkills: Skill[] = profile.skills || [];
+      const jdSkills: Skill[] = jd.skills || [];
 
-  useEffect(() => {
-    const cid = localStorage.getItem("apex_candidate_id");
-    if (cid) setCandidateId(cid);
-
-    try {
-      const raw = localStorage.getItem("apex_profile");
-      if (raw) setStoredProfile(JSON.parse(raw));
-
-      const rawJd = localStorage.getItem("apex_last_jd");
-      if (rawJd) setCustomJd(JSON.parse(rawJd));
-    } catch {
-      // ignore JSON parse error
-    }
-  }, []);
-
-  // Compute real profile calibration percentage
-  const profileObj = storedProfile as any;
-  const candidateSkills: Skill[] = Array.isArray(profileObj?.skills) ? profileObj.skills : [];
-  const hasSkills = candidateSkills.length > 0;
-  const hasName = Boolean(profileObj?.name || profileObj?.contact_info?.name);
-  const hasSummary = Boolean(profileObj?.summary);
-  const hasExp =
-    (Array.isArray(profileObj?.work_experience) && profileObj.work_experience.length > 0) ||
-    (typeof profileObj?.experience_years === "number" && profileObj.experience_years > 0);
-
-  const completedPillarsCount = [hasSkills, hasName, hasSummary, hasExp].filter(Boolean).length;
-  const profileCalibration = Math.round((completedPillarsCount / 4) * 100);
-
-  // Gated condition: profile calibration is 0% or candidate skills are missing
-  const isGated = profileCalibration === 0 || !hasSkills;
-
-  // Resolve target company name and role title
-  const isCustomSelected = selectedTargetId === "custom" && Boolean(customJd);
-  const currentCompanyObj = companiesList.find((c) => c.company_id === selectedTargetId) || companiesList[0];
-  const companyDisplayName = isCustomSelected
-    ? customJd?.company_name || "Custom Upload"
-    : currentCompanyObj.company_name;
-  const roleDisplayName = isCustomSelected
-    ? customJd?.job_title || "Target Software Engineer"
-    : "Software Engineer Benchmark";
-
-  const handleRunMatch = async () => {
-    if (isGated) return;
-
-    setIsMatching(true);
-    setActionError(null);
-
-    try {
-      // Determine JD skills from custom upload or benchmark company mapping
-      let targetJdSkills: Skill[] = [];
-      if (isCustomSelected && customJd?.skills && customJd.skills.length > 0) {
-        targetJdSkills = customJd.skills;
-      } else {
-        targetJdSkills = BENCHMARK_COMPANY_SKILLS[selectedTargetId] || BENCHMARK_COMPANY_SKILLS.google;
+      if (candidateSkills.length === 0 || jdSkills.length === 0) {
+        return;
       }
 
-      const matchRes = await api.runSkillMatch(candidateSkills, targetJdSkills, candidateId);
-      setResult(matchRes);
-    } catch (err: any) {
-      console.error("Skill Match API call failed:", err);
-      setActionError("Couldn't reach the matching service. Verify that the backend is active at http://localhost:8000.");
+      setMatchError(null);
+      try {
+        const effectiveId =
+          profile.candidate_id ||
+          profile.id ||
+          authCandidateId ||
+          "demo-candidate-123e4567-e89b";
+
+        const res = await runMatch({
+          candidateSkills,
+          jdSkills,
+          candidateId: effectiveId,
+        });
+        setResult(res);
+      } catch (err: unknown) {
+        const msg =
+          err instanceof Error
+            ? err.message
+            : "Failed to compute skill match against Job Description.";
+        setMatchError(msg);
+      }
+    },
+    [authCandidateId, runMatch]
+  );
+
+  // On mount: load from localStorage and auto-run match if both are available
+  useEffect(() => {
+    let loadedJd: JDExtraction | null = null;
+    let loadedProfile: CandidateProfile | null = null;
+
+    try {
+      const rawJd = localStorage.getItem("apex_last_jd");
+      if (rawJd) {
+        loadedJd = JSON.parse(rawJd) as JDExtraction;
+        setJdData(loadedJd);
+      }
+
+      const rawProf = localStorage.getItem("apex_profile");
+      if (rawProf) {
+        loadedProfile = JSON.parse(rawProf) as CandidateProfile;
+        setProfileData(loadedProfile);
+      }
+    } catch {
+      // ignore JSON parse or storage errors
+    }
+
+    if (
+      loadedJd?.skills &&
+      loadedJd.skills.length > 0 &&
+      loadedProfile?.skills &&
+      loadedProfile.skills.length > 0
+    ) {
+      void executeMatch(loadedProfile, loadedJd);
+    }
+  }, [executeMatch]);
+
+  // Handle direct file upload
+  const handleDirectJdUpload = async (file: File) => {
+    setIsUploadingJd(true);
+    setUploadError(null);
+    try {
+      const parsed = await api.uploadJD(file);
+      setJdData(parsed);
+      try {
+        localStorage.setItem("apex_last_jd", JSON.stringify(parsed));
+      } catch {
+        // ignore storage error
+      }
+      setShowUploadZone(false);
+
+      if (profileData && profileData.skills && profileData.skills.length > 0) {
+        void executeMatch(profileData, parsed);
+      }
+    } catch (err: unknown) {
+      const msg =
+        err instanceof Error ? err.message : "Failed to parse job description.";
+      setUploadError(msg);
     } finally {
-      setIsMatching(false);
+      setIsUploadingJd(false);
     }
   };
 
+  const handleManualRunMatch = () => {
+    if (profileData && jdData) {
+      void executeMatch(profileData, jdData);
+    }
+  };
+
+  // Extract display variables
+  const hasJd = Boolean(jdData && jdData.skills && jdData.skills.length > 0);
+  const hasProfile = Boolean(
+    profileData && profileData.skills && profileData.skills.length > 0
+  );
+
+  const candidateName =
+    profileData?.name ||
+    (profileData as unknown as { contact_info?: { name?: string } })
+      ?.contact_info?.name ||
+    "Candidate";
+
+  const jdTitle = jdData?.job_title || "Job Description";
+  const jdCompany = jdData?.company_name || "Target Role";
+
+  // Compute gaps from radar_data where gap < 0 for GapBreakdown
+  const gapsFromRadar: SkillGapItem[] = (result?.radar_data || [])
+    .filter((r) => r.gap < 0)
+    .map((r) => ({
+      category_code: r.category_id,
+      category: r.category_name || r.category_id,
+      required_level: Math.round(r.company_benchmark),
+      candidate_level: Math.round(r.candidate_score),
+      current_level: Math.round(r.candidate_score),
+      gap: true,
+      gap_magnitude: Math.abs(Math.round(r.gap)),
+      gap_delta: Math.round(r.gap),
+      study_topics:
+        (result?.study_topics && result.study_topics[r.category_id]) || [],
+    }));
+
   return (
-    <div className="flex min-h-screen bg-[var(--page-shell-bg)] text-[#141414] dark:text-neutral-100 selection:bg-neutral-200 selection:text-black">
+    <div className="flex min-h-screen bg-[var(--page-shell-bg)] text-[#141414] selection:bg-rose-200 selection:text-black">
       <Sidebar />
 
-      <div className="flex-1 flex flex-col min-w-0">
+      <div className="flex min-w-0 flex-1 flex-col">
         <Header />
 
         <PageShell
           title="Skill Match"
-          subtitle="Evaluate candidate competency alignment against target benchmark requirements via two-pass canonical and semantic vector projection."
+          subtitle="Compare your profile against any job description"
           actions={
-            !isGated ? (
+            <div className="flex items-center gap-2">
               <Button
-                onClick={handleRunMatch}
-                disabled={isMatching}
-                className="gap-2 bg-[#141414] hover:bg-neutral-800 text-white shadow-xs h-10 px-5 font-semibold rounded-full text-xs sm:text-sm transition-all active:scale-95 disabled:opacity-50 dark:bg-white dark:text-[#141414] dark:hover:bg-neutral-200"
-                aria-label="Run Semantic Alignment"
+                variant="outline"
+                size="sm"
+                onClick={() => setShowUploadZone((prev) => !prev)}
+                className="gap-2 rounded-full border-neutral-200 text-xs font-semibold hover:bg-neutral-100"
+              >
+                <UploadCloud className="h-3.5 w-3.5" />
+                <span>{showUploadZone ? "Hide Dropzone" : "Upload Different JD"}</span>
+              </Button>
+            </div>
+          }
+        >
+          <div className="space-y-6">
+            {/* Optional Collapsible JD Direct Upload Dropzone */}
+            {showUploadZone && (
+              <SpotlightCard className="p-6 rounded-2xl bg-white border border-[#E4E4E7] shadow-sm animate-fadeIn">
+                <div className="flex items-center justify-between pb-3 mb-3 border-b border-neutral-100">
+                  <div className="flex items-center gap-2">
+                    <UploadCloud className="h-4 w-4 text-[#BE185D]" />
+                    <h3 className="text-sm font-bold text-[#141414]">
+                      Upload Job Description File
+                    </h3>
+                  </div>
+                  <span className="text-[11px] text-neutral-400">
+                    PDF, DOCX, or TXT
+                  </span>
+                </div>
+
+                <div
+                  onClick={() => fileInputRef.current?.click()}
+                  className="cursor-pointer border-2 border-dashed border-neutral-200 hover:border-black/40 rounded-xl p-6 text-center space-y-2 transition-colors bg-neutral-50/50"
+                >
+                  <input
+                    ref={fileInputRef}
+                    type="file"
+                    accept=".pdf,.docx,.txt"
+                    className="hidden"
+                    onChange={(e) => {
+                      const file = e.target.files?.[0];
+                      if (file) void handleDirectJdUpload(file);
+                    }}
+                  />
+                  {isUploadingJd ? (
+                    <div className="flex items-center justify-center gap-2 text-xs text-neutral-700 py-4">
+                      <Loader2 className="h-4 w-4 animate-spin" />
+                      <span>Parsing Job Description Requirements...</span>
+                    </div>
+                  ) : (
+                    <>
+                      <FileText className="h-6 w-6 text-neutral-400 mx-auto" />
+                      <p className="text-xs font-semibold text-[#141414]">
+                        Click to select or drop a JD file here
+                      </p>
+                      <p className="text-[11px] text-neutral-400">
+                        Extracts technical requirements and benchmark levels automatically.
+                      </p>
+                    </>
+                  )}
+                </div>
+
+                {uploadError && (
+                  <p className="text-xs text-rose-600 mt-2 font-medium flex items-center gap-1.5">
+                    <AlertCircle className="h-3.5 w-3.5 shrink-0" />
+                    <span>{uploadError}</span>
+                  </p>
+                )}
+              </SpotlightCard>
+            )}
+
+            {/* ── 2. TWO-COLUMN INPUT ROW ───────────────────────────────────── */}
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              {/* Left: JD Status Card */}
+              <SpotlightCard className="p-5 sm:p-6 rounded-2xl bg-white border border-[#E4E4E7] shadow-xs flex flex-col justify-between">
+                <div className="space-y-3">
+                  <div className="flex items-center justify-between border-b border-neutral-100 pb-2.5">
+                    <span className="text-[10px] font-bold uppercase tracking-wider text-neutral-400 flex items-center gap-1.5">
+                      <Briefcase className="h-3.5 w-3.5 text-[#141414]" />
+                      Target Job Description
+                    </span>
+                    {hasJd && (
+                      <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">
+                        <CheckCircle2 className="h-3 w-3" />
+                        Active
+                      </span>
+                    )}
+                  </div>
+
+                  {hasJd ? (
+                    <div className="space-y-1">
+                      <h3 className="text-base font-bold text-[#141414] leading-tight">
+                        JD Loaded: {jdTitle}
+                      </h3>
+                      <p className="text-xs text-neutral-600">
+                        at <span className="font-semibold">{jdCompany}</span> &bull;{" "}
+                        {jdData?.skills.length || 0} required skills extracted
+                      </p>
+                    </div>
+                  ) : (
+                    <div className="space-y-1">
+                      <h3 className="text-sm font-bold text-[#141414]">
+                        No JD loaded
+                      </h3>
+                      <p className="text-xs text-neutral-500">
+                        Upload a job description to evaluate your skill readiness.
+                      </p>
+                    </div>
+                  )}
+                </div>
+
+                <div className="pt-4 mt-2">
+                  {hasJd ? (
+                    <Link
+                      href="/jd-analytics"
+                      className="inline-flex items-center gap-1.5 text-xs font-semibold text-neutral-700 hover:text-black transition"
+                    >
+                      <span>View Full JD Breakdown in Analytics</span>
+                      <ArrowRight className="h-3.5 w-3.5" />
+                    </Link>
+                  ) : (
+                    <Link href="/jd-analytics">
+                      <Button
+                        size="sm"
+                        className="w-full sm:w-auto gap-2 bg-[#141414] hover:bg-black text-white text-xs font-semibold rounded-full px-5"
+                      >
+                        <span>Go to JD Analytics</span>
+                        <ArrowRight className="h-3.5 w-3.5" />
+                      </Button>
+                    </Link>
+                  )}
+                </div>
+              </SpotlightCard>
+
+              {/* Right: Profile Status Card */}
+              <SpotlightCard className="p-5 sm:p-6 rounded-2xl bg-white border border-[#E4E4E7] shadow-xs flex flex-col justify-between">
+                <div className="space-y-3">
+                  <div className="flex items-center justify-between border-b border-neutral-100 pb-2.5">
+                    <span className="text-[10px] font-bold uppercase tracking-wider text-neutral-400 flex items-center gap-1.5">
+                      <User className="h-3.5 w-3.5 text-[#141414]" />
+                      Candidate Identity
+                    </span>
+                    {hasProfile && (
+                      <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">
+                        <CheckCircle2 className="h-3 w-3" />
+                        Calibrated
+                      </span>
+                    )}
+                  </div>
+
+                  {hasProfile ? (
+                    <div className="space-y-1">
+                      <h3 className="text-base font-bold text-[#141414] leading-tight">
+                        Profile: {candidateName}
+                      </h3>
+                      <p className="text-xs text-neutral-600">
+                        {profileData?.skills?.length || 0} verified skills &bull;{" "}
+                        {profileData?.headline || "Software Engineer"}
+                      </p>
+                    </div>
+                  ) : (
+                    <div className="space-y-1">
+                      <h3 className="text-sm font-bold text-[#141414]">
+                        No profile found
+                      </h3>
+                      <p className="text-xs text-neutral-500">
+                        Upload your resume to calibrate skills and extract experience.
+                      </p>
+                    </div>
+                  )}
+                </div>
+
+                <div className="pt-4 mt-2">
+                  {hasProfile ? (
+                    <Link
+                      href="/profile"
+                      className="inline-flex items-center gap-1.5 text-xs font-semibold text-neutral-700 hover:text-black transition"
+                    >
+                      <span>Manage Skills in Profile Builder</span>
+                      <ArrowRight className="h-3.5 w-3.5" />
+                    </Link>
+                  ) : (
+                    <Link href="/resume-parser">
+                      <Button
+                        size="sm"
+                        className="w-full sm:w-auto gap-2 bg-[#141414] hover:bg-black text-white text-xs font-semibold rounded-full px-5"
+                      >
+                        <span>Upload Resume First</span>
+                        <ArrowRight className="h-3.5 w-3.5" />
+                      </Button>
+                    </Link>
+                  )}
+                </div>
+              </SpotlightCard>
+            </div>
+
+            {/* ── 3. RUN MATCH BUTTON ───────────────────────────────────────── */}
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-4 rounded-2xl bg-white border border-[#E4E4E7] shadow-xs">
+              <div className="text-xs text-neutral-600 font-medium">
+                {hasJd && hasProfile ? (
+                  <span>
+                    Ready to compute two-pass semantic alignment and 12-axis competency readiness.
+                  </span>
+                ) : (
+                  <span className="text-amber-800 flex items-center gap-1.5">
+                    <AlertCircle className="h-3.5 w-3.5 shrink-0" />
+                    Please ensure both a Job Description and a Candidate Profile are loaded.
+                  </span>
+                )}
+              </div>
+
+              <Button
+                onClick={handleManualRunMatch}
+                disabled={!hasJd || !hasProfile || isMatching}
+                className="gap-2 bg-[#BE185D] hover:bg-[#9D174D] text-white shadow-md shadow-pink-900/15 h-10 px-7 font-bold rounded-full transition-all duration-200 active:scale-95 cursor-pointer disabled:opacity-50 shrink-0"
               >
                 {isMatching ? (
                   <>
-                    <Loader2 className="h-4 w-4 animate-spin text-current" />
+                    <Loader2 className="h-4 w-4 animate-spin text-white" />
                     <span>Computing Alignment...</span>
                   </>
                 ) : (
                   <>
                     <Sparkles className="h-4 w-4" />
-                    <span>Run Semantic Alignment</span>
+                    <span>Run Match</span>
                   </>
                 )}
               </Button>
-            ) : (
-              <Link href="/profile">
-                <Button
-                  variant="outline"
-                  className="gap-2 text-xs font-semibold rounded-full border-neutral-300 dark:border-neutral-700 hover:bg-neutral-100 dark:hover:bg-neutral-800"
-                >
-                  <Lock className="h-3.5 w-3.5" />
-                  <span>Complete Profile to Run</span>
-                </Button>
-              </Link>
-            )
-          }
-        >
-          <div className="space-y-6">
-            {/* ── 1. COMPACT TARGET ROLE CONTROL CARD ───────────────────────── */}
-            <div className="rounded-2xl border border-[#E4E4E7] bg-white p-5 sm:p-6 shadow-xs space-y-4 dark:border-neutral-800 dark:bg-neutral-900">
-              <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-5">
-                <div className="space-y-2 flex-1 min-w-0">
-                  <div className="flex items-center gap-2">
-                    <span className="text-[10px] font-bold uppercase tracking-wider text-neutral-400 dark:text-neutral-500">
-                      Target Benchmark Role
-                    </span>
-                    <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-neutral-100 text-neutral-700 dark:bg-neutral-800 dark:text-neutral-300 border border-neutral-200 dark:border-neutral-700">
-                      API Sourced
-                    </span>
-                  </div>
-
-                  {/* Accessible Keyboard-Navigable Dropdown populated from API */}
-                  <div className="w-full max-w-xl">
-                    <label htmlFor="target-role-select" className="sr-only">
-                      Select Target Role
-                    </label>
-                    <select
-                      id="target-role-select"
-                      value={selectedTargetId}
-                      onChange={(e) => {
-                        setSelectedTargetId(e.target.value);
-                        setResult(null); // Reset result view on role change
-                      }}
-                      disabled={isMatching}
-                      className="bg-[#F4F4F5] dark:bg-neutral-800 border border-[#E4E4E7] dark:border-neutral-700 text-[#141414] dark:text-white font-medium rounded-xl px-4 h-11 text-xs sm:text-sm w-full transition-all focus:border-neutral-900 focus:ring-1 focus:ring-black dark:focus:border-white dark:focus:ring-white outline-none cursor-pointer"
-                    >
-                      {customJd && (
-                        <option value="custom" className="bg-white dark:bg-neutral-900 text-[#141414] dark:text-white">
-                          Custom Upload: {customJd.job_title || "Analyzed JD"} ({customJd.company_name || "Enterprise"})
-                        </option>
-                      )}
-                      {companiesList.map((company) => (
-                        <option
-                          key={company.company_id}
-                          value={company.company_id}
-                          className="bg-white dark:bg-neutral-900 text-[#141414] dark:text-white"
-                        >
-                          {company.company_name} — Software Engineer Benchmark
-                        </option>
-                      ))}
-                    </select>
-                  </div>
-
-                  {/* Factual Info Chips for Company, Role, and Pipeline */}
-                  <div className="flex flex-wrap items-center gap-2 pt-1 text-xs">
-                    <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-neutral-100 text-[#141414] border border-neutral-200 dark:bg-neutral-800 dark:text-neutral-200 dark:border-neutral-700 font-medium">
-                      <Building2 className="h-3.5 w-3.5 text-neutral-500" />
-                      <span>
-                        Company: <strong>{companyDisplayName}</strong>
-                      </span>
-                    </span>
-
-                    <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-neutral-100 text-[#141414] border border-neutral-200 dark:bg-neutral-800 dark:text-neutral-200 dark:border-neutral-700 font-medium">
-                      <Briefcase className="h-3.5 w-3.5 text-neutral-500" />
-                      <span>
-                        Role: <strong>{roleDisplayName}</strong>
-                      </span>
-                    </span>
-
-                    <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-neutral-100 text-neutral-700 border border-neutral-200 dark:bg-neutral-800 dark:text-neutral-300 dark:border-neutral-700">
-                      <Layers className="h-3.5 w-3.5 text-neutral-400" />
-                      <span>Two-Pass Pipeline (Exact + Vector)</span>
-                    </span>
-                  </div>
-                </div>
-              </div>
             </div>
 
-            {/* ── 2. COMPACT STEPPER ────────────────────────────────────────── */}
-            <CompactStepper />
-
-            {/* ── 3. STATE HANDLING: GATED, LOADING, ERROR, EMPTY, SUCCESS ──── */}
-
-            {/* GATED STATE: Profile Calibration is 0% or Skills Missing */}
-            {isGated && (
-              <div className="rounded-2xl border border-amber-200 bg-amber-50/70 p-6 sm:p-8 dark:border-amber-900/60 dark:bg-amber-950/20 text-center space-y-4">
-                <div className="w-12 h-12 rounded-2xl bg-amber-100 text-amber-800 dark:bg-amber-900/60 dark:text-amber-300 flex items-center justify-center mx-auto shadow-xs">
-                  <Lock className="h-6 w-6" />
-                </div>
-                <div className="space-y-1.5 max-w-md mx-auto">
-                  <h3 className="text-base font-bold text-amber-950 dark:text-amber-200">
-                    Complete your profile to run matching
-                  </h3>
-                  <p className="text-xs text-amber-800/90 dark:text-amber-300/80 leading-relaxed font-normal">
-                    Your candidate profile has 0% readiness signals. Upload a resume or configure self-assessed technical skills to evaluate alignment against enterprise benchmarks.
-                  </p>
-                </div>
-                <div className="flex flex-wrap items-center justify-center gap-3 pt-1">
-                  <Link href="/profile">
-                    <Button className="gap-2 bg-[#141414] text-white hover:bg-neutral-800 dark:bg-white dark:text-[#141414] rounded-full text-xs px-5 h-9 font-semibold">
-                      <span>Calibrate Profile</span>
-                      <ArrowRight className="h-3.5 w-3.5" />
-                    </Button>
-                  </Link>
-                  <Link href="/resume-parser">
-                    <Button variant="outline" className="text-xs rounded-full border-amber-300 dark:border-amber-800 text-amber-900 dark:text-amber-200 hover:bg-amber-100/70 h-9">
-                      Upload Resume
-                    </Button>
-                  </Link>
-                </div>
-              </div>
-            )}
-
-            {/* LOADING STATE: Skeleton Shimmer Placeholders */}
-            {!isGated && isMatching && <SkillMatchSkeleton />}
-
-            {/* ERROR STATE: Displayed strictly inside results area after user action */}
-            {!isGated && !isMatching && actionError && (
-              <div className="rounded-2xl border border-red-200 bg-red-50/60 p-5 dark:border-red-900/60 dark:bg-red-950/20 flex flex-col sm:flex-row sm:items-center justify-between gap-4 animate-fadeIn">
-                <div className="flex items-start gap-3">
-                  <AlertCircle className="h-5 w-5 text-red-600 dark:text-red-400 shrink-0 mt-0.5" />
-                  <div>
-                    <h4 className="text-xs font-bold text-red-950 dark:text-red-200">
-                      Alignment Service Notice
-                    </h4>
-                    <p className="text-xs text-red-800 dark:text-red-300 mt-0.5">
-                      {actionError}
-                    </p>
-                  </div>
+            {/* Match Error Display */}
+            {matchError && (
+              <div className="p-4 rounded-xl border border-rose-200 bg-rose-50 text-rose-900 text-xs flex items-center justify-between gap-3 animate-fadeIn">
+                <div className="flex items-center gap-2">
+                  <AlertCircle className="h-4 w-4 text-rose-600 shrink-0" />
+                  <span>{matchError}</span>
                 </div>
                 <Button
-                  onClick={handleRunMatch}
-                  variant="outline"
                   size="sm"
-                  className="gap-2 rounded-full border-red-200 dark:border-red-800 text-xs font-semibold hover:bg-red-100/50 self-start sm:self-auto shrink-0"
+                  variant="outline"
+                  onClick={handleManualRunMatch}
+                  className="h-7 text-xs rounded-full border-rose-300"
                 >
-                  <RefreshCw className="h-3 w-3" />
-                  <span>Retry</span>
+                  <RefreshCw className="h-3 w-3 mr-1" /> Retry
                 </Button>
               </div>
             )}
 
-            {/* EMPTY STATE: Before the first run, clean CTA (no duplicate button) */}
-            {!isGated && !isMatching && !actionError && !result && (
-              <div className="rounded-2xl border border-[#E4E4E7] bg-white p-8 sm:p-12 text-center space-y-4 dark:border-neutral-800 dark:bg-neutral-900 shadow-xs">
-                <div className="w-14 h-14 rounded-2xl bg-neutral-100 text-[#141414] dark:bg-neutral-800 dark:text-white flex items-center justify-center mx-auto shadow-xs border border-neutral-200 dark:border-neutral-700">
-                  <Cpu className="h-6 w-6" />
-                </div>
-                <div className="space-y-1.5 max-w-lg mx-auto">
-                  <h3 className="text-base font-bold text-[#141414] dark:text-white tracking-tight">
-                    Ready to Run Two-Pass Semantic Alignment
-                  </h3>
-                  <p className="text-xs text-neutral-500 dark:text-neutral-400 leading-relaxed font-normal">
-                    Select a target benchmark role above and click <strong>&quot;Run Semantic Alignment&quot;</strong> in the top header to project your calibrated skills against requirements.
-                  </p>
-                </div>
-                <div className="pt-2 text-[11px] text-neutral-400 dark:text-neutral-500 flex items-center justify-center gap-2">
-                  <CheckCircle2 className="h-3.5 w-3.5 text-neutral-600 dark:text-neutral-400" />
-                  <span>{candidateSkills.length} Candidate Skills Ready in Profile</span>
-                </div>
-              </div>
-            )}
-
-            {/* SUCCESS STATE: Results Area */}
-            {!isGated && !isMatching && result && (
+            {/* ── 4. RESULTS SECTIONS ───────────────────────────────────────── */}
+            {result && !isMatching && (
               <div className="space-y-6 animate-fadeIn">
-                {/* ── TWO-COLUMN RESULTS COMPOSITION ──────────────────────── */}
-                <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-                  {/* Left Column: Role Summary + Profile Readiness */}
-                  <div className="lg:col-span-5 space-y-4">
-                    {/* Role Benchmark Summary Card */}
-                    <div className="rounded-2xl border border-[#E4E4E7] bg-white p-5 shadow-xs space-y-4 dark:border-neutral-800 dark:bg-neutral-900">
-                      <div>
-                        <span className="text-[10px] font-bold uppercase tracking-wider text-neutral-400 dark:text-neutral-500">
-                          Selected Benchmark
+                {/* a. Score Summary Row: 3 cards side by side */}
+                <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                  {/* Card 1: Match Score */}
+                  <SpotlightCard className="p-5 sm:p-6 rounded-2xl bg-white border border-[#E4E4E7] shadow-xs space-y-2">
+                    <span className="text-[10px] font-bold uppercase tracking-wider text-neutral-400 flex items-center gap-1.5">
+                      <Sparkles className="h-3.5 w-3.5 text-[#141414]" />
+                      Match Score
+                    </span>
+                    <div className="flex items-baseline gap-2.5">
+                      <span className="text-3xl sm:text-4xl font-extrabold text-[#141414] tracking-tight">
+                        {Math.round(result.match_score)}%
+                      </span>
+                      <span className="text-[11px] font-bold px-2 py-0.5 rounded-full bg-neutral-100 text-neutral-800 border border-neutral-200">
+                        {result.match_label || "Alignment"}
+                      </span>
+                    </div>
+                    <p className="text-[11px] text-neutral-400">
+                      Exact & semantic skill overlap index
+                    </p>
+                  </SpotlightCard>
+
+                  {/* Card 2: Readiness Score */}
+                  <SpotlightCard className="p-5 sm:p-6 rounded-2xl bg-white border border-[#E4E4E7] shadow-xs space-y-2">
+                    <span className="text-[10px] font-bold uppercase tracking-wider text-neutral-400 flex items-center gap-1.5">
+                      <Target className="h-3.5 w-3.5 text-[#BE185D]" />
+                      Readiness Score
+                    </span>
+                    <div className="flex items-baseline gap-2.5">
+                      <span className="text-3xl sm:text-4xl font-extrabold text-[#BE185D] tracking-tight">
+                        {Math.round(result.readiness_score ?? 0)}%
+                      </span>
+                      {result.readiness_label && (
+                        <span className="text-[11px] font-bold px-2 py-0.5 rounded-full bg-pink-50 text-pink-700 border border-pink-200">
+                          {result.readiness_label}
                         </span>
-                        <h3 className="text-base font-bold text-[#141414] dark:text-white truncate mt-0.5">
-                          {companyDisplayName}
+                      )}
+                    </div>
+                    <p className="text-[11px] text-neutral-400">
+                      Against JD required proficiency levels
+                    </p>
+                  </SpotlightCard>
+
+                  {/* Card 3: Skills Matched */}
+                  <SpotlightCard className="p-5 sm:p-6 rounded-2xl bg-white border border-[#E4E4E7] shadow-xs space-y-2">
+                    <span className="text-[10px] font-bold uppercase tracking-wider text-neutral-400 flex items-center gap-1.5">
+                      <CheckCircle2 className="h-3.5 w-3.5 text-emerald-600" />
+                      Skills Matched
+                    </span>
+                    <div className="flex items-baseline gap-2.5">
+                      <span className="text-3xl sm:text-4xl font-extrabold text-[#141414] tracking-tight">
+                        {result.total_matched} / {result.total_jd_skills}
+                      </span>
+                      <span className="text-[11px] font-bold px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-800 border border-emerald-200">
+                        {result.missing_skills.length} gaps
+                      </span>
+                    </div>
+                    <p className="text-[11px] text-neutral-400">
+                      Confirmed technical competencies
+                    </p>
+                  </SpotlightCard>
+                </div>
+
+                {/* b. Radar Chart: Only if radar_data is populated */}
+                {result.radar_data && result.radar_data.length > 0 && (
+                  <SpotlightCard className="p-6 rounded-2xl bg-white border border-[#E4E4E7] shadow-xs space-y-4">
+                    <div className="flex flex-col sm:flex-row sm:items-center justify-between border-b border-neutral-100 pb-3 gap-2">
+                      <div>
+                        <h3 className="text-base font-bold text-[#141414]">
+                          Your Profile vs JD Requirements
                         </h3>
-                        <p className="text-xs text-neutral-500 dark:text-neutral-400">
-                          {roleDisplayName}
+                        <p className="text-xs text-neutral-500 mt-0.5">
+                          12-axis RADIX competency projection calibrated directly against extracted JD expectation levels.
                         </p>
                       </div>
-
-                      <div className="pt-3 border-t border-neutral-100 dark:border-neutral-800 space-y-2 text-xs">
-                        <div className="flex justify-between py-1 border-b border-neutral-100 dark:border-neutral-800">
-                          <span className="text-neutral-500">Required Skills Evaluated</span>
-                          <span className="font-semibold text-[#141414] dark:text-white">
-                            {result.total_jd_skills}
-                          </span>
-                        </div>
-                        <div className="flex justify-between py-1 border-b border-neutral-100 dark:border-neutral-800">
-                          <span className="text-neutral-500">Skills Aligned</span>
-                          <span className="font-semibold text-emerald-700 dark:text-emerald-400">
-                            {result.total_matched}
-                          </span>
-                        </div>
-                        <div className="flex justify-between py-1">
-                          <span className="text-neutral-500">Competency Deficits</span>
-                          <span className="font-semibold text-amber-700 dark:text-amber-400">
-                            {result.missing_skills.length}
-                          </span>
-                        </div>
-                      </div>
+                      <span className="self-start sm:self-auto text-xs font-semibold px-3 py-1 rounded-full bg-neutral-100 text-neutral-800 border border-neutral-200">
+                        Calibrated vs {jdCompany}
+                      </span>
                     </div>
 
-                    {/* Profile Readiness (Reusing Dashboard Score Ring) */}
-                    <div className="rounded-2xl border border-[#E4E4E7] bg-white p-5 shadow-xs space-y-4 dark:border-neutral-800 dark:bg-neutral-900">
-                      <div className="flex items-center gap-4">
-                        {/* Real score ring fed by actual profile calibration */}
-                        <ProfileReadinessRing percentage={profileCalibration} size="md" />
-
-                        <div className="min-w-0 flex-1 space-y-1">
-                          <span className="text-[10px] font-bold uppercase tracking-wider text-neutral-400 dark:text-neutral-500 block">
-                            Candidate Profile
-                          </span>
-                          <h4 className="text-sm font-bold text-[#141414] dark:text-white">
-                            Readiness Calibration
-                          </h4>
-                          <p className="text-xs text-neutral-500 dark:text-neutral-400 leading-snug">
-                            {completedPillarsCount} of 4 profile pillars calibrated with active signals.
-                          </p>
-                        </div>
-                      </div>
-
-                      <div className="pt-3 border-t border-neutral-100 dark:border-neutral-800 flex justify-between items-center text-xs">
-                        <span className="text-neutral-500">Calibrated Skills</span>
-                        <span className="font-semibold text-[#141414] dark:text-white">
-                          {candidateSkills.length} Ingested
-                        </span>
-                      </div>
+                    <div className="pt-2">
+                      <ReadinessRadar
+                        radarData={result.radar_data}
+                        companyName={jdTitle}
+                      />
                     </div>
-                  </div>
+                  </SpotlightCard>
+                )}
 
-                  {/* Right Column: Overall Match Result, Chips, Semantic Similarity Bar */}
-                  <div className="lg:col-span-7 space-y-5">
-                    {/* Overall Match Result Card */}
-                    <div className="rounded-2xl border border-[#E4E4E7] bg-white p-6 shadow-xs space-y-4 dark:border-neutral-800 dark:bg-neutral-900">
-                      <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-3">
-                        <div>
-                          <span className="text-[10px] uppercase font-bold tracking-wider text-neutral-400 dark:text-neutral-500 block">
-                            Overall Match Result
-                          </span>
-                          <div className="flex items-baseline gap-3 mt-1">
-                            <h2 className="text-3xl sm:text-4xl font-black text-[#141414] dark:text-white tracking-tight">
-                              {Math.round(result.overall_match_score)}%
-                            </h2>
-                            <span className="text-xs font-bold uppercase tracking-wider text-neutral-800 dark:text-neutral-200 bg-neutral-100 dark:bg-neutral-800 px-3 py-1 rounded-full border border-neutral-200 dark:border-neutral-700">
-                              {result.match_label || "Calculated"}
-                            </span>
-                          </div>
-                        </div>
-
-                        <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-neutral-50 dark:bg-neutral-800 border border-neutral-200 dark:border-neutral-700 text-xs font-semibold text-[#141414] dark:text-neutral-200 self-start sm:self-auto">
-                          <CheckCircle2 className="h-3.5 w-3.5 text-neutral-800 dark:text-neutral-200" />
-                          <span>
-                            {result.total_matched} of {result.total_jd_skills} Skills Aligned
-                          </span>
-                        </span>
-                      </div>
-
-                      {/* Matched Skills as Green Chips */}
-                      <div className="space-y-2 pt-2 border-t border-neutral-100 dark:border-neutral-800">
-                        <span className="text-[10px] font-bold uppercase tracking-wider text-neutral-400 dark:text-neutral-500 block">
-                          Verified Matches ({result.matched_skills.length})
-                        </span>
-                        {result.matched_skills.length > 0 ? (
-                          <div className="flex flex-wrap gap-2">
-                            {result.matched_skills.map((skill, i) => (
-                              <span
-                                key={i}
-                                className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-medium border border-emerald-200 bg-emerald-50 text-emerald-900 dark:border-emerald-800 dark:bg-emerald-950/40 dark:text-emerald-200"
-                              >
-                                <CheckCircle2 className="h-3 w-3 text-emerald-600 dark:text-emerald-400" />
-                                <span>{skill.name}</span>
-                                {skill.confidence !== undefined && (
-                                  <span className="text-[10px] opacity-75 font-mono">
-                                    {Math.round(skill.confidence * 100)}%
-                                  </span>
-                                )}
-                              </span>
-                            ))}
-                          </div>
-                        ) : (
-                          <p className="text-xs text-neutral-500">No overlapping competencies detected.</p>
-                        )}
-                      </div>
-
-                      {/* Gaps as Amber Chips */}
-                      <div className="space-y-2 pt-2 border-t border-neutral-100 dark:border-neutral-800">
-                        <span className="text-[10px] font-bold uppercase tracking-wider text-neutral-400 dark:text-neutral-500 block">
-                          Identified Deficits ({result.missing_skills.length})
-                        </span>
-                        {result.missing_skills.length > 0 ? (
-                          <div className="flex flex-wrap gap-2">
-                            {result.missing_skills.map((skill, i) => (
-                              <span
-                                key={i}
-                                className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-medium border border-amber-200 bg-amber-50 text-amber-900 dark:border-amber-800 dark:bg-amber-950/40 dark:text-amber-200"
-                              >
-                                <AlertCircle className="h-3 w-3 text-amber-600 dark:text-amber-400" />
-                                <span>{skill.name}</span>
-                              </span>
-                            ))}
-                          </div>
-                        ) : (
-                          <p className="text-xs text-neutral-500">Zero deficit gaps detected.</p>
-                        )}
-                      </div>
-                    </div>
-
-                    {/* Semantic Matches with Similarity Bar & Marker at 0.72 */}
-                    <SemanticSimilarityBar
-                      matchedSkills={result.matched_skills}
-                      threshold={MATCHING_CONFIG.SEMANTIC_SIMILARITY_THRESHOLD}
-                    />
-                  </div>
+                {/* c. Skills Breakdown: Two Columns */}
+                <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 items-start">
+                  <MatchedSkillsList skills={result.matched_skills} />
+                  <MissingSkillsList
+                    skills={result.missing_skills}
+                    studyTopics={result.study_topics || {}}
+                  />
                 </div>
 
-                {/* ── BELOW: REMEDIATION ROADMAP AS SMALL CARDS ───────────── */}
-                <RemediationRoadmapCards
-                  missingSkills={result.missing_skills}
-                  studyTopics={result.study_topics}
-                />
+                {/* d. Gap Breakdown and Study Roadmap */}
+                <div className="space-y-6">
+                  {gapsFromRadar.length > 0 && (
+                    <GapBreakdown gaps={gapsFromRadar} />
+                  )}
+
+                  {result.missing_skills.length > 0 && (
+                    <RemediationRoadmapCards
+                      missingSkills={result.missing_skills}
+                      studyTopics={result.study_topics || {}}
+                    />
+                  )}
+                </div>
               </div>
             )}
           </div>

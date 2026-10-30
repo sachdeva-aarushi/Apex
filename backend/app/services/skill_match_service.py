@@ -4,10 +4,29 @@ logger = logging.getLogger(__name__)
 
 import math
 from typing import Any
-from app.models.contract import Skill, SkillMatchResult
+from app.models.contract import Skill, SkillMatchResult, RadarCategoryScore
 from app.services.embedding_service import EmbeddingService
-from app.utils.category_mapper import translate_skills_list
+from app.services.talent_check_service import (
+    compute_skill_readiness,
+    get_readiness_label,
+)
+from app.utils.category_mapper import aggregate_radix_levels, translate_skills_list
 from app.utils.text_cleaning import normalize_skill_name
+
+RADIX_BENCHMARK_CATEGORIES: list[str] = [
+    "COD",
+    "DSA",
+    "OOD",
+    "APTI",
+    "COMM",
+    "AI",
+    "CLOUD",
+    "SQL",
+    "SWE",
+    "SYSD",
+    "NETW",
+    "OS",
+]
 
 SKILL_STUDY_TOPICS: dict[str, list[str]] = {
     "COD": [
@@ -59,47 +78,42 @@ SKILL_STUDY_TOPICS: dict[str, list[str]] = {
         "Data Warehousing and Analytical SQL Queries",
     ],
     "SWE": [
-        "Unit, Integration, and End-to-End Testing",
-        "Test-Driven Development (TDD) Workflows",
-        "Continuous Integration and Trunk-Based Development",
-        "Software Release Strategies and Feature Flags",
+        "Modern Full-Stack Web Architecture",
+        "RESTful and GraphQL API Design",
+        "Client-Side State Management and Performance",
+        "Automated Testing (Unit, Integration, E2E)",
     ],
     "SYSD": [
-        "Load Balancing, Caching, and CDN Architectures",
-        "Database Sharding and Replication",
-        "Event-Driven Architecture and Message Brokers",
-        "CAP Theorem, Consistency Models, and Rate Limiting",
+        "High-Availability and Fault-Tolerant Systems",
+        "Horizontal Partitioning and Consistent Hashing",
+        "Distributed Caching with Redis and Memcached",
+        "Asynchronous Messaging with Kafka and RabbitMQ",
     ],
     "NETW": [
-        "OSI and TCP/IP Networking Models",
-        "HTTP/2, HTTP/3, and WebSocket Protocols",
-        "gRPC and Protocol Buffers Communication",
-        "DNS, TLS/SSL Certificates, and Network Security",
+        "TCP/IP, UDP, and Socket Programming",
+        "HTTP/1.1, HTTP/2, and HTTP/3 Protocols",
+        "DNS Resolution, Routing, and Load Balancing",
+        "TLS/SSL Encryption and Network Security",
     ],
     "OS": [
         "Processes, Threads, and Concurrency Primitives",
-        "Virtual Memory and Paging Systems",
-        "File Systems and Asynchronous I/O Models",
-        "Inter-Process Communication (IPC) and Sockets",
+        "Memory Management, Virtual Memory, and Paging",
+        "Linux File Systems and Inode Architecture",
+        "Inter-Process Communication (IPC) and Signals",
     ],
 }
 
-SIMILARITY_THRESHOLD: float = 0.72
-
 
 def _cosine_similarity(vec_a: list[float], vec_b: list[float]) -> float:
-    """Calculates cosine similarity between two float vectors using pure Python.
+    """Calculates cosine similarity between two numeric vectors.
 
     Args:
-        vec_a: First vector of floats.
-        vec_b: Second vector of floats.
+        vec_a: First vector of floating-point values.
+        vec_b: Second vector of floating-point values.
 
     Returns:
-        Cosine similarity float between -1.0 and 1.0 (or 0.0 if empty/zero vectors).
+        Cosine similarity bounded between 0.0 and 1.0.
     """
-    if not vec_a or not vec_b or len(vec_a) != len(vec_b):
-        return 0.0
-
     dot_product = sum(a * b for a, b in zip(vec_a, vec_b))
     norm_a = math.sqrt(sum(a * a for a in vec_a))
     norm_b = math.sqrt(sum(b * b for b in vec_b))
@@ -107,72 +121,68 @@ def _cosine_similarity(vec_a: list[float], vec_b: list[float]) -> float:
     if norm_a == 0.0 or norm_b == 0.0:
         return 0.0
 
-    return dot_product / (norm_a * norm_b)
+    return max(0.0, min(1.0, dot_product / (norm_a * norm_b)))
 
 
 def _normalize(skill_name: str) -> str:
-    """Lowercases, strips whitespace, and canonicalizes skill name.
+    """Normalizes skill name for exact matching by lowercase and strip.
 
     Args:
-        skill_name: Raw skill name string.
+        skill_name: Raw skill string.
 
     Returns:
-        Normalized canonical skill string.
+        Stripped lowercase string.
     """
-    cleaned = skill_name.lower().strip()
-    return normalize_skill_name(cleaned).lower().strip()
+    return normalize_skill_name(skill_name)
 
 
 def pass_one_exact_match(
-    jd_skills: list[Skill],
-    candidate_skills: list[Skill],
+    jd_skills: list[Skill], candidate_skills: list[Skill]
 ) -> tuple[list[dict], list[Skill], list[Skill]]:
-    """Performs exact normalized matching between JD and candidate skills.
+    """Performs case-insensitive exact matching between JD and candidate skills.
 
     Args:
-        jd_skills: List of required skills from the job description.
-        candidate_skills: List of candidate skills.
+        jd_skills: List of Skill objects from job description.
+        candidate_skills: List of Skill objects from candidate profile.
 
     Returns:
-        A tuple of (matched_list, remaining_jd_skills, remaining_candidate_skills).
+        A tuple of (matched_pairs, remaining_jd_skills, remaining_candidate_skills).
+        Each matched pair is a dict with candidate_skill_name, jd_skill_name,
+        confidence, and category.
     """
-    matched_list: list[dict] = []
-    remaining_jd_skills: list[Skill] = []
-    used_candidate_indices: set[int] = set()
+    matched: list[dict] = []
+    rem_cand: list[Skill] = list(candidate_skills)
+    rem_jd: list[Skill] = []
 
     for jd_skill in jd_skills:
         jd_norm = _normalize(jd_skill.name)
-        matched = False
+        found = False
 
-        for idx, cand_skill in enumerate(candidate_skills):
-            if idx in used_candidate_indices:
-                continue
+        for idx, cand_skill in enumerate(rem_cand):
             cand_norm = _normalize(cand_skill.name)
-
             if jd_norm == cand_norm:
-                matched_list.append(
+                raw_category = getattr(jd_skill, "category", "SWE")
+                translated = translate_skills_list([{"name": jd_skill.name, "category": raw_category}])
+                radix_category = translated[0]["category"] if translated else "SWE"
+
+                matched.append(
                     {
-                        "jd_skill_name": jd_skill.name,
                         "candidate_skill_name": cand_skill.name,
-                        "name": cand_skill.name,
-                        "category": cand_skill.category,
-                        "match_type": "exact",
-                        "similarity_score": 1.0,
+                        "jd_skill_name": jd_skill.name,
+                        "name": jd_skill.name,
                         "confidence": float(getattr(cand_skill, "confidence", 1.0)),
+                        "similarity_score": 1.0,
+                        "category": radix_category,
                     }
                 )
-                used_candidate_indices.add(idx)
-                matched = True
+                rem_cand.pop(idx)
+                found = True
                 break
 
-        if not matched:
-            remaining_jd_skills.append(jd_skill)
+        if not found:
+            rem_jd.append(jd_skill)
 
-    remaining_candidate_skills = [
-        cand for idx, cand in enumerate(candidate_skills) if idx not in used_candidate_indices
-    ]
-
-    return matched_list, remaining_jd_skills, remaining_candidate_skills
+    return matched, rem_jd, rem_cand
 
 
 async def pass_two_semantic_match(
@@ -180,73 +190,78 @@ async def pass_two_semantic_match(
     remaining_candidate_skills: list[Skill],
     embedding_svc: EmbeddingService,
 ) -> tuple[list[dict], list[Skill]]:
-    """Performs semantic similarity matching using vector embeddings for unmatched skills.
+    """Performs vector-based semantic matching for remaining unmatched skills.
+
+    Uses EmbeddingService to encode skill names and computes cosine similarity.
+    Matches are accepted if cosine similarity is >= 0.78.
 
     Args:
-        remaining_jd_skills: JD skills remaining after pass one.
-        remaining_candidate_skills: Candidate skills remaining after pass one.
-        embedding_svc: Service instance used to compute text embeddings.
+        remaining_jd_skills: Unmatched JD skills from pass one.
+        remaining_candidate_skills: Unmatched candidate skills from pass one.
+        embedding_svc: Service instance providing text embeddings.
 
     Returns:
-        A tuple of (semantic_matched_list, still_unmatched_jd_skills).
+        A tuple of (semantic_matches, unmatched_jd_skills).
     """
-    if not embedding_svc.is_available():
-        return [], remaining_jd_skills
-
-    if not remaining_jd_skills or not remaining_candidate_skills:
+    if not remaining_jd_skills or not remaining_candidate_skills or not embedding_svc:
         return [], remaining_jd_skills
 
     try:
-        cand_embeddings: list[list[float]] = [
-            embedding_svc.encode(skill.name) for skill in remaining_candidate_skills
-        ]
+        jd_texts = [s.name for s in remaining_jd_skills]
+        cand_texts = [s.name for s in remaining_candidate_skills]
 
-        semantic_matched_list: list[dict] = []
-        still_unmatched_jd_skills: list[Skill] = []
-        used_candidate_indices: set[int] = set()
+        jd_vectors = embedding_svc.encode_batch(jd_texts)
+        cand_vectors = embedding_svc.encode_batch(cand_texts)
 
-        for jd_skill in remaining_jd_skills:
-            jd_vec = embedding_svc.encode(jd_skill.name)
-            best_sim = -1.0
-            best_idx = -1
+        semantic_matches: list[dict] = []
+        unmatched_jd: list[Skill] = []
+        used_cand_indices: set[int] = set()
 
-            for c_idx, c_vec in enumerate(cand_embeddings):
-                if c_idx in used_candidate_indices:
+        for jd_idx, jd_skill in enumerate(remaining_jd_skills):
+            best_score = 0.0
+            best_cand_idx = -1
+
+            for cand_idx, cand_skill in enumerate(remaining_candidate_skills):
+                if cand_idx in used_cand_indices:
                     continue
-                sim = _cosine_similarity(jd_vec, c_vec)
-                if sim > best_sim:
-                    best_sim = sim
-                    best_idx = c_idx
 
-            if best_sim >= SIMILARITY_THRESHOLD and best_idx != -1:
-                cand_skill = remaining_candidate_skills[best_idx]
-                semantic_matched_list.append(
+                sim = _cosine_similarity(jd_vectors[jd_idx], cand_vectors[cand_idx])
+                if sim > best_score:
+                    best_score = sim
+                    best_cand_idx = cand_idx
+
+            if best_score >= 0.78 and best_cand_idx != -1:
+                cand_skill = remaining_candidate_skills[best_cand_idx]
+                used_cand_indices.add(best_cand_idx)
+
+                raw_category = getattr(jd_skill, "category", "SWE")
+                translated = translate_skills_list([{"name": jd_skill.name, "category": raw_category}])
+                radix_category = translated[0]["category"] if translated else "SWE"
+
+                semantic_matches.append(
                     {
-                        "jd_skill_name": jd_skill.name,
                         "candidate_skill_name": cand_skill.name,
-                        "name": cand_skill.name,
-                        "category": cand_skill.category,
-                        "match_type": "semantic",
-                        "similarity_score": round(best_sim, 4),
+                        "jd_skill_name": jd_skill.name,
+                        "name": jd_skill.name,
                         "confidence": float(getattr(cand_skill, "confidence", 1.0)),
+                        "similarity_score": round(best_score, 4),
+                        "category": radix_category,
                     }
                 )
-                used_candidate_indices.add(best_idx)
             else:
-                still_unmatched_jd_skills.append(jd_skill)
+                unmatched_jd.append(jd_skill)
 
-        return semantic_matched_list, still_unmatched_jd_skills
-    except Exception:
+        return semantic_matches, unmatched_jd
+    except Exception as exc:
+        logger.warning("Semantic skill matching failed: %s", exc)
         return [], remaining_jd_skills
 
 
-def enrich_missing_skills(
-    missing_jd_skills: list[Skill],
-) -> list[dict]:
-    """Translates missing JD skills to RADIX codes and enriches with study topics.
+def enrich_missing_skills(missing_jd_skills: list[Skill]) -> list[dict]:
+    """Attaches RADIX category and curated study topics to each missing skill.
 
     Args:
-        missing_jd_skills: List of JD skills that were not matched.
+        missing_jd_skills: List of JD Skill objects not matched by the candidate.
 
     Returns:
         List of dictionaries with skill_name, category, and study_topics.
@@ -291,10 +306,47 @@ def get_match_label(score: float) -> str:
     return "Low Match"
 
 
+def build_jd_benchmark_from_skills(jd_skills: list[Skill]) -> dict[str, int]:
+    """
+    Converts JD skill list into a required_levels dict keyed by 
+    RADIX category code.
+    
+    For each skill in jd_skills:
+      - Translate its category to RADIX using translate_skills_list
+      - Use the skill's level field if present, else default to 7
+        (mid-senior bar — reasonable JD default)
+      - For categories with multiple skills, take the max level
+    
+    Returns a dict with all 12 RADIX codes present.
+    Missing categories default to 5 (baseline expectation).
+    """
+    category_max: dict[str, int] = {}
+
+    for skill in jd_skills:
+        raw_name = getattr(skill, "name", "") if not isinstance(skill, dict) else skill.get("name", "")
+        raw_cat = getattr(skill, "category", "SWE") if not isinstance(skill, dict) else skill.get("category", "SWE")
+        lvl = getattr(skill, "level", None) if not isinstance(skill, dict) else skill.get("level")
+        skill_level = int(lvl) if lvl is not None else 7
+
+        skill_dict = [{"name": raw_name, "category": raw_cat, "level": skill_level}]
+        translated = translate_skills_list(skill_dict)
+
+        for item in translated:
+            code = item.get("category")
+            if code:
+                category_max[code] = max(category_max.get(code, 0), skill_level)
+
+    benchmark: dict[str, int] = {}
+    for code in RADIX_BENCHMARK_CATEGORIES:
+        benchmark[code] = category_max.get(code, 5)
+
+    return benchmark
+
+
 async def run_skill_match(
     candidate_skills: list[Skill],
     jd_skills: list[Skill],
-    embedding_svc: EmbeddingService,
+    embedding_svc: Any = None,
 ) -> SkillMatchResult:
     """Orchestrates two-pass skill matching against a Job Description.
 
@@ -317,6 +369,9 @@ async def run_skill_match(
                 match_label="Excellent Match",
                 total_jd_skills=0,
                 total_matched=0,
+                readiness_score=0.0,
+                radar_data=[],
+                readiness_label="",
             )
 
         exact_matches, rem_jd, rem_cand = pass_one_exact_match(
@@ -367,6 +422,45 @@ async def run_skill_match(
             for m in missing_enriched
         ]
 
+        # Compute readiness score, radar data, and readiness label against JD benchmark
+        readiness_score: float = 0.0
+        radar_data: list[RadarCategoryScore] = []
+        readiness_label: str = ""
+
+        try:
+            required_levels = build_jd_benchmark_from_skills(jd_skills)
+
+            cand_dicts = [
+                s.model_dump() if hasattr(s, "model_dump") else (dict(s) if isinstance(s, dict) else {"name": getattr(s, "name", ""), "category": getattr(s, "category", "SWE"), "level": getattr(s, "level", 5)})
+                for s in candidate_skills
+            ]
+            translated_cand = translate_skills_list(cand_dicts)
+            candidate_levels = aggregate_radix_levels(translated_cand)
+
+            skill_readiness, gap_items = compute_skill_readiness(candidate_levels, required_levels)
+            readiness_score = skill_readiness
+
+            for item in gap_items:
+                cat_code = getattr(item, "category_code", getattr(item, "category", ""))
+                cand_lvl = getattr(item, "candidate_level", getattr(item, "current_level", 0))
+                req_lvl = getattr(item, "required_level", 0)
+                radar_data.append(
+                    RadarCategoryScore(
+                        category_id=cat_code,
+                        category_name=cat_code,
+                        candidate_score=float(cand_lvl),
+                        company_benchmark=float(req_lvl),
+                        gap=float(cand_lvl - req_lvl),
+                    )
+                )
+
+            readiness_label = get_readiness_label(skill_readiness)
+        except Exception as eval_exc:
+            logger.warning("Error computing JD readiness assessment: %s", eval_exc)
+            readiness_score = 0.0
+            radar_data = []
+            readiness_label = ""
+
         return SkillMatchResult(
             match_score=final_score,
             overall_match_score=final_score,
@@ -376,6 +470,9 @@ async def run_skill_match(
             total_jd_skills=total_jd,
             total_matched=matched_count,
             study_topics=study_topics,
+            readiness_score=readiness_score,
+            radar_data=radar_data,
+            readiness_label=readiness_label,
         )
     except Exception as exc:
         logger.error("Error computing skill match: %s", exc, exc_info=True)
@@ -387,6 +484,9 @@ async def run_skill_match(
             match_label="Error computing match",
             total_jd_skills=len(jd_skills),
             total_matched=0,
+            readiness_score=0.0,
+            radar_data=[],
+            readiness_label="",
         )
 
 

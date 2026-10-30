@@ -1,6 +1,9 @@
 """Talent check scoring service for candidate readiness and culture fit evaluation."""
 
+import asyncio
+import logging
 import math
+logger = logging.getLogger(__name__)
 from typing import Any, Optional
 from app.models.contract import (
     CulturePreferences,
@@ -196,14 +199,22 @@ def compute_skill_readiness(
             magnitude = 0
             delta = cand_level_int - req_level
 
-        gap_items.append(
-            SkillGapItem(
-                category=cat,
-                required_level=req_level,
-                current_level=cand_level_int,
-                gap_delta=delta,
-            )
-        )
+        gap_items.append(
+
+            SkillGapItem(
+
+                category=cat,
+
+                required_level=req_level,
+
+                current_level=cand_level_int,
+
+                gap_delta=delta,
+
+            )
+
+        )
+
 
     mean_score = sum(category_scores) / len(category_scores) if category_scores else 0.0
     readiness_score = round(mean_score * 100.0, 2)
@@ -324,16 +335,26 @@ async def run_talent_check(
             candidate_levels, required_levels
         )
 
-        radar_data = [
-            RadarCategoryScore(
-                category_id=item.category,
-                category_name=item.category,
-                candidate_score=float(item.current_level),
-                company_benchmark=float(item.required_level),
-                gap=float(item.current_level - item.required_level),
-            )
-            for item in gap_items
-        ]
+        radar_data = [
+
+            RadarCategoryScore(
+
+                category_id=item.category,
+
+                category_name=item.category,
+
+                candidate_score=float(item.current_level),
+
+                company_benchmark=float(item.required_level),
+
+                gap=float(item.current_level - item.required_level),
+
+            )
+
+            for item in gap_items
+
+        ]
+
 
         culture_fit = compute_culture_fit(culture_preferences, culture_vector)
 
@@ -341,9 +362,12 @@ async def run_talent_check(
             (0.65 * skill_readiness) + (0.35 * culture_fit), 2
         )
 
-        gaps_only = [g for g in gap_items if g.current_level < g.required_level]
-        gaps_only.sort(key=lambda item: item.required_level - item.current_level, reverse=True)
-        top_gaps = [g.category for g in gaps_only[:3]]
+        gaps_only = [g for g in gap_items if g.current_level < g.required_level]
+
+        gaps_only.sort(key=lambda item: item.required_level - item.current_level, reverse=True)
+
+        top_gaps = [g.category for g in gaps_only[:3]]
+
 
         readiness_label = get_readiness_label(overall_readiness)
 
@@ -401,3 +425,85 @@ if __name__ == "__main__":
     )
 
     print(result.model_dump_json(indent=2))
+
+
+async def run_company_discovery(
+    candidate_skills: list[dict],
+    culture_preferences: CulturePreferences,
+    db_client: Optional[Any] = None,
+) -> list[dict]:
+    """
+    Runs talent check against ALL companies in COMPANY_BENCHMARKS 
+    concurrently and returns a ranked list.
+    
+    For each company:
+      - Call run_talent_check with that company_id
+      - Extract company_id, company_name, skill_readiness_score,
+        culture_fit_score, overall_readiness_score, readiness_label,
+        top_gap_categories
+    
+    Sort results by overall_readiness_score descending.
+    Assign rank starting from 1.
+    
+    Returns list of dicts with these keys:
+      rank, company_id, company_name, overall_readiness_score,
+      skill_readiness_score, culture_fit_score, readiness_label,
+      top_gap_categories
+    
+    Uses asyncio.gather for concurrency.
+    Never raises — on any company failure, skip that company.
+    """
+    async def _evaluate_company(company_id: str) -> Optional[dict]:
+        try:
+            res: TalentCheckResult = await run_talent_check(
+                profile_id=company_id,
+                company_id=company_id,
+                candidate_skills=candidate_skills,
+                culture_preferences=culture_preferences,
+                db_client=db_client,
+            )
+            gaps_only = [g for g in getattr(res, "gaps", []) if getattr(g, "current_level", 0) < getattr(g, "required_level", 0)]
+            gaps_only.sort(key=lambda item: getattr(item, "required_level", 0) - getattr(item, "current_level", 0), reverse=True)
+            top_gaps = [getattr(g, "category", "") for g in gaps_only[:3]]
+
+            return {
+                "company_id": res.company_id,
+                "company_name": res.company_name,
+                "overall_readiness_score": res.overall_readiness_score,
+                "skill_readiness_score": res.skill_readiness_score,
+                "culture_fit_score": res.culture_fit_score,
+                "readiness_label": res.readiness_label or "",
+                "top_gap_categories": top_gaps,
+            }
+        except Exception as exc:
+            logger.warning("Error evaluating company discovery for %s: %s", company_id, exc)
+            return None
+
+    tasks = [_evaluate_company(c_id) for c_id in COMPANY_BENCHMARKS.keys()]
+    raw_results = await asyncio.gather(*tasks, return_exceptions=True)
+
+    valid_results: list[dict] = []
+    for item in raw_results:
+        if isinstance(item, dict) and item:
+            valid_results.append(item)
+
+    # Sort results by overall_readiness_score descending
+    valid_results.sort(key=lambda x: x.get("overall_readiness_score", 0.0), reverse=True)
+
+    # Assign rank starting from 1
+    ranked_list: list[dict] = []
+    for rank, comp in enumerate(valid_results, start=1):
+        ranked_list.append(
+            {
+                "rank": rank,
+                "company_id": comp["company_id"],
+                "company_name": comp["company_name"],
+                "overall_readiness_score": comp["overall_readiness_score"],
+                "skill_readiness_score": comp["skill_readiness_score"],
+                "culture_fit_score": comp["culture_fit_score"],
+                "readiness_label": comp["readiness_label"],
+                "top_gap_categories": comp["top_gap_categories"],
+            }
+        )
+
+    return ranked_list

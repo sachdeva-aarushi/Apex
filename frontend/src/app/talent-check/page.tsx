@@ -5,92 +5,131 @@ import Link from "next/link";
 import { Sidebar } from "@/components/layout/Sidebar";
 import { Header } from "@/components/layout/Header";
 import { PageShell } from "@/components/layout/PageShell";
-import { CompanySelector } from "@/components/talent-check/CompanySelector";
-import { ScoreCards } from "@/components/talent-check/ScoreCards";
 import { ReadinessRadar } from "@/components/talent-check/ReadinessRadar";
-import { GapBreakdown } from "@/components/talent-check/GapBreakdown";
-import { useTalentCheck } from "@/hooks/useTalentCheck";
-import { useAuth } from "@/hooks/useAuth";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { SpotlightCard } from "@/components/ui/spotlight-card";
+import { CandidateProfile, Skill, CulturePreferences } from "@/types/apex";
 import {
-  ShieldCheck,
-  Loader2,
-  Sparkles,
-  CheckCircle2,
-  Target,
-  Activity,
-  Lightbulb,
   Building2,
-  RefreshCw,
+  Sparkles,
+  Loader2,
+  AlertCircle,
   ArrowRight,
+  Target,
+  ShieldCheck,
+  TrendingUp,
+  RefreshCw,
   User,
-  Zap,
+  HeartHandshake,
+  BarChart3,
 } from "lucide-react";
+import {
+  BarChart,
+  Bar,
+  XAxis,
+  YAxis,
+  Tooltip,
+  Legend,
+  ResponsiveContainer,
+  CartesianGrid,
+} from "recharts";
+
+interface DiscoveryResult {
+  rank: number;
+  company_id: string;
+  company_name: string;
+  overall_readiness_score: number;
+  skill_readiness_score: number;
+  culture_fit_score: number;
+  readiness_label: string;
+  top_gap_categories: string[];
+}
 
 export default function TalentCheckPage() {
-  const { user, candidateId } = useAuth();
-  const { companies, runTalentCheck, result, isEvaluating } = useTalentCheck();
+  const [profile, setProfile] = useState<CandidateProfile | null>(null);
+  const [results, setResults] = useState<DiscoveryResult[]>([]);
+  const [isLoading, setIsLoading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [hasRun, setHasRun] = useState(false);
 
-  const [selectedCompanyId, setSelectedCompanyId] = useState("google");
-  const [candidateName, setCandidateName] = useState<string>("Candidate");
-  const [skillsCount, setSkillsCount] = useState<number>(0);
-
-  // Load candidate info from saved profile
+  // Load candidate profile from localStorage on mount
   useEffect(() => {
     try {
       const stored = localStorage.getItem("apex_profile");
       if (stored) {
-        const parsed = JSON.parse(stored);
-        const name = parsed.contact_info?.name || parsed.name;
-        if (name) {
-          setCandidateName(name.trim().split(/\s+/)[0]);
-        }
-        if (Array.isArray(parsed.skills)) {
-          setSkillsCount(parsed.skills.length);
-        }
-      } else if (user?.user_metadata?.full_name) {
-        setCandidateName(user.user_metadata.full_name.trim().split(/\s+/)[0]);
-      } else if (user?.email) {
-        const prefix = user.email.split("@")[0];
-        setCandidateName(prefix.charAt(0).toUpperCase() + prefix.slice(1));
+        const parsed: CandidateProfile = JSON.parse(stored);
+        setProfile(parsed);
       }
-    } catch {
-      // ignore
+    } catch (err) {
+      console.warn("Failed to read apex_profile from localStorage:", err);
     }
-  }, [user]);
+  }, []);
 
-  const handleEvaluate = async () => {
-    let candidateSkills = [];
-    let culturePreferences = {};
-    try {
-      const stored = localStorage.getItem("apex_profile");
-      const storedProfile = stored ? JSON.parse(stored) : null;
-      candidateSkills = storedProfile?.skills ?? [];
-      culturePreferences = storedProfile?.culture_preferences ?? {};
-    } catch {
-      // ignore
+  const candidateName =
+    profile?.name || "Candidate";
+  const skillsCount = Array.isArray(profile?.skills) ? profile.skills.length : 0;
+
+  // Score color helper
+  const getScoreColor = (score: number) => {
+    if (score >= 75) {
+      return {
+        text: "text-emerald-700",
+        badge: "bg-emerald-50 text-emerald-700 border-emerald-200",
+        border: "border-emerald-200/80",
+        rankBg: "bg-emerald-600 text-white",
+      };
     }
-
-    await runTalentCheck({
-      profileId: candidateId ?? localStorage.getItem("apex_candidate_id") ?? "demo-candidate-123e4567-e89b",
-      companyId: selectedCompanyId,
-      candidateSkills,
-      culturePreferences: culturePreferences as any,
-    });
+    if (score >= 55) {
+      return {
+        text: "text-amber-700",
+        badge: "bg-amber-50 text-amber-700 border-amber-200",
+        border: "border-amber-200/80",
+        rankBg: "bg-amber-600 text-white",
+      };
+    }
+    return {
+      text: "text-rose-700",
+      badge: "bg-rose-50 text-rose-700 border-rose-200",
+      border: "border-rose-200/80",
+      rankBg: "bg-rose-600 text-white",
+    };
   };
 
-  const companyList =
-    companies.length > 0
-      ? companies
-      : [
-          { company_id: "google", company_name: "Google", id: "google", name: "Google" },
-          { company_id: "microsoft", company_name: "Microsoft", id: "microsoft", name: "Microsoft" },
-          { company_id: "meta", company_name: "Meta", id: "meta", name: "Meta" },
-          { company_id: "amazon", company_name: "Amazon", id: "amazon", name: "Amazon" },
-          { company_id: "oracle", company_name: "Oracle", id: "oracle", name: "Oracle" },
-        ];
+  const handleDiscover = async () => {
+    if (!profile) return;
+    setIsLoading(true);
+    setError(null);
+
+    try {
+      const apiUrl = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000";
+      const payload = {
+        candidate_skills: profile.skills || [],
+        culture_preferences: profile.culture_preferences || {},
+      };
+
+      const res = await fetch(`${apiUrl}/talent-check/discover`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify(payload),
+      });
+
+      if (!res.ok) {
+        const errText = await res.text();
+        throw new Error(errText || `Discovery failed with status ${res.status}`);
+      }
+
+      const data: DiscoveryResult[] = await res.json();
+      const sorted = [...data].sort((a, b) => a.rank - b.rank);
+      setResults(sorted);
+      setHasRun(true);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Failed to run company discovery");
+    } finally {
+      setIsLoading(false);
+    }
+  };
 
   return (
     <div className="flex min-h-screen bg-[var(--page-shell-bg)] text-[#141414] selection:bg-rose-200 selection:text-black">
@@ -100,160 +139,327 @@ export default function TalentCheckPage() {
         <Header />
 
         <PageShell
-          title="Talent Check Engine"
-          subtitle="Simulate candidate readiness against target engineering bars with 12-axis radar visualization and gap topic remediation."
+          title="Company Discovery"
+          subtitle="Find out which companies match your current skill profile — no job description needed"
           actions={
-            <div className="flex items-center gap-2.5">
-              <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-white border border-neutral-200/90 text-neutral-700 shadow-2xs">
-                <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
-                <span>12-Axis RADIX Calibration</span>
-              </span>
-
-              {result && (
-                <button
-                  type="button"
-                  onClick={handleEvaluate}
-                  disabled={isEvaluating}
-                  className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-neutral-100 hover:bg-neutral-200 text-neutral-800 transition cursor-pointer"
-                >
-                  <RefreshCw size={12} className={isEvaluating ? "animate-spin" : ""} />
-                  <span>Re-evaluate</span>
-                </button>
-              )}
-            </div>
+            hasRun ? (
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={handleDiscover}
+                disabled={isLoading || !profile}
+                className="gap-2 rounded-full border-neutral-200 text-xs font-semibold hover:bg-neutral-100"
+              >
+                {isLoading ? (
+                  <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                ) : (
+                  <RefreshCw className="h-3.5 w-3.5" />
+                )}
+                <span>Re-run Discovery</span>
+              </Button>
+            ) : undefined
           }
         >
-          {/* Controls Bar */}
-          <SpotlightCard className="relative bg-white/95 backdrop-blur-md border border-[#E4E4E7] shadow-sm p-6 sm:p-7 rounded-2xl">
-            <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-6">
-              <div className="w-full lg:max-w-2xl">
-                <CompanySelector
-                  companies={companyList}
-                  selectedCompanyId={selectedCompanyId}
-                  onSelect={setSelectedCompanyId}
-                  isLoading={isEvaluating}
-                />
-              </div>
+          <div className="space-y-6">
+            {/* 2. Profile Status Banner */}
+            {profile ? (
+              <SpotlightCard className="p-4 rounded-2xl bg-white border border-[#E4E4E7] shadow-xs">
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                  <div className="flex items-center gap-3">
+                    <div className="w-9 h-9 rounded-xl bg-neutral-100 flex items-center justify-center text-[#141414] shrink-0 border border-neutral-200/60">
+                      <User className="h-4 w-4" />
+                    </div>
+                    <div>
+                      <div className="flex items-center gap-2">
+                        <span className="text-xs font-semibold uppercase tracking-wider text-neutral-400">
+                          Active Profile
+                        </span>
+                        <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-medium bg-emerald-50 text-emerald-700 border border-emerald-200">
+                          Ready
+                        </span>
+                      </div>
+                      <p className="text-sm font-semibold text-[#141414]">
+                        Running analysis for <span className="text-[#BE185D]">{candidateName}</span> ·{" "}
+                        {skillsCount} skills detected
+                      </p>
+                    </div>
+                  </div>
 
-              <div className="shrink-0 flex items-center gap-3">
+                  <Link href="/resume-parser">
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      className="text-xs text-neutral-500 hover:text-black gap-1.5 h-8 px-2.5"
+                    >
+                      <span>Update Profile</span>
+                      <ArrowRight className="h-3.5 w-3.5" />
+                    </Button>
+                  </Link>
+                </div>
+              </SpotlightCard>
+            ) : (
+              <SpotlightCard className="p-6 rounded-2xl bg-amber-50/50 border border-amber-200/80 shadow-xs">
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                  <div className="flex items-start gap-3">
+                    <div className="w-10 h-10 rounded-xl bg-amber-100 text-amber-800 flex items-center justify-center shrink-0">
+                      <AlertCircle className="h-5 w-5" />
+                    </div>
+                    <div>
+                      <h3 className="text-sm font-bold text-amber-900">
+                        Upload your resume first to run discovery
+                      </h3>
+                      <p className="text-xs text-amber-700 mt-0.5">
+                        Company Discovery evaluates your verified skills and culture preferences against benchmarks across top engineering employers.
+                      </p>
+                    </div>
+                  </div>
+                  <Link href="/resume-parser">
+                    <Button className="rounded-xl bg-[#BE185D] hover:bg-[#9D174D] text-white text-xs font-semibold gap-2 shadow-xs shrink-0">
+                      <span>Go to Resume Parser</span>
+                      <ArrowRight className="h-3.5 w-3.5" />
+                    </Button>
+                  </Link>
+                </div>
+              </SpotlightCard>
+            )}
+
+            {/* 3. Discover My Best Companies Button */}
+            {!hasRun && (
+              <div className="flex flex-col items-center justify-center py-10 px-4 text-center space-y-4 bg-white rounded-2xl border border-[#E4E4E7] shadow-xs">
+                <div className="w-14 h-14 rounded-2xl bg-rose-50 flex items-center justify-center text-[#BE185D] border border-rose-100">
+                  <Sparkles className="h-7 w-7" />
+                </div>
+                <div className="max-w-md space-y-1">
+                  <h3 className="text-base font-bold text-[#141414]">
+                    Instant Cross-Company Benchmark
+                  </h3>
+                  <p className="text-xs text-neutral-500">
+                    We will concurrently analyze your skills against Google, Microsoft, Meta, Amazon, Oracle, and more to find your highest readiness match.
+                  </p>
+                </div>
+
                 <Button
-                  onClick={handleEvaluate}
-                  disabled={isEvaluating}
-                  className="w-full sm:w-auto gap-2 bg-[#BE185D] hover:bg-[#9D174D] text-white shadow-md shadow-pink-900/15 shrink-0 h-11 px-7 font-bold rounded-full transition-all duration-200 active:scale-95 cursor-pointer"
+                  onClick={handleDiscover}
+                  disabled={isLoading || !profile}
+                  size="lg"
+                  className="rounded-xl bg-[#141414] hover:bg-neutral-800 text-white font-semibold px-8 py-3 h-auto text-sm shadow-sm gap-2.5 disabled:opacity-50"
                 >
-                  {isEvaluating ? (
+                  {isLoading ? (
                     <>
                       <Loader2 className="h-4 w-4 animate-spin text-white" />
-                      <span>Calibrating 12 RADIX Axes...</span>
+                      <span>Discovering Best Matches...</span>
                     </>
                   ) : (
                     <>
-                      <ShieldCheck className="h-4 w-4" />
-                      <span>Run Readiness Assessment</span>
+                      <Sparkles className="h-4 w-4 text-rose-300" />
+                      <span>Discover My Best Companies</span>
                     </>
                   )}
                 </Button>
+
+                {!profile && (
+                  <p className="text-[11px] text-neutral-400">
+                    Resume profile required before running discovery
+                  </p>
+                )}
               </div>
-            </div>
-          </SpotlightCard>
+            )}
 
-          {/* Results View */}
-          {result ? (
-            <div className="space-y-6 pt-2 animate-fadeIn">
-              {/* Score summary cards */}
-              <ScoreCards
-                overallScore={result.overall_readiness_score}
-                skillScore={result.skill_readiness_score}
-                cultureScore={result.culture_fit_score}
-              />
+            {/* Error Message */}
+            {error && (
+              <div className="p-4 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-xs font-medium flex items-center gap-2">
+                <AlertCircle className="h-4 w-4 shrink-0" />
+                <span>{error}</span>
+              </div>
+            )}
 
-              {/* Radar Chart */}
-              <Card className="bg-white border-[#E4E4E7] shadow-xs rounded-2xl overflow-hidden">
-                <CardHeader className="border-b border-[#E4E4E7] pb-4 px-6 pt-5">
-                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+            {/* 4. Ranked Company Cards Grid */}
+            {results.length > 0 && (
+              <div className="space-y-4">
+                <div className="flex items-center justify-between">
+                  <div className="flex items-center gap-2">
+                    <Building2 className="h-4 w-4 text-[#BE185D]" />
+                    <h2 className="text-sm font-bold text-[#141414] uppercase tracking-wider">
+                      Ranked Matches ({results.length} Companies)
+                    </h2>
+                  </div>
+                  <span className="text-xs text-neutral-400 font-medium">
+                    Sorted by overall readiness
+                  </span>
+                </div>
+
+                <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                  {results.map((comp) => {
+                    const color = getScoreColor(comp.overall_readiness_score);
+                    return (
+                      <SpotlightCard
+                        key={comp.company_id}
+                        className={`p-5 rounded-2xl bg-white border ${color.border} shadow-xs flex flex-col justify-between transition-all hover:shadow-md relative overflow-hidden`}
+                      >
+                        {/* Top Row: Rank Badge & Readiness Pill */}
+                        <div>
+                          <div className="flex items-center justify-between mb-3">
+                            <span
+                              className={`w-7 h-7 rounded-lg ${color.rankBg} flex items-center justify-center text-xs font-bold shadow-xs`}
+                            >
+                              #{comp.rank}
+                            </span>
+                            <span
+                              className={`inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold border ${color.badge}`}
+                            >
+                              {comp.readiness_label || "Evaluated"}
+                            </span>
+                          </div>
+
+                          {/* Company Name */}
+                          <h3 className="text-base font-bold text-[#141414] mb-3 flex items-center gap-1.5">
+                            <Building2 className="h-4 w-4 text-neutral-400" />
+                            <span>{comp.company_name}</span>
+                          </h3>
+
+                          {/* Overall Score */}
+                          <div className="mb-4 p-3 rounded-xl bg-neutral-50/70 border border-neutral-100 flex items-baseline justify-between">
+                            <span className="text-xs text-neutral-500 font-medium">
+                              Overall Readiness
+                            </span>
+                            <div className="flex items-baseline gap-0.5">
+                              <span className={`text-2xl font-black tracking-tight ${color.text}`}>
+                                {Math.round(comp.overall_readiness_score)}
+                              </span>
+                              <span className="text-xs font-semibold text-neutral-400">
+                                /100
+                              </span>
+                            </div>
+                          </div>
+
+                          {/* Sub-Scores: Skill Readiness + Culture Fit */}
+                          <div className="grid grid-cols-2 gap-2 mb-4">
+                            <div className="p-2.5 rounded-lg bg-indigo-50/50 border border-indigo-100/70">
+                              <div className="flex items-center gap-1 text-[11px] text-indigo-700 font-semibold mb-0.5">
+                                <Target className="h-3 w-3" />
+                                <span>Skill Match</span>
+                              </div>
+                              <span className="text-sm font-bold text-indigo-950">
+                                {Math.round(comp.skill_readiness_score)}%
+                              </span>
+                            </div>
+
+                            <div className="p-2.5 rounded-lg bg-rose-50/50 border border-rose-100/70">
+                              <div className="flex items-center gap-1 text-[11px] text-rose-700 font-semibold mb-0.5">
+                                <HeartHandshake className="h-3 w-3" />
+                                <span>Culture Fit</span>
+                              </div>
+                              <span className="text-sm font-bold text-rose-950">
+                                {Math.round(comp.culture_fit_score)}%
+                              </span>
+                            </div>
+                          </div>
+                        </div>
+
+                        {/* Top Gap Categories */}
+                        <div className="pt-3 border-t border-neutral-100">
+                          <p className="text-[10px] uppercase font-semibold text-neutral-400 tracking-wider mb-1.5">
+                            Top Gap Areas
+                          </p>
+                          {comp.top_gap_categories && comp.top_gap_categories.length > 0 ? (
+                            <div className="flex flex-wrap gap-1.5">
+                              {comp.top_gap_categories.slice(0, 3).map((gap, i) => (
+                                <span
+                                  key={i}
+                                  className="inline-block text-[11px] font-medium px-2 py-0.5 rounded-md bg-neutral-100 text-neutral-700 border border-neutral-200/60"
+                                >
+                                  {gap}
+                                </span>
+                              ))}
+                            </div>
+                          ) : (
+                            <span className="text-[11px] text-emerald-600 font-medium flex items-center gap-1">
+                              <ShieldCheck className="h-3 w-3" />
+                              <span>No major skill deficits detected</span>
+                            </span>
+                          )}
+                        </div>
+                      </SpotlightCard>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
+
+            {/* 5. Comparison Bar Chart */}
+            {results.length > 0 && (
+              <SpotlightCard className="p-6 rounded-2xl bg-white border border-[#E4E4E7] shadow-xs space-y-4">
+                <div className="flex items-center justify-between pb-3 border-b border-neutral-100">
+                  <div className="flex items-center gap-2">
+                    <BarChart3 className="h-4 w-4 text-[#BE185D]" />
                     <div>
-                      <CardTitle className="text-base sm:text-lg font-bold text-[#141414] tracking-tight">
-                        12-Discipline Competency Radar
-                      </CardTitle>
-                      <p className="text-xs text-neutral-500 mt-0.5">
-                        Direct comparison between candidate profile and {result.company_name} engineering expectations.
+                      <h3 className="text-sm font-bold text-[#141414]">
+                        Cross-Company Benchmark Comparison
+                      </h3>
+                      <p className="text-[11px] text-neutral-500">
+                        Compare technical skill readiness vs organizational culture fit across all target employers
                       </p>
                     </div>
-                    <span className="self-start sm:self-auto text-xs font-semibold px-3 py-1 rounded-full bg-rose-50 text-rose-700 border border-rose-200/80 shadow-2xs">
-                      Calibrated vs {result.company_name}
-                    </span>
                   </div>
-                </CardHeader>
-                <CardContent className="p-4 sm:p-6">
-                  <ReadinessRadar
-                    radarData={result.radar_data}
-                    companyName={result.company_name}
-                  />
-                </CardContent>
-              </Card>
-
-              {/* Gap remediation */}
-              <GapBreakdown gaps={result.gaps} />
-            </div>
-          ) : (
-            /* Enhanced Pre-Assessment Showcase Card with Mountain Landscape Background */
-            <SpotlightCard className="relative overflow-hidden p-8 sm:p-12 rounded-3xl border border-white/15 text-center space-y-7 shadow-2xl shadow-black/25">
-              {/* Background Image (Starry Night Mountain Landscape) */}
-              <div
-                className="absolute inset-0 bg-cover bg-center bg-no-repeat -z-0 transform-gpu scale-105"
-                style={{
-                  backgroundImage: "url('/images/talent-check-bg.jpg')",
-                  backgroundPosition: "center 38%",
-                }}
-              />
-
-              {/* Minimal Dark Gradient Film for Pure Contrast & White Typography */}
-              <div className="absolute inset-0 bg-gradient-to-b from-[#0A111E]/75 via-[#070D18]/65 to-[#050912]/88 backdrop-blur-[1px] pointer-events-none -z-0" />
-
-              {/* Headline & Description in Clean White Typography */}
-              <div className="relative z-10 space-y-2.5 max-w-xl mx-auto pt-2">
-                <h3 className="text-xl sm:text-2xl font-extrabold text-white tracking-tight">
-                  Ready to Benchmark Your Profile, {candidateName}?
-                </h3>
-                <p className="text-xs sm:text-sm text-neutral-200/90 leading-relaxed font-normal">
-                  Select an enterprise organization above (Google, Microsoft, Meta, Amazon, Oracle) and click <span className="font-semibold text-white">“Run Readiness Assessment”</span> to generate your real-time 12-axis competency radar and gap remediation roadmap.
-                </p>
-              </div>
-
-              {/* 3 Interactive Feature Tiles in Equal Sized Frosted Glass Boxes */}
-              <div className="relative z-10 grid grid-cols-1 sm:grid-cols-3 gap-3.5 max-w-2xl mx-auto text-left pt-1 items-stretch">
-                <div className="group rounded-2xl border border-white/15 bg-white/[0.07] hover:bg-white/[0.14] hover:border-white/30 backdrop-blur-md p-4 transition-all duration-200 hover:shadow-lg hover:shadow-black/30 h-full min-h-[148px] flex flex-col justify-start">
-                  <div className="w-8 h-8 rounded-xl bg-white/10 border border-white/20 flex items-center justify-center text-white mb-3 shadow-xs group-hover:scale-105 transition-transform shrink-0">
-                    <Target className="h-4 w-4 text-white" />
-                  </div>
-                  <p className="text-xs font-bold text-white">12-Axis Calibration</p>
-                  <p className="text-[11px] text-neutral-300 mt-1 leading-normal font-normal">
-                    Evaluate COD, DSA, SYSD, CLOUD, SQL, AI, and OS proficiencies across verified benchmark levels.
-                  </p>
                 </div>
 
-                <div className="group rounded-2xl border border-white/15 bg-white/[0.07] hover:bg-white/[0.14] hover:border-white/30 backdrop-blur-md p-4 transition-all duration-200 hover:shadow-lg hover:shadow-black/30 h-full min-h-[148px] flex flex-col justify-start">
-                  <div className="w-8 h-8 rounded-xl bg-white/10 border border-white/20 flex items-center justify-center text-white mb-3 shadow-xs group-hover:scale-105 transition-transform shrink-0">
-                    <Activity className="h-4 w-4 text-white" />
-                  </div>
-                  <p className="text-xs font-bold text-white">Culture Vector Fit</p>
-                  <p className="text-[11px] text-neutral-300 mt-1 leading-normal font-normal">
-                    Cosine vector matching against company pace, remote cadence & team autonomy dynamics.
-                  </p>
+                <div className="w-full pt-2">
+                  <ResponsiveContainer width="100%" height={320}>
+                    <BarChart
+                      data={results}
+                      margin={{ top: 15, right: 20, left: -10, bottom: 5 }}
+                    >
+                      <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#F4F4F5" />
+                      <XAxis
+                        dataKey="company_name"
+                        tick={{ fontSize: 12, fill: "#71717A" }}
+                        axisLine={{ stroke: "#E4E4E7" }}
+                        tickLine={false}
+                      />
+                      <YAxis
+                        domain={[0, 100]}
+                        tick={{ fontSize: 11, fill: "#A1A1AA" }}
+                        unit="%"
+                        axisLine={false}
+                        tickLine={false}
+                      />
+                      <Tooltip
+                        contentStyle={{
+                          backgroundColor: "#18181B",
+                          borderColor: "#27272A",
+                          borderRadius: "0.75rem",
+                          color: "#FAFAFA",
+                          fontSize: "12px",
+                          boxShadow: "0 10px 15px -3px rgba(0, 0, 0, 0.1)",
+                        }}
+                        itemStyle={{ color: "#FAFAFA" }}
+                        formatter={(val: number) => [`${Math.round(val)}%`, ""]}
+                      />
+                      <Legend
+                        verticalAlign="top"
+                        align="right"
+                        wrapperStyle={{ paddingBottom: 15, fontSize: "12px" }}
+                      />
+                      <Bar
+                        dataKey="skill_readiness_score"
+                        name="Skill Readiness"
+                        fill="#6366F1"
+                        radius={[4, 4, 0, 0]}
+                        maxBarSize={48}
+                      />
+                      <Bar
+                        dataKey="culture_fit_score"
+                        name="Culture Fit"
+                        fill="#FB7185"
+                        radius={[4, 4, 0, 0]}
+                        maxBarSize={48}
+                      />
+                    </BarChart>
+                  </ResponsiveContainer>
                 </div>
-
-                <div className="group rounded-2xl border border-white/15 bg-white/[0.07] hover:bg-white/[0.14] hover:border-white/30 backdrop-blur-md p-4 transition-all duration-200 hover:shadow-lg hover:shadow-black/30 h-full min-h-[148px] flex flex-col justify-start">
-                  <div className="w-8 h-8 rounded-xl bg-white/10 border border-white/20 flex items-center justify-center text-white mb-3 shadow-xs group-hover:scale-105 transition-transform shrink-0">
-                    <Lightbulb className="h-4 w-4 text-white" />
-                  </div>
-                  <p className="text-xs font-bold text-white">Remediation Paths</p>
-                  <p className="text-[11px] text-neutral-300 mt-1 leading-normal font-normal">
-                    Targeted study topics curated to close your exact delta without LLM hallucinations.
-                  </p>
-                </div>
-              </div>
-            </SpotlightCard>
-          )}
+              </SpotlightCard>
+            )}
+          </div>
         </PageShell>
       </div>
     </div>

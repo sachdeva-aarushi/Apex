@@ -197,6 +197,9 @@ class SkillMatchResult(BaseModel):
         default_factory=dict,
         description="Mapping from missing skill name to recommended learning topics"
     )
+    readiness_score: float = Field(default=0.0, ge=0, le=100)
+    radar_data: List[RadarCategoryScore] = Field(default_factory=list)
+    readiness_label: str = Field(default="")
 
 
 class BestFitRanking(BaseModel):

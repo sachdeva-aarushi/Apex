@@ -151,6 +151,9 @@ export interface SkillMatchResult {
   total_jd_skills: number;
   total_matched: number;
   study_topics: Record<string, string[]>;
+  readiness_score?: number;
+  radar_data?: RadarCategoryScore[];
+  readiness_label?: string;
 }
 
 export interface BestFitRanking {
