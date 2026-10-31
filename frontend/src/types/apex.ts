@@ -6,8 +6,11 @@
 export interface Skill {
   name: string;
   category: string;
-  confidence: number;
+  confidence?: number;
   level?: number;
+  years_experience?: number;
+  verified?: boolean;
+  last_used?: string;
 }
 
 export interface CulturePreferences {
