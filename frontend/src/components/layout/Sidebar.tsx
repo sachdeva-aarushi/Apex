@@ -11,6 +11,7 @@ import {
   Network,
   Zap,
   Cpu,
+  Mic,
   Settings,
   Menu,
   X,
@@ -47,6 +48,11 @@ const navigationItems = [
     name: "Pathly",
     href: "/chat",
     icon: Zap,
+  },
+  {
+    name: "Mock Interview",
+    href: "/interview",
+    icon: Mic,
   },
   {
     name: "Profile Builder",

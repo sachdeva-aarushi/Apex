@@ -4,6 +4,7 @@ Single source of truth for all API responses, domain entities, and data exchange
 """
 
 from datetime import datetime
+from enum import Enum
 from typing import Any, Dict, List, Optional
 from pydantic import BaseModel, Field
 
@@ -219,3 +220,67 @@ class ChatMessage(BaseModel):
     role: str = Field(..., description="'user', 'assistant', or 'system'")
     content: str
     timestamp: datetime = Field(default_factory=datetime.utcnow)
+
+
+class InterviewType(str, Enum):
+    HR = "hr"
+    TECHNICAL = "technical"
+    SYSTEM_DESIGN = "system_design"
+    DATA_ANALYST = "data_analyst"
+    ROLE_SPECIFIC = "role_specific"
+
+class InterviewDifficulty(str, Enum):
+    FRESHER = "fresher"
+    MID = "mid"
+    SENIOR = "senior"
+
+class InterviewMessage(BaseModel):
+    role: str  # "interviewer" or "candidate"
+    content: str
+    timestamp: str
+    score: Optional[float] = None
+    feedback: Optional[str] = None
+
+class InterviewSession(BaseModel):
+    session_id: str
+    candidate_id: str
+    interview_type: InterviewType
+    difficulty: InterviewDifficulty
+    target_role: str
+    target_company: str
+    total_questions: int = 5
+    messages: List[InterviewMessage] = []
+    current_question_index: int = 0
+    is_complete: bool = False
+    overall_score: Optional[float] = None
+    feedback_report: Optional[str] = None
+    created_at: str
+    system_prompt: str = ""
+
+class StartInterviewRequest(BaseModel):
+    interview_type: InterviewType
+    difficulty: InterviewDifficulty
+    total_questions: int = 5
+    candidate_profile: Optional[dict] = None
+    jd_extraction: Optional[dict] = None
+
+class StartInterviewResponse(BaseModel):
+    session_id: str
+    first_question: str
+    interviewer_intro: str
+    target_role: str
+    target_company: str
+
+class RespondRequest(BaseModel):
+    session_id: str
+    candidate_answer: str
+    candidate_id: Optional[str] = None
+
+class RespondResponse(BaseModel):
+    next_question: Optional[str] = None
+    is_complete: bool = False
+    answer_feedback: Optional[str] = None
+    session_feedback: Optional[str] = None
+    overall_score: Optional[float] = None
+    current_question_index: int
+    total_questions: int
