@@ -1,15 +1,16 @@
 "use client";
 
 import React, { useState, useEffect, useMemo } from "react";
-import { CandidateProfile, CulturePreferences } from "@/types/apex";
+import Link from "next/link";
+import { CandidateProfile, CulturePreferences, Skill } from "@/types/apex";
 import { useAuth } from "@/hooks/useAuth";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
-import { SpotlightCard } from "@/components/ui/spotlight-card";
 import { SkillLevelSlider } from "./SkillLevelSlider";
 import { CulturePreferenceForm } from "./CulturePreferenceForm";
-import { ProfileVersionBadge } from "./ProfileVersionBadge";
+import { CompanyLogo } from "@/components/talent-check/CompanyLogo";
+import { cn } from "@/lib/utils";
 import {
   Save,
   Plus,
@@ -26,6 +27,29 @@ import {
   TrendingUp,
   Sparkles,
   ExternalLink,
+  ShieldCheck,
+  Check,
+  Copy,
+  ArrowRight,
+  Code2,
+  Flame,
+  Globe2,
+  Cpu,
+  BarChart3,
+  Download,
+  Share2,
+  MessageSquare,
+  Repeat,
+  Tv,
+  Users2,
+  Star,
+  Shield,
+  Medal,
+  Terminal,
+  MapPin,
+  Calendar,
+  Building2,
+  X,
 } from "lucide-react";
 
 interface ProfileFormProps {
@@ -35,26 +59,26 @@ interface ProfileFormProps {
 }
 
 const CATEGORIES = [
-  { id: "frontend", label: "Frontend Development", desc: "React, Next.js, Web Vitals, CSS architecture" },
-  { id: "backend", label: "Backend Architecture", desc: "APIs, microservices, concurrency, Go/Python" },
-  { id: "cloud_devops", label: "Cloud & DevOps", desc: "Kubernetes, Docker, Terraform, CI/CD pipelines" },
-  { id: "database", label: "Database Systems", desc: "PostgreSQL, indexing, caching, SQL tuning" },
-  { id: "ml_ai", label: "Machine Learning & AI", desc: "PyTorch, LLMs, embeddings, RAG architectures" },
-  { id: "data_engineering", label: "Data Engineering", desc: "Spark, Kafka, data pipelines, warehousing" },
-  { id: "system_design", label: "System Design & Scalability", desc: "Distributed architectures, consistency, caching" },
-  { id: "security", label: "Security & Authentication", desc: "OAuth, JWT, TLS, zero-trust patterns" },
-  { id: "testing_qa", label: "Testing & QA", desc: "Unit testing, integration, contract testing, e2e" },
-  { id: "algorithms", label: "Algorithms & Data Structures", desc: "Problem solving, graphs, trees, DP" },
-  { id: "leadership", label: "Leadership & Collaboration", desc: "Mentorship, RFCs, cross-functional ownership" },
-  { id: "product_thinking", label: "Product & Business Thinking", desc: "User impact, product metrics, requirement scoping" },
+  { id: "frontend", label: "Frontend Development", desc: "React, Next.js, Web Vitals, TypeScript, responsive architecture" },
+  { id: "backend", label: "Backend Architecture", desc: "Distributed APIs, microservices, concurrency, Go/Python/Node" },
+  { id: "cloud_devops", label: "Cloud & DevOps", desc: "Kubernetes, Docker, Terraform, AWS/GCP, CI/CD automated release" },
+  { id: "database", label: "Database Systems", desc: "PostgreSQL, distributed SQL, indexing, caching & connection pooling" },
+  { id: "ml_ai", label: "Machine Learning & AI", desc: "PyTorch, LLMs, fine-tuning, embeddings, vector indexing & RAG" },
+  { id: "data_engineering", label: "Data Engineering", desc: "Spark, Kafka, data lakehouses, streaming pipelines & DBT" },
+  { id: "system_design", label: "System Design & Scalability", desc: "Distributed architectures, consistency, CAP theorem, caching" },
+  { id: "security", label: "Security & Authentication", desc: "OAuth 2.0, JWT, TLS, RBAC, zero-trust vulnerability remediation" },
+  { id: "testing_qa", label: "Testing & QA", desc: "Unit testing, contract tests, integration suites, e2e Playwright" },
+  { id: "algorithms", label: "Algorithms & Data Structures", desc: "Complex problem solving, graphs, trees, dynamic programming" },
+  { id: "leadership", label: "Leadership & Collaboration", desc: "Mentorship, technical RFCs, sprint planning, cross-team alignment" },
+  { id: "product_thinking", label: "Product & Business Impact", desc: "User metrics, ROI, trade-off analysis, feature scoping" },
 ];
 
 const CULTURE_ITEMS = [
-  { id: "burnout_tolerance", label: "Sprint & Crunch Tolerance", desc: "Tolerance for fast-paced sprint crunch vs predictable work-life balance" },
-  { id: "remote_preference", label: "Remote vs On-Site Dynamics", desc: "1 = Strict In-Office, 10 = Fully Remote / Async-First" },
-  { id: "collaboration_level", label: "Collaboration vs Solo Autonomy", desc: "Preference for pair programming & team consensus vs solo execution" },
-  { id: "pace_of_work", label: "Pace of Work & Velocity", desc: "High frequency rapid shipping vs methodical multi-quarter roadmaps" },
-  { id: "innovation_appetite", label: "Nascent Tech & Bleeding-Edge Appetite", desc: "Desire to test nascent tech vs battle-tested enterprise stacks" },
+  { id: "burnout_tolerance", label: "Sprint & Velocity Tolerance", desc: "Fast-paced sprint crunch vs predictable sustainable rhythm" },
+  { id: "remote_preference", label: "Workplace Dynamics", desc: "1 = Strict In-Office, 10 = Fully Remote / Async-First" },
+  { id: "collaboration_level", label: "Autonomy vs Consensus", desc: "Preference for pair programming & team review vs solo execution" },
+  { id: "pace_of_work", label: "Release Cadence", desc: "Continuous daily deployments vs multi-quarter milestone roadmaps" },
+  { id: "innovation_appetite", label: "Bleeding-Edge Tech Appetite", desc: "Nascent experimental stacks vs battle-tested enterprise tools" },
 ];
 
 function getLevelLabel(score: number): string {
@@ -78,18 +102,27 @@ interface LocalSectionItem {
 export function ProfileForm({ initialProfile, onSave, isSaving }: ProfileFormProps) {
   const { user } = useAuth();
 
+  // Prevent SSR hydration mismatch
+  const [mounted, setMounted] = useState(false);
+
   // Mode state: view vs edit
   const [isEditing, setIsEditing] = useState(false);
   const [showAllSkills, setShowAllSkills] = useState(false);
   const [savedSuccess, setSavedSuccess] = useState(false);
+  const [copiedId, setCopiedId] = useState(false);
+  const [activeTab, setActiveTab] = useState<"profile" | "skills" | "experience" | "projects" | "culture">("profile");
 
-  // Form State
+  // Dynamic candidate data states
+  const [userName, setUserName] = useState<string>(initialProfile?.name || "Candidate");
   const [headline, setHeadline] = useState(
     initialProfile?.headline ||
     (initialProfile?.preferred_roles && initialProfile.preferred_roles[0]) ||
     ""
   );
   const [summary, setSummary] = useState(initialProfile?.summary || "");
+  const [userLocation, setUserLocation] = useState(initialProfile?.location || "Remote");
+  const [skillsList, setSkillsList] = useState<Skill[]>(initialProfile?.skills || []);
+
   const [skills, setSkills] = useState<Record<string, number>>(
     initialProfile?.skill_levels || {
       frontend: 7, backend: 8, cloud_devops: 6, database: 7,
@@ -97,6 +130,7 @@ export function ProfileForm({ initialProfile, onSave, isSaving }: ProfileFormPro
       testing_qa: 7, algorithms: 7, leadership: 6, product_thinking: 7,
     }
   );
+
   const [culture, setCulture] = useState<CulturePreferences>(
     initialProfile?.culture_preferences || {
       burnout_tolerance: 6,
@@ -106,20 +140,36 @@ export function ProfileForm({ initialProfile, onSave, isSaving }: ProfileFormPro
       innovation_appetite: 8,
     }
   );
+
   const [achievements, setAchievements] = useState<string[]>(
     initialProfile?.achievements || []
   );
   const [newAchievement, setNewAchievement] = useState("");
 
-  // Draft backup state for "Cancel" revert functionality
+  const [experiences, setExperiences] = useState<LocalSectionItem[]>([]);
+  const [educationList, setEducationList] = useState<LocalSectionItem[]>([]);
+  const [projectsList, setProjectsList] = useState<LocalSectionItem[]>([]);
+
+  // About interactive edit states
+  const [newOrgTag, setNewOrgTag] = useState("");
+  const [newExpertiseTag, setNewExpertiseTag] = useState("");
+  const [newTechTag, setNewTechTag] = useState("");
+  const [customTechStack, setCustomTechStack] = useState<string[]>([]);
+
+  // Draft backup state for Cancel revert functionality
+  const [draftUserName, setDraftUserName] = useState(userName);
   const [draftHeadline, setDraftHeadline] = useState(headline);
   const [draftSummary, setDraftSummary] = useState(summary);
   const [draftSkills, setDraftSkills] = useState(skills);
+  const [draftSkillsList, setDraftSkillsList] = useState(skillsList);
+  const [draftExperiences, setDraftExperiences] = useState(experiences);
   const [draftCulture, setDraftCulture] = useState(culture);
   const [draftAchievements, setDraftAchievements] = useState(achievements);
 
-  // Sync state if initialProfile changes from query or localStorage
+  // Hydrate client-side state safely after mounting to eliminate SSR hydration mismatch
   useEffect(() => {
+    setMounted(true);
+
     let stored: any = null;
     try {
       const raw = localStorage.getItem("apex_profile");
@@ -130,15 +180,21 @@ export function ProfileForm({ initialProfile, onSave, isSaving }: ProfileFormPro
 
     const p: any = initialProfile || stored;
     if (p) {
+      if (p.name) setUserName(p.name);
+      else if (p.contact_info?.name) setUserName(p.contact_info.name);
+      else if (user?.user_metadata?.full_name) setUserName(user.user_metadata.full_name);
+      else if (user?.email) setUserName(user.email.split("@")[0]);
+
+      if (p.location) setUserLocation(p.location);
+      else if (p.contact_info?.location) setUserLocation(p.contact_info.location);
+
       if (p.headline) setHeadline(p.headline);
       if (p.summary) setSummary(p.summary);
+      if (p.skills && Array.isArray(p.skills)) setSkillsList(p.skills);
       if (p.skill_levels) setSkills(p.skill_levels);
       if (p.culture_preferences) setCulture(p.culture_preferences);
-      if (p.achievements && Array.isArray(p.achievements) && p.achievements.length > 0) {
-        setAchievements(p.achievements);
-      }
+      if (p.achievements && Array.isArray(p.achievements)) setAchievements(p.achievements);
 
-      // Hydrate experiences from resume
       if (p.work_experience && Array.isArray(p.work_experience) && p.work_experience.length > 0) {
         setExperiences(
           p.work_experience.map((w: any, idx: number) => ({
@@ -151,7 +207,6 @@ export function ProfileForm({ initialProfile, onSave, isSaving }: ProfileFormPro
         );
       }
 
-      // Hydrate education from resume
       if (p.education_details && Array.isArray(p.education_details) && p.education_details.length > 0) {
         setEducationList(
           p.education_details.map((e: any, idx: number) => ({
@@ -174,7 +229,6 @@ export function ProfileForm({ initialProfile, onSave, isSaving }: ProfileFormPro
         );
       }
 
-      // Hydrate projects from resume
       if (p.projects && Array.isArray(p.projects) && p.projects.length > 0) {
         setProjectsList(
           p.projects.map((proj: any, idx: number) => ({
@@ -188,61 +242,28 @@ export function ProfileForm({ initialProfile, onSave, isSaving }: ProfileFormPro
         );
       }
     }
-  }, [initialProfile]);
+  }, [initialProfile, user]);
 
-  // TODO: Wire to backend candidate experience API once endpoint and schema are available
-  const [experiences, setExperiences] = useState<LocalSectionItem[]>([]);
-  // TODO: Wire to backend candidate education API once endpoint and schema are available
-  const [educationList, setEducationList] = useState<LocalSectionItem[]>([]);
-  // TODO: Wire to backend candidate projects API once endpoint and schema are available
-  const [projectsList, setProjectsList] = useState<LocalSectionItem[]>([]);
-
-  // Draft items for new additions
-  const [newExp, setNewExp] = useState({ title: "", organization: "", dates: "", description: "" });
-  const [newEdu, setNewEdu] = useState({ title: "", organization: "", dates: "", description: "" });
-  const [newProj, setNewProj] = useState({ title: "", organization: "", dates: "", description: "", link: "" });
-
-  // User display name & role derived from existing auth / profile state
-  const userAny = user as any;
-  let localStoredName = "";
-  try {
-    const raw = typeof window !== "undefined" ? localStorage.getItem("apex_profile") : null;
-    if (raw) {
-      const parsed = JSON.parse(raw);
-      localStoredName = parsed.name || parsed.contact_info?.name || "";
-    }
-  } catch {
-    // ignore
-  }
-
-  const userName =
-    initialProfile?.name ||
-    localStoredName ||
-    userAny?.user_metadata?.full_name ||
-    userAny?.user_metadata?.name ||
-    userAny?.user_metadata?.user_name ||
-    userAny?.user_metadata?.preferred_username ||
-    (user?.email ? user.email.split("@")[0] : "") ||
-    "Candidate";
-
-  const userRole =
-    (userAny?.user_metadata?.role as string) ||
-    (userAny?.app_metadata?.role as string) ||
-    "";
+  // Derived user handle & initials
+  const userHandle = useMemo(() => {
+    return userName.toLowerCase().replace(/[^a-z0-9]/g, "") || "candidate";
+  }, [userName]);
 
   const userInitials = useMemo(() => {
-    if (!userName || userName === "Candidate") {
-      if (user?.email) return user.email.slice(0, 2).toUpperCase();
-      return "AP";
-    }
-    const parts = userName.trim().split(/\s+/);
+    const trimmed = userName.trim();
+    if (!trimmed || trimmed === "Candidate") return "AP";
+    const parts = trimmed.split(/\s+/);
     if (parts.length >= 2) {
       return (parts[0][0] + parts[parts.length - 1][0]).toUpperCase();
     }
-    return userName.slice(0, 2).toUpperCase();
-  }, [userName, user?.email]);
+    return trimmed.slice(0, 2).toUpperCase();
+  }, [userName]);
 
-  // Dynamic Profile Strength % derived from state
+  const candidateIdString = useMemo(() => {
+    return initialProfile?.candidate_id || user?.id || "demo-candidate-123e4567-e89b";
+  }, [initialProfile?.candidate_id, user?.id]);
+
+  // Dynamic Profile Strength %
   const profilePercentage = useMemo(() => {
     let score = 0;
     if (headline) score += 20;
@@ -253,7 +274,7 @@ export function ProfileForm({ initialProfile, onSave, isSaving }: ProfileFormPro
     return score;
   }, [headline, summary, skills, culture, achievements]);
 
-  // Right sidebar computations: average technical score, strongest, growth
+  // Ranked skills calculation
   const { avgScore, strongestCategory, growthCategory, sortedCategories } = useMemo(() => {
     const categoriesWithScores = CATEGORIES.map((c) => ({
       ...c,
@@ -271,27 +292,162 @@ export function ProfileForm({ initialProfile, onSave, isSaving }: ProfileFormPro
     };
   }, [skills]);
 
-  // Enter edit mode: save draft snapshot
+  // Dynamic company list from actual experiences
+  const dynamicCompanies = useMemo(() => {
+    const orgs = experiences.map((e) => e.organization).filter(Boolean);
+    return Array.from(new Set(orgs));
+  }, [experiences]);
+
+  // Dynamic expertise list from actual skills or categories
+  const dynamicExpertise = useMemo(() => {
+    if (skillsList && skillsList.length > 0) {
+      return skillsList.slice(0, 8).map((s) => s.name);
+    }
+    return sortedCategories.slice(0, 8).map((c) => c.label);
+  }, [skillsList, sortedCategories]);
+
+  // Dynamic tech stack from projects, skills, and custom additions
+  const dynamicTechStack = useMemo(() => {
+    const set = new Set<string>();
+    skillsList.forEach((s) => set.add(s.name));
+    projectsList.forEach((p) => {
+      if (p.organization) {
+        p.organization.split(",").forEach((t) => set.add(t.trim()));
+      }
+    });
+    customTechStack.forEach((t) => set.add(t));
+    const arr = Array.from(set).filter(Boolean);
+    if (arr.length > 0) return arr.slice(0, 14);
+    return ["TypeScript", "Next.js", "Python", "SQL", "Docker", "PostgreSQL"];
+  }, [skillsList, projectsList, customTechStack]);
+
+  // Dynamic signal score
+  const dynamicSignalScore = useMemo(() => {
+    const sCount = skillsList.length || Object.keys(skills).length;
+    const eCount = experiences.length;
+    const pCount = projectsList.length;
+    const aCount = achievements.length;
+    const computed = (sCount * 120) + (eCount * 450) + (pCount * 300) + (aCount * 200) + 1200;
+    return computed.toLocaleString();
+  }, [skillsList.length, skills, experiences.length, projectsList.length, achievements.length]);
+
   const handleEnterEdit = () => {
+    setDraftUserName(userName);
     setDraftHeadline(headline);
     setDraftSummary(summary);
     setDraftSkills({ ...skills });
+    setDraftSkillsList([...skillsList]);
+    setDraftExperiences([...experiences]);
     setDraftCulture({ ...culture });
     setDraftAchievements([...achievements]);
     setIsEditing(true);
   };
 
-  // Cancel edits: restore from snapshot
   const handleCancel = () => {
+    setUserName(draftUserName);
     setHeadline(draftHeadline);
     setSummary(draftSummary);
     setSkills(draftSkills);
+    setSkillsList(draftSkillsList);
+    setExperiences(draftExperiences);
     setCulture(draftCulture);
     setAchievements(draftAchievements);
     setIsEditing(false);
   };
 
-  // Save changes
+  // Interactive About section tag handlers
+  const handleAddOrganization = () => {
+    const org = newOrgTag.trim();
+    if (!org) return;
+    if (!dynamicCompanies.some((c) => c.toLowerCase() === org.toLowerCase())) {
+      setExperiences((prev) => [
+        ...prev,
+        {
+          id: String(Date.now()),
+          title: "Senior Professional",
+          organization: org,
+          dates: "Present",
+          description: "",
+        },
+      ]);
+    }
+    setNewOrgTag("");
+  };
+
+  const handleRemoveOrganization = (orgToRemove: string) => {
+    setExperiences((prev) => prev.filter((e) => e.organization.toLowerCase() !== orgToRemove.toLowerCase()));
+  };
+
+  const handleAddExpertise = () => {
+    const tag = newExpertiseTag.trim();
+    if (!tag) return;
+    const currentNames = dynamicExpertise;
+    if (!currentNames.some((n) => n.toLowerCase() === tag.toLowerCase())) {
+      const newSkillItem: Skill = {
+        name: tag,
+        category: "technical",
+        years_experience: 3,
+        verified: true,
+        last_used: new Date().getFullYear().toString(),
+      };
+      if (skillsList.length === 0) {
+        const initialSkills: Skill[] = currentNames.map((name) => ({
+          name,
+          category: "technical",
+          years_experience: 3,
+          verified: true,
+          last_used: new Date().getFullYear().toString(),
+        }));
+        setSkillsList([...initialSkills, newSkillItem]);
+      } else {
+        setSkillsList((prev) => [...prev, newSkillItem]);
+      }
+    }
+    setNewExpertiseTag("");
+  };
+
+  const handleRemoveExpertise = (tagToRemove: string) => {
+    const currentNames = dynamicExpertise;
+    if (skillsList.length === 0) {
+      const filtered = currentNames
+        .filter((n) => n.toLowerCase() !== tagToRemove.toLowerCase())
+        .map((name) => ({
+          name,
+          category: "technical",
+          years_experience: 3,
+          verified: true,
+          last_used: new Date().getFullYear().toString(),
+        }));
+      setSkillsList(filtered);
+    } else {
+      setSkillsList((prev) => prev.filter((s) => s.name.toLowerCase() !== tagToRemove.toLowerCase()));
+    }
+  };
+
+  const handleAddTech = () => {
+    const tag = newTechTag.trim();
+    if (!tag) return;
+    if (!dynamicTechStack.some((t) => t.toLowerCase() === tag.toLowerCase())) {
+      setCustomTechStack((prev) => [...prev, tag]);
+      setSkillsList((prev) => [
+        ...prev,
+        {
+          name: tag,
+          category: "technical",
+          years_experience: 2,
+          verified: true,
+          last_used: new Date().getFullYear().toString(),
+        },
+      ]);
+    }
+    setNewTechTag("");
+  };
+
+  const handleRemoveTech = (techToRemove: string) => {
+    setCustomTechStack((prev) => prev.filter((t) => t.toLowerCase() !== techToRemove.toLowerCase()));
+    setSkillsList((prev) => prev.filter((s) => s.name.toLowerCase() !== techToRemove.toLowerCase()));
+  };
+
   const handleSave = async (e?: React.FormEvent) => {
     if (e) e.preventDefault();
     setSavedSuccess(false);
@@ -309,19 +465,22 @@ export function ProfileForm({ initialProfile, onSave, isSaving }: ProfileFormPro
     const payload: CandidateProfile = {
       ...baseProfile,
       candidate_id: baseProfile.candidate_id || user?.id || "demo-candidate-123e4567-e89b",
-      name: baseProfile.name || localStoredName || ((user as any)?.user_metadata?.full_name as string) || "Candidate",
+      name: userName,
       email: baseProfile.email || user?.email || undefined,
+      location: userLocation,
       education: baseProfile.education || [],
       education_details: (baseProfile.education_details && baseProfile.education_details.length > 0)
         ? baseProfile.education_details
-        : educationList.map(e => ({ degree: e.title, institution: e.organization, graduation_year: e.dates, field_of_study: e.description })),
-      work_experience: (baseProfile.work_experience && baseProfile.work_experience.length > 0)
-        ? baseProfile.work_experience
-        : experiences.map(e => ({ title: e.title, company: e.organization, start_date: e.dates, description: e.description })),
+        : educationList.map((e) => ({ degree: e.title, institution: e.organization, graduation_year: e.dates, field_of_study: e.description })),
+      work_experience: experiences.length > 0
+        ? experiences.map((e) => ({ title: e.title, company: e.organization, start_date: e.dates, description: e.description }))
+        : (baseProfile.work_experience || []),
       projects: (baseProfile.projects && baseProfile.projects.length > 0)
         ? baseProfile.projects
-        : projectsList.map(p => ({ name: p.title, description: p.description, link: p.link })),
-      skills: (baseProfile.skills && baseProfile.skills.length > 0) ? baseProfile.skills : (fallbackProfile?.skills || []),
+        : projectsList.map((p) => ({ name: p.title, description: p.description, link: p.link })),
+      skills: skillsList.length > 0
+        ? skillsList
+        : ((baseProfile.skills && baseProfile.skills.length > 0) ? baseProfile.skills : (fallbackProfile?.skills || [])),
       version: ((baseProfile.version || baseProfile.profile_version || 0) as number) + 1,
       profile_version: ((baseProfile.version || baseProfile.profile_version || 0) as number) + 1,
       headline,
@@ -358,752 +517,853 @@ export function ProfileForm({ initialProfile, onSave, isSaving }: ProfileFormPro
     setAchievements((prev) => prev.filter((_, i) => i !== index));
   };
 
+  const handleCopyId = () => {
+    if (typeof navigator !== "undefined" && navigator.clipboard) {
+      navigator.clipboard.writeText(candidateIdString);
+      setCopiedId(true);
+      setTimeout(() => setCopiedId(false), 2000);
+    }
+  };
+
+  const handleExportJSON = () => {
+    let activeData: any = initialProfile;
+    try {
+      const stored = localStorage.getItem("apex_profile");
+      if (stored) activeData = JSON.parse(stored);
+    } catch {
+      // ignore
+    }
+    const dataStr = "data:text/json;charset=utf-8," + encodeURIComponent(JSON.stringify(activeData || { name: userName, headline, skills, culture }, null, 2));
+    const downloadAnchor = document.createElement("a");
+    downloadAnchor.setAttribute("href", dataStr);
+    downloadAnchor.setAttribute("download", `apex_profile_${userHandle}.json`);
+    document.body.appendChild(downloadAnchor);
+    downloadAnchor.click();
+    downloadAnchor.remove();
+  };
+
   return (
     <div className="space-y-6 pb-24">
       {/* Success notification banner */}
       {savedSuccess && (
-        <div className="p-4 rounded-2xl bg-neutral-100 border border-[#E4E4E7] text-[#141414] text-xs font-semibold shadow-xs flex items-center justify-between animate-fadeIn">
+        <div className="p-4 rounded-2xl bg-neutral-900 text-white border border-neutral-800 text-xs font-semibold shadow-lg flex items-center justify-between animate-fadeIn">
           <div className="flex items-center gap-2.5">
-            <CheckCircle2 className="h-4 w-4 text-neutral-800" />
+            <CheckCircle2 className="h-4 w-4 text-emerald-400" />
             <span>Profile specification v{(initialProfile?.version || 1) + 1} successfully saved and calibrated!</span>
           </div>
-          <span className="text-[11px] text-neutral-500 font-medium">All benchmarks refreshed</span>
+          <span className="text-[11px] text-neutral-400 font-medium">All benchmarks refreshed</span>
         </div>
       )}
 
-      {/* Main Grid: 2 columns on desktop (8 cols left / 4 cols right sidebar), stacks on mobile */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-        {/* Left Column (8 cols) */}
-        <div className="lg:col-span-8 space-y-6">
-          {/* ── A. HERO CARD (LinkedIn Style) ─────────────────────────────────── */}
-          <SpotlightCard className="bg-white border-[#E4E4E7] shadow-sm rounded-2xl overflow-visible p-0 relative">
-            {/* Gradient Cover Banner with Top Rounded Clipping */}
-            <div className="h-36 sm:h-48 bg-gradient-to-r from-neutral-900 via-neutral-800 to-neutral-950 rounded-t-2xl relative overflow-hidden">
-              <div className="absolute inset-0 opacity-20 bg-[radial-gradient(#fff_1px,transparent_1px)] [background-size:16px_16px]" />
-              {/* Pencil icon on top-right */}
-              {!isEditing && (
-                <button
+      {/* ── TOP HERO CONTAINER: SHOWWCASE / TWITTER STYLE CLEAN ARCHITECTURE ── */}
+      <div className="bg-white rounded-2xl border border-neutral-200/90 shadow-xs overflow-hidden">
+        {/* Cover Banner with "Our reality is your future." */}
+        <div className="relative h-48 sm:h-60 w-full overflow-hidden bg-black border-b border-neutral-800">
+          <div
+            className="absolute inset-0 bg-cover bg-center transition-transform duration-700 hover:scale-[1.02]"
+            style={{ backgroundImage: "url('/images/profile-banner.jpg')" }}
+          />
+          {/* Subtle gradient vignette */}
+          <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-black/20 pointer-events-none" />
+
+          {/* Quick status pill top right */}
+          <div className="absolute top-4 right-4 z-10">
+            <span className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-black/60 backdrop-blur-md text-white border border-white/20 text-xs font-semibold shadow-md">
+              <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
+              <span>{profilePercentage}% Calibrated</span>
+            </span>
+          </div>
+        </div>
+
+        {/* Centered Identity Block with Overlapping Centered Avatar */}
+        <div className="px-6 pb-6 pt-0 flex flex-col items-center text-center">
+          {/* Centered Avatar */}
+          <div className="-mt-14 sm:-mt-18 relative z-20">
+            <div className="w-28 h-28 sm:w-36 sm:h-36 rounded-full border-4 border-white bg-[#141414] text-white flex items-center justify-center font-extrabold text-2xl sm:text-4xl shadow-md ring-1 ring-neutral-200/90 select-none overflow-hidden">
+              <span suppressHydrationWarning>{userInitials}</span>
+            </div>
+            {/* Emerald active verification pulse dot */}
+            <span
+              className="absolute bottom-1 right-2 w-5 h-5 rounded-full bg-emerald-500 border-2 border-white shadow-xs"
+              title="Verified Candidate Active"
+            />
+          </div>
+
+          {/* Candidate Full Name */}
+          <h1 className="text-2xl sm:text-3xl font-extrabold text-[#111827] tracking-tight mt-3" suppressHydrationWarning>
+            {userName}
+          </h1>
+
+          {/* Bio / Professional Headline */}
+          <p className="text-xs sm:text-sm text-neutral-600 max-w-xl text-center mt-1.5 leading-relaxed font-normal">
+            {headline || "Engineering Professional • Calibrated RADIX Technical Competencies"}
+          </p>
+
+          {/* Metadata Row */}
+          <p className="text-xs text-neutral-400 mt-2 flex flex-wrap items-center justify-center gap-2 font-medium">
+            <span className="text-neutral-600 font-semibold" suppressHydrationWarning>@{userHandle}</span>
+            <span>•</span>
+            <span className="flex items-center gap-1">
+              <MapPin className="h-3 w-3 text-neutral-400" />
+              <span suppressHydrationWarning>{userLocation}</span>
+            </span>
+            <span>•</span>
+            <span className="text-emerald-700 font-semibold flex items-center gap-1">
+              <ShieldCheck className="h-3.5 w-3.5 text-emerald-600" /> Verified Candidate
+            </span>
+          </p>
+
+          {/* Dynamic Stats Row: Real Candidate Metrics */}
+          <div className="flex items-center justify-center gap-6 sm:gap-8 mt-4 py-1 text-xs">
+            <div className="text-center">
+              <span className="font-extrabold text-[#111827] text-sm sm:text-base block">
+                {skillsList.length || Object.keys(skills).length}
+              </span>
+              <span className="text-neutral-500 text-[11px] font-medium">Indexed Skills</span>
+            </div>
+            <div className="h-7 w-px bg-neutral-200" />
+            <div className="text-center">
+              <span className="font-extrabold text-[#111827] text-sm sm:text-base block">
+                {profilePercentage}%
+              </span>
+              <span className="text-neutral-500 text-[11px] font-medium">Readiness Index</span>
+            </div>
+            <div className="h-7 w-px bg-neutral-200" />
+            <div className="text-center">
+              <span className="font-extrabold text-[#111827] text-sm sm:text-base block">{avgScore} / 10</span>
+              <span className="text-neutral-500 text-[11px] font-medium">Avg RADIX Depth</span>
+            </div>
+          </div>
+
+          {/* Action Buttons Row */}
+          <div className="flex items-center justify-center gap-2.5 mt-5">
+            {!isEditing ? (
+              <>
+                <Button
                   type="button"
                   onClick={handleEnterEdit}
-                  className="absolute top-4 right-4 p-2 rounded-full bg-white/20 hover:bg-white/30 backdrop-blur-md text-white transition-all shadow-xs cursor-pointer z-10"
-                  title="Edit profile"
-                  aria-label="Edit profile"
+                  className="bg-[#00B4D8] hover:bg-[#0096B4] text-white rounded-full px-6 text-xs font-bold shadow-xs h-9 cursor-pointer transition-all active:scale-95"
                 >
-                  <Edit3 className="h-4 w-4" />
+                  <Edit3 className="h-3.5 w-3.5 mr-1" />
+                  <span>Edit Profile</span>
+                </Button>
+
+                <Button
+                  type="button"
+                  variant="outline"
+                  onClick={handleExportJSON}
+                  className="rounded-full px-5 text-xs font-semibold border-neutral-300 text-neutral-700 hover:bg-neutral-100 h-9 transition-all active:scale-95 cursor-pointer bg-white"
+                >
+                  <Download className="h-3.5 w-3.5 mr-1 text-neutral-500" />
+                  <span>Export JSON</span>
+                </Button>
+
+                <button
+                  type="button"
+                  onClick={handleCopyId}
+                  className="w-9 h-9 rounded-full border border-neutral-300 bg-white hover:bg-neutral-100 flex items-center justify-center text-neutral-600 transition-all cursor-pointer shadow-2xs"
+                  title="Copy Candidate ID"
+                >
+                  {copiedId ? <Check className="h-4 w-4 text-emerald-600" /> : <span className="font-black text-xs">•••</span>}
                 </button>
-              )}
-            </div>
-
-            {/* Profile Info Section with Overlapping Avatar */}
-            <div className="relative z-10 px-6 sm:px-8 pb-6 pt-0">
-              {/* Avatar + Status Badge Row */}
-              <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 -mt-14 sm:-mt-18 mb-5">
-                {/* Large Circular Avatar: 100% visible, overlapping banner with high z-index and complete white border */}
-                <div className="relative z-20 w-28 h-28 sm:w-36 sm:h-36 rounded-full border-4 border-white bg-[#141414] text-white flex items-center justify-center font-black text-2xl sm:text-4xl shadow-xl shrink-0 ring-1 ring-neutral-200/80 select-none">
-                  {userInitials || "AP"}
-                </div>
-
-                {/* Profile Status Badge */}
-                <div className="flex items-center gap-2 sm:mb-2">
-                  <span className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-neutral-100 text-[#141414] border border-neutral-200 text-xs font-semibold shadow-2xs">
-                    <span className="w-2 h-2 rounded-full bg-[#141414]" />
-                    {profilePercentage}% Profile Status
-                  </span>
-                </div>
+              </>
+            ) : (
+              <div className="flex items-center gap-2">
+                <Button
+                  type="button"
+                  onClick={() => handleSave()}
+                  disabled={isSaving}
+                  className="bg-[#141414] hover:bg-neutral-800 text-white rounded-full px-6 text-xs font-bold shadow-xs h-9"
+                >
+                  <Save className="h-3.5 w-3.5 mr-1" />
+                  <span>{isSaving ? "Saving..." : "Save Changes"}</span>
+                </Button>
+                <Button
+                  type="button"
+                  variant="outline"
+                  onClick={handleCancel}
+                  className="rounded-full px-5 text-xs font-semibold border-neutral-300 text-neutral-700 hover:bg-neutral-100 h-9"
+                >
+                  Cancel
+                </Button>
               </div>
+            )}
+          </div>
 
-              {/* Identity, Role & Live Headline */}
-              <div className="space-y-2 mb-5">
-                <div className="flex flex-wrap items-center gap-2.5">
-                  <h1 className="text-2xl sm:text-3xl font-black text-[#141414] tracking-tight">
-                    {userName}
-                  </h1>
-                  {userRole && (
-                    <span className="text-xs font-bold uppercase tracking-wider text-neutral-600 bg-neutral-100 px-3 py-1 rounded-full border border-neutral-200">
-                      {userRole}
+          {/* Centered Tab Navigation Bar */}
+          <div className="flex items-center justify-center gap-6 sm:gap-10 border-b border-neutral-200 w-full mt-7 text-xs font-semibold">
+            {[
+              { id: "profile", label: "Profile" },
+              { id: "skills", label: "Competencies" },
+              { id: "experience", label: "Experience" },
+              { id: "projects", label: "Projects" },
+              { id: "culture", label: "Culture & DNA" },
+            ].map((tab) => {
+              const isActive = activeTab === tab.id;
+              return (
+                <button
+                  key={tab.id}
+                  type="button"
+                  onClick={() => setActiveTab(tab.id as any)}
+                  className={cn(
+                    "pb-3.5 px-2 transition-all relative cursor-pointer",
+                    isActive
+                      ? "text-[#111827] font-bold border-b-2 border-[#111827] -mb-px"
+                      : "text-neutral-500 hover:text-neutral-900 font-medium"
+                  )}
+                >
+                  {tab.label}
+                </button>
+              );
+            })}
+          </div>
+        </div>
+      </div>
+
+      {/* ── TWO-COLUMN MAIN CONTENT ── */}
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+        {/* Left Column (8 cols ~ 67%) */}
+        <div className="lg:col-span-8 space-y-6">
+          {/* ── 1. ABOUT CARD ──────────────────────────────────────────────── */}
+          {activeTab === "profile" && (
+            <div className="bg-white rounded-2xl border border-neutral-200/90 shadow-xs p-6 space-y-6">
+              {/* Header with Title and Edit/Save Actions */}
+              <div className="flex items-center justify-between border-b border-neutral-100 pb-3">
+                <div className="flex items-center gap-2">
+                  <h2 className="text-base font-bold text-[#111827] tracking-tight">About</h2>
+                  {isEditing && (
+                    <span className="text-[10px] uppercase font-bold tracking-wider px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200">
+                      Edit Mode
                     </span>
                   )}
                 </div>
-
-                {/* Live Headline State (Updates live when editing) */}
-                <p className="text-sm sm:text-base font-semibold text-neutral-800 leading-snug">
-                  {headline || "Technical Professional"}
-                </p>
-
-                <p className="text-xs text-neutral-400 font-medium flex items-center gap-1.5">
-                  <span>{user?.email || "Candidate"}</span>
-                  <span>•</span>
-                  <span>APEX Active Specification</span>
-                </p>
+                {!isEditing ? (
+                  <button
+                    type="button"
+                    onClick={handleEnterEdit}
+                    className="inline-flex items-center gap-1.5 px-2.5 py-1 text-xs font-semibold text-neutral-600 hover:text-black rounded-lg hover:bg-neutral-100 transition-colors border border-transparent hover:border-neutral-200"
+                    title="Edit summary & details"
+                  >
+                    <Edit3 className="h-3.5 w-3.5" />
+                    <span>Edit</span>
+                  </button>
+                ) : (
+                  <div className="flex items-center gap-2">
+                    <button
+                      type="button"
+                      onClick={handleCancel}
+                      className="text-xs px-2.5 py-1 text-neutral-500 hover:text-neutral-900 rounded-lg hover:bg-neutral-100 font-medium transition-colors"
+                    >
+                      Cancel
+                    </button>
+                    <Button
+                      type="button"
+                      size="sm"
+                      onClick={() => handleSave()}
+                      disabled={isSaving}
+                      className="h-7 px-3 text-xs bg-neutral-900 hover:bg-black text-white font-semibold rounded-lg shadow-2xs gap-1.5"
+                    >
+                      <Save className="h-3.5 w-3.5" />
+                      Save
+                    </Button>
+                  </div>
+                )}
               </div>
 
-              {/* Action Buttons */}
-              <div className="flex flex-wrap items-center gap-3 pt-3 border-t border-[#F4F4F5]">
-                {!isEditing ? (
-                  <>
+              {/* Bio Narrative Section */}
+              {!isEditing ? (
+                <div className="space-y-2 text-xs sm:text-sm text-neutral-700 leading-relaxed font-normal">
+                  <p className="font-semibold text-neutral-900">
+                    Hi 👋,
+                  </p>
+                  <p>
+                    I&apos;m <span className="font-semibold text-[#111827]" suppressHydrationWarning>{userName}</span> — {headline || "Engineering Professional"}.
+                  </p>
+                  <p className="text-neutral-600 whitespace-pre-line">
+                    {summary || "Experienced in building scalable production architectures, distributed systems, and modern software applications."}
+                  </p>
+                </div>
+              ) : (
+                <div className="space-y-4 bg-neutral-50/60 p-4 rounded-xl border border-neutral-200/80">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div className="space-y-1">
+                      <label className="text-[11px] font-bold uppercase tracking-wider text-neutral-600 block">
+                        Full Name
+                      </label>
+                      <Input
+                        value={userName}
+                        onChange={(e) => setUserName(e.target.value)}
+                        placeholder="Your full name"
+                        className="h-9 text-xs sm:text-sm bg-white border-neutral-200 focus:border-neutral-900"
+                      />
+                    </div>
+                    <div className="space-y-1">
+                      <label className="text-[11px] font-bold uppercase tracking-wider text-neutral-600 block">
+                        Headline / Role
+                      </label>
+                      <Input
+                        value={headline}
+                        onChange={(e) => setHeadline(e.target.value)}
+                        placeholder="e.g. Technical Product Manager & Data Strategist"
+                        className="h-9 text-xs sm:text-sm bg-white border-neutral-200 focus:border-neutral-900"
+                      />
+                    </div>
+                  </div>
+
+                  <div className="space-y-1">
+                    <div className="flex items-center justify-between">
+                      <label className="text-[11px] font-bold uppercase tracking-wider text-neutral-600">
+                        About / Bio Summary
+                      </label>
+                      <span className="text-[10px] text-neutral-400">Brief narrative overview</span>
+                    </div>
+                    <textarea
+                      value={summary}
+                      onChange={(e) => setSummary(e.target.value)}
+                      rows={4}
+                      placeholder="Describe your background, domain expertise, leadership impact, and platform architecture experience..."
+                      className="w-full text-xs sm:text-sm leading-relaxed p-3 rounded-lg border border-neutral-200 bg-white focus:outline-none focus:ring-2 focus:ring-neutral-900/10 focus:border-neutral-900 transition-all font-normal text-neutral-800"
+                    />
+                  </div>
+                </div>
+              )}
+
+              {/* Dynamic Organizations from Candidate History */}
+              <div className="pt-1 space-y-2.5">
+                <div className="flex items-center justify-between">
+                  <span className="text-[11px] font-bold uppercase tracking-wider text-neutral-400 block">
+                    Previously collaborated with / Organizations
+                  </span>
+                  {isEditing && (
+                    <span className="text-[10px] text-neutral-400">Companies & Clients</span>
+                  )}
+                </div>
+                <div className="flex flex-wrap items-center gap-2">
+                  {dynamicCompanies.length > 0 ? (
+                    dynamicCompanies.map((comp) => (
+                      <div
+                        key={comp}
+                        className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-neutral-50 border border-neutral-200 text-xs font-semibold text-neutral-800 shadow-2xs hover:bg-white hover:border-neutral-300 transition-all cursor-default"
+                      >
+                        <Building2 className="w-3.5 h-3.5 text-neutral-500 shrink-0" />
+                        <span>{comp}</span>
+                        {isEditing && (
+                          <button
+                            type="button"
+                            onClick={() => handleRemoveOrganization(comp)}
+                            className="ml-1 text-neutral-400 hover:text-red-500 transition-colors"
+                            title="Remove organization"
+                          >
+                            <X className="w-3 h-3" />
+                          </button>
+                        )}
+                      </div>
+                    ))
+                  ) : (
+                    <div className="text-xs text-neutral-400 italic">
+                      No organizations added yet.
+                    </div>
+                  )}
+                </div>
+                {isEditing && (
+                  <div className="flex items-center gap-2 pt-1">
+                    <Input
+                      value={newOrgTag}
+                      onChange={(e) => setNewOrgTag(e.target.value)}
+                      onKeyDown={(e) => {
+                        if (e.key === "Enter") {
+                          e.preventDefault();
+                          handleAddOrganization();
+                        }
+                      }}
+                      placeholder="Add company / client..."
+                      className="h-8 text-xs bg-neutral-50/70 border-neutral-200 max-w-xs"
+                    />
                     <Button
+                      type="button"
+                      size="sm"
+                      variant="outline"
+                      onClick={handleAddOrganization}
+                      className="h-8 px-2.5 text-xs text-neutral-700 hover:bg-neutral-100"
+                    >
+                      <Plus className="w-3.5 h-3.5 mr-1" /> Add
+                    </Button>
+                  </div>
+                )}
+              </div>
+
+              {/* Dynamic Expertise Pills with Up-Arrows ↑ */}
+              <div className="pt-1 space-y-2.5">
+                <div className="flex items-center justify-between">
+                  <span className="text-[11px] font-bold uppercase tracking-wider text-neutral-400 block">
+                    Core Expertise & Disciplines
+                  </span>
+                  {isEditing && (
+                    <span className="text-[10px] text-neutral-400">Click × to remove, or type to add</span>
+                  )}
+                </div>
+                <div className="flex flex-wrap items-center gap-2">
+                  {dynamicExpertise.map((exp, idx) => (
+                    <span
+                      key={`${exp}-${idx}`}
+                      className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full border border-neutral-200 bg-white text-xs font-semibold text-neutral-800 shadow-2xs hover:border-neutral-300 transition-all"
+                    >
+                      <span className="text-neutral-400 font-bold">↑</span>
+                      <span>{exp}</span>
+                      {isEditing && (
+                        <button
+                          type="button"
+                          onClick={() => handleRemoveExpertise(exp)}
+                          className="ml-0.5 text-neutral-400 hover:text-red-500 transition-colors"
+                          title="Remove expertise"
+                        >
+                          <X className="w-3 h-3" />
+                        </button>
+                      )}
+                    </span>
+                  ))}
+                </div>
+                {isEditing && (
+                  <div className="flex items-center gap-2 pt-1">
+                    <Input
+                      value={newExpertiseTag}
+                      onChange={(e) => setNewExpertiseTag(e.target.value)}
+                      onKeyDown={(e) => {
+                        if (e.key === "Enter") {
+                          e.preventDefault();
+                          handleAddExpertise();
+                        }
+                      }}
+                      placeholder="Add expertise (e.g. Distributed Systems, A/B Testing)..."
+                      className="h-8 text-xs bg-neutral-50/70 border-neutral-200 max-w-sm"
+                    />
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant="outline"
+                      onClick={handleAddExpertise}
+                      className="h-8 px-2.5 text-xs text-neutral-700 hover:bg-neutral-100"
+                    >
+                      <Plus className="w-3.5 h-3.5 mr-1" /> Add
+                    </Button>
+                  </div>
+                )}
+              </div>
+
+              {/* Dynamic Tech Stack */}
+              <div className="pt-1 space-y-2.5">
+                <div className="flex items-center justify-between">
+                  <span className="text-[11px] font-bold uppercase tracking-wider text-neutral-400 block">
+                    Tech stack
+                  </span>
+                  {isEditing && (
+                    <span className="text-[10px] text-neutral-400">Technologies & frameworks</span>
+                  )}
+                </div>
+                <div className="flex flex-wrap items-center gap-1.5">
+                  {dynamicTechStack.map((tech) => (
+                    <span
+                      key={tech}
+                      className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md bg-neutral-50 border border-neutral-200/80 text-[11px] font-mono text-neutral-800"
+                    >
+                      <span>{tech}</span>
+                      {isEditing && (
+                        <button
+                          type="button"
+                          onClick={() => handleRemoveTech(tech)}
+                          className="ml-0.5 text-neutral-400 hover:text-red-500 transition-colors"
+                          title="Remove technology"
+                        >
+                          <X className="w-2.5 h-2.5" />
+                        </button>
+                      )}
+                    </span>
+                  ))}
+                </div>
+                {isEditing && (
+                  <div className="flex items-center gap-2 pt-1">
+                    <Input
+                      value={newTechTag}
+                      onChange={(e) => setNewTechTag(e.target.value)}
+                      onKeyDown={(e) => {
+                        if (e.key === "Enter") {
+                          e.preventDefault();
+                          handleAddTech();
+                        }
+                      }}
+                      placeholder="Add tech (e.g. Next.js, Go, Kubernetes)..."
+                      className="h-8 text-xs bg-neutral-50/70 border-neutral-200 max-w-xs"
+                    />
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant="outline"
+                      onClick={handleAddTech}
+                      className="h-8 px-2.5 text-xs text-neutral-700 hover:bg-neutral-100"
+                    >
+                      <Plus className="w-3.5 h-3.5 mr-1" /> Add
+                    </Button>
+                  </div>
+                )}
+              </div>
+            </div>
+          )}
+
+          {/* ── 2. 12-AXIS TECHNICAL COMPETENCIES (RADIX TAXONOMY) ───────────── */}
+          {(activeTab === "profile" || activeTab === "skills") && (
+            <div className="bg-white rounded-2xl border border-neutral-200/90 shadow-xs p-6 space-y-4">
+              <div className="flex items-center justify-between border-b border-neutral-100 pb-3">
+                <div className="flex items-center gap-2.5">
+                  <div className="w-8 h-8 rounded-xl bg-neutral-100 border border-neutral-200 flex items-center justify-center text-neutral-800">
+                    <Cpu className="h-4 w-4" />
+                  </div>
+                  <div>
+                    <h3 className="text-sm font-bold text-[#111827] tracking-tight">12 Core Technical Competencies</h3>
+                    <p className="text-[11px] text-neutral-500">RADIX multi-axis depth calibrated for FAANG & tier-1 benchmark bars</p>
+                  </div>
+                </div>
+                <div className="flex items-center gap-2">
+                  <span className="text-xs font-semibold px-2.5 py-0.5 rounded-full bg-neutral-100 text-[#141414] border border-neutral-200">
+                    12 Axes
+                  </span>
+                  {!isEditing && (
+                    <button
                       type="button"
                       onClick={handleEnterEdit}
-                      className="bg-[#141414] hover:bg-neutral-800 text-white rounded-full px-5 text-xs font-semibold gap-1.5 shadow-xs transition-all active:scale-95"
+                      className="p-1.5 text-neutral-400 hover:text-black rounded-lg hover:bg-neutral-100"
+                      title="Edit skills"
                     >
                       <Edit3 className="h-3.5 w-3.5" />
-                      <span>Edit profile</span>
-                    </Button>
-                    <Button
-                      type="button"
-                      variant="outline"
-                      onClick={() => setShowAllSkills(!showAllSkills)}
-                      className="rounded-full px-5 text-xs font-semibold border-[#E4E4E7] text-neutral-700 hover:bg-neutral-100 transition-all active:scale-95"
-                    >
-                      <span>Explore Competencies</span>
-                    </Button>
-                  </>
-                ) : (
-                  <Badge variant="outline" className="px-3 py-1 rounded-full text-xs font-semibold bg-neutral-100 text-[#141414] border-neutral-300">
-                    Edit Mode Active
-                  </Badge>
-                )}
+                    </button>
+                  )}
+                </div>
               </div>
-            </div>
-          </SpotlightCard>
 
-          {/* ── B. "HEADLINE & EXECUTIVE SUMMARY" CARD (KEEP EXACT TITLE/BADGE) ── */}
-          <SpotlightCard className="bg-white border-[#E4E4E7] shadow-xs p-6 space-y-4 rounded-2xl">
-            <div className="flex items-center justify-between border-b border-[#E4E4E7] pb-3">
-              <div className="flex items-center gap-2">
-                <User className="h-4 w-4 text-[#141414]" />
-                <h3 className="text-base font-bold text-[#141414] tracking-tight">Headline & Executive Summary</h3>
-              </div>
-              <div className="flex items-center gap-2">
-                <ProfileVersionBadge version={initialProfile?.version || 1} />
-                {!isEditing && (
-                  <button
-                    type="button"
-                    onClick={handleEnterEdit}
-                    className="p-1.5 text-neutral-400 hover:text-black rounded-lg hover:bg-neutral-100"
-                    title="Edit summary"
-                    aria-label="Edit summary"
-                  >
-                    <Edit3 className="h-3.5 w-3.5" />
-                  </button>
-                )}
-              </div>
-            </div>
-
-            <div className="space-y-3.5">
-              <div>
-                <label className="text-[10px] font-semibold uppercase tracking-wider text-neutral-400 mb-1.5 block">
-                  Professional Headline
-                </label>
-                <Input
-                  value={headline}
-                  onChange={(e) => setHeadline(e.target.value)}
-                  readOnly={!isEditing}
-                  placeholder="e.g. Senior Software Engineer • Distributed Systems"
-                  className={`bg-[#F4F4F5] border-[#E4E4E7] text-[#141414] rounded-xl transition-all ${
-                    !isEditing ? "cursor-default select-text focus:ring-0 focus:border-[#E4E4E7]" : ""
-                  }`}
-                />
-              </div>
-              <div>
-                <label className="text-[10px] font-semibold uppercase tracking-wider text-neutral-400 mb-1.5 block">
-                  Bio & Technical Summary
-                </label>
-                <textarea
-                  value={summary}
-                  onChange={(e) => setSummary(e.target.value)}
-                  readOnly={!isEditing}
-                  rows={3}
-                  className={`w-full rounded-xl border border-[#E4E4E7] bg-[#F4F4F5] px-3.5 py-2.5 text-sm text-[#141414] placeholder:text-neutral-400 leading-relaxed transition-all ${
-                    !isEditing ? "cursor-default select-text focus:outline-none" : "focus:outline-none focus:ring-1 focus:ring-black"
-                  }`}
-                  placeholder="Highlight your domain strengths, key projects, and architecture specializations..."
-                />
-              </div>
-            </div>
-          </SpotlightCard>
-
-          {/* ── D. SKILLS SECTION (12 Core Technical Competencies) ─────────────── */}
-          <SpotlightCard className="bg-white border-[#E4E4E7] shadow-xs p-6 space-y-4 rounded-2xl">
-            <div className="flex items-center justify-between border-b border-[#E4E4E7] pb-3">
-              <div className="flex items-center gap-2">
-                <Layers className="h-4 w-4 text-[#141414]" />
-                <h3 className="text-base font-bold text-[#141414] tracking-tight">12 Core Technical Competencies</h3>
-              </div>
-              <div className="flex items-center gap-2">
-                <span className="text-xs font-semibold px-2.5 py-0.5 rounded-full bg-neutral-100 text-[#141414] border border-neutral-200">
-                  12 Axes
-                </span>
-                {!isEditing && (
-                  <button
-                    type="button"
-                    onClick={handleEnterEdit}
-                    className="p-1.5 text-neutral-400 hover:text-black rounded-lg hover:bg-neutral-100"
-                    title="Edit skills"
-                    aria-label="Edit skills"
-                  >
-                    <Edit3 className="h-3.5 w-3.5" />
-                  </button>
-                )}
-              </div>
-            </div>
-
-            {/* View Mode: LinkedIn-style Rows */}
-            {!isEditing ? (
-              <div className="space-y-4">
-                <p className="text-xs text-neutral-500">
-                  Calibrated competency depths used to simulate engineering bars across Google, Microsoft, Meta, and Amazon.
-                </p>
-
-                {/* Show top 3 by default, or all 12 if expanded */}
+              {!isEditing ? (
                 <div className="space-y-3">
-                  {(showAllSkills ? sortedCategories : sortedCategories.slice(0, 3)).map((item) => {
+                  {(showAllSkills || activeTab === "skills" ? sortedCategories : sortedCategories.slice(0, 4)).map((item) => {
                     const score = skills[item.id] || 5;
                     const levelLabel = getLevelLabel(score);
 
                     return (
                       <div
                         key={item.id}
-                        className="p-4 rounded-xl bg-neutral-50 border border-[#E4E4E7] space-y-2 hover:bg-neutral-100/60 transition-colors"
+                        className="p-3.5 rounded-xl bg-neutral-50/70 border border-neutral-200/80 space-y-2 hover:bg-white hover:border-neutral-300 transition-all"
                       >
                         <div className="flex items-start justify-between gap-2">
                           <div>
-                            <span className="text-sm font-bold text-[#141414] block">
+                            <span className="text-xs font-bold text-[#111827] block">
                               {item.label}
                             </span>
-                            <span className="text-xs text-neutral-500 font-normal leading-relaxed">
+                            <span className="text-[11px] text-neutral-500 font-normal leading-relaxed">
                               {item.desc}
                             </span>
                           </div>
-                          <span className="text-xs font-bold text-[#141414] bg-white px-2.5 py-0.5 rounded-full border border-neutral-200 shrink-0">
+                          <span className="text-[11px] font-bold text-emerald-800 bg-emerald-50 px-2.5 py-0.5 rounded-full border border-emerald-200 shrink-0">
                             L{score} • {levelLabel}
                           </span>
                         </div>
 
-                        {/* Thin Progress Bar */}
-                        <div className="w-full bg-neutral-200 h-1.5 rounded-full overflow-hidden">
+                        {/* Emerald Progress Bar */}
+                        <div className="w-full bg-neutral-200/80 h-1.5 rounded-full overflow-hidden">
                           <div
-                            className="bg-[#141414] h-full rounded-full transition-all duration-300"
+                            className="bg-emerald-500 h-full rounded-full transition-all duration-300"
                             style={{ width: `${score * 10}%` }}
                           />
                         </div>
                       </div>
                     );
                   })}
-                </div>
 
-                {/* Show All / Show Less Button */}
-                <button
-                  type="button"
-                  onClick={() => setShowAllSkills(!showAllSkills)}
-                  className="w-full py-2.5 px-4 rounded-xl border border-[#E4E4E7] text-xs font-semibold text-neutral-700 hover:text-black hover:bg-neutral-50 transition-all flex items-center justify-center gap-1.5 cursor-pointer"
-                >
-                  <span>{showAllSkills ? "Show less ↑" : `Show all ${CATEGORIES.length} skills →`}</span>
-                </button>
-              </div>
-            ) : (
-              /* Edit Mode: Sliders */
-              <div className="space-y-4">
-                <p className="text-xs text-neutral-500">
-                  Score yourself from 1 (Novice) to 10 (Principal). These ratings drive the Readiness Radar against top engineering benchmarks.
-                </p>
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                  {CATEGORIES.map((cat) => (
-                    <SkillLevelSlider
-                      key={cat.id}
-                      label={cat.label}
-                      description={cat.desc}
-                      value={skills[cat.id] || 5}
-                      onChange={(val) => handleSkillChange(cat.id, val)}
-                    />
-                  ))}
+                  {activeTab !== "skills" && (
+                    <button
+                      type="button"
+                      onClick={() => setShowAllSkills(!showAllSkills)}
+                      className="w-full py-2.5 px-4 rounded-xl border border-neutral-200 text-xs font-semibold text-neutral-700 hover:text-black hover:bg-neutral-50 transition-all flex items-center justify-center gap-1.5 cursor-pointer mt-2"
+                    >
+                      <span>{showAllSkills ? "Show top 4 axes ↑" : `Show all ${CATEGORIES.length} technical axes →`}</span>
+                    </button>
+                  )}
                 </div>
-              </div>
-            )}
-          </SpotlightCard>
-
-          {/* ── E. WORKING STYLE SECTION (Culture & Alignment Preferences) ──── */}
-          <SpotlightCard className="bg-white border-[#E4E4E7] shadow-xs p-6 space-y-4 rounded-2xl">
-            <div className="flex items-center justify-between border-b border-[#E4E4E7] pb-3">
-              <div className="flex items-center gap-2">
-                <Compass className="h-4 w-4 text-[#141414]" />
-                <h3 className="text-base font-bold text-[#141414] tracking-tight">Working Style & Culture Preferences</h3>
-              </div>
-              {!isEditing && (
-                <button
-                  type="button"
-                  onClick={handleEnterEdit}
-                  className="p-1.5 text-neutral-400 hover:text-black rounded-lg hover:bg-neutral-100"
-                  title="Edit working style"
-                  aria-label="Edit working style"
-                >
-                  <Edit3 className="h-3.5 w-3.5" />
-                </button>
+              ) : (
+                <div className="space-y-4">
+                  <p className="text-xs text-neutral-500">
+                    Score yourself from 1 (Novice) to 10 (Principal). These ratings drive company readiness simulations on Talent Check and Job Discovery.
+                  </p>
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5">
+                    {CATEGORIES.map((cat) => (
+                      <SkillLevelSlider
+                        key={cat.id}
+                        label={cat.label}
+                        description={cat.desc}
+                        value={skills[cat.id] || 5}
+                        onChange={(val) => handleSkillChange(cat.id, val)}
+                      />
+                    ))}
+                  </div>
+                </div>
               )}
             </div>
+          )}
 
-            {/* View Mode: Progress-bar rows */}
-            {!isEditing ? (
-              <div className="space-y-3">
-                <p className="text-xs text-neutral-500">
-                  Evaluated via cosine similarity against engineering cultures (e.g. Google autonomy vs Amazon operational velocity).
-                </p>
+          {/* ── 3. EXPERIENCE & CAREER HISTORY ──────────────────────────────── */}
+          {(activeTab === "profile" || activeTab === "experience") && (
+            <div className="bg-white rounded-2xl border border-neutral-200/90 shadow-xs p-6 space-y-4">
+              <div className="flex items-center justify-between border-b border-neutral-100 pb-3">
+                <div className="flex items-center gap-2.5">
+                  <div className="w-8 h-8 rounded-xl bg-neutral-100 border border-neutral-200 flex items-center justify-center text-neutral-800">
+                    <Briefcase className="h-4 w-4" />
+                  </div>
+                  <div>
+                    <h3 className="text-sm font-bold text-[#111827] tracking-tight">Experience & Career History</h3>
+                    <p className="text-[11px] text-neutral-500">Verified tenure, company roles, and impact achievements</p>
+                  </div>
+                </div>
+                {!isEditing && (
+                  <button
+                    type="button"
+                    onClick={handleEnterEdit}
+                    className="p-1.5 text-neutral-400 hover:text-black rounded-lg hover:bg-neutral-100"
+                    title="Edit experience"
+                  >
+                    <Edit3 className="h-3.5 w-3.5" />
+                  </button>
+                )}
+              </div>
 
-                {CULTURE_ITEMS.map((item) => {
-                  const val = culture[item.id as keyof CulturePreferences] || 5;
-
-                  return (
-                    <div
-                      key={item.id}
-                      className="p-3.5 rounded-xl bg-neutral-50 border border-[#E4E4E7] space-y-2"
-                    >
-                      <div className="flex items-center justify-between text-xs">
+              {experiences.length === 0 ? (
+                <div className="p-6 text-center text-neutral-400 text-xs italic bg-neutral-50 rounded-xl border border-dashed border-neutral-200">
+                  No previous roles listed. Upload a resume via Resume Parser or add manually in Edit Mode.
+                </div>
+              ) : (
+                <div className="space-y-3.5">
+                  {experiences.map((exp, idx) => (
+                    <div key={exp.id || idx} className="p-4 rounded-xl bg-neutral-50/70 border border-neutral-200/80 space-y-2">
+                      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-1">
                         <div>
-                          <span className="font-bold text-[#141414] block">{item.label}</span>
-                          <span className="text-[11px] text-neutral-500">{item.desc}</span>
+                          <h4 className="text-xs font-bold text-[#111827]">{exp.title}</h4>
+                          <p className="text-[11px] font-semibold text-neutral-600">{exp.organization}</p>
                         </div>
-                        <span className="font-bold text-[#141414] bg-white px-2.5 py-0.5 rounded-full border border-neutral-200 shrink-0">
-                          {val} / 10
-                        </span>
+                        {exp.dates && (
+                          <span className="text-[10px] font-medium text-neutral-500 bg-white px-2.5 py-0.5 rounded-md border border-neutral-200 w-fit">
+                            {exp.dates}
+                          </span>
+                        )}
                       </div>
-                      <div className="w-full bg-neutral-200 h-1.5 rounded-full overflow-hidden">
-                        <div
-                          className="bg-[#141414] h-full rounded-full transition-all duration-300"
-                          style={{ width: `${val * 10}%` }}
-                        />
-                      </div>
+                      {exp.description && (
+                        <p className="text-xs text-neutral-600 leading-relaxed">{exp.description}</p>
+                      )}
                     </div>
-                  );
-                })}
-              </div>
-            ) : (
-              /* Edit Mode: Culture Form Sliders */
-              <CulturePreferenceForm preferences={culture} onChange={setCulture} />
-            )}
-          </SpotlightCard>
-
-          {/* ── C. EXPERIENCE SECTION (LinkedIn Style List) ────────────────────── */}
-          <SpotlightCard className="bg-white border-[#E4E4E7] shadow-xs p-6 space-y-4 rounded-2xl">
-            <div className="flex items-center justify-between border-b border-[#E4E4E7] pb-3">
-              <div className="flex items-center gap-2">
-                <Briefcase className="h-4 w-4 text-[#141414]" />
-                <h3 className="text-base font-bold text-[#141414] tracking-tight">Experience</h3>
-              </div>
-              <button
-                type="button"
-                onClick={handleEnterEdit}
-                className="p-1.5 text-neutral-400 hover:text-black rounded-lg hover:bg-neutral-100"
-                title="Edit experience"
-                aria-label="Edit experience"
-              >
-                <Edit3 className="h-3.5 w-3.5" />
-              </button>
-            </div>
-
-            {/* List / Empty State */}
-            {experiences.length === 0 ? (
-              <div className="p-8 text-center rounded-xl bg-neutral-50 border border-dashed border-[#E4E4E7] space-y-1">
-                <p className="text-xs font-semibold text-neutral-600">Nothing added yet</p>
-                <p className="text-[11px] text-neutral-400">
-                  {/* TODO: Wire to backend candidate experience API once endpoint is available */}
-                  Experience records from resume parsing will appear here.
-                </p>
-              </div>
-            ) : (
-              <div className="space-y-4">
-                {experiences.map((exp, idx) => (
-                  <div key={exp.id || idx} className="flex gap-3.5 items-start">
-                    <div className="w-10 h-10 rounded-xl bg-neutral-100 border border-neutral-200 flex items-center justify-center font-bold text-sm text-[#141414] shrink-0">
-                      {exp.organization ? exp.organization[0].toUpperCase() : "E"}
-                    </div>
-                    <div className="flex-1 space-y-1">
-                      <h4 className="text-sm font-bold text-[#141414]">{exp.title}</h4>
-                      <p className="text-xs text-neutral-700 font-medium">{exp.organization}</p>
-                      <p className="text-[11px] text-neutral-400">{exp.dates}</p>
-                      <p className="text-xs text-neutral-600 leading-relaxed">{exp.description}</p>
-                    </div>
-                  </div>
-                ))}
-              </div>
-            )}
-
-            {/* Edit Mode Addition Controls */}
-            {isEditing && (
-              <div className="pt-2 border-t border-[#E4E4E7] space-y-3">
-                <span className="text-[10px] uppercase font-bold text-neutral-400 block tracking-wider">
-                  Add Experience Record (Draft)
-                </span>
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-                  <Input
-                    placeholder="Role Title (e.g. Senior Backend Engineer)"
-                    value={newExp.title}
-                    onChange={(e) => setNewExp({ ...newExp, title: e.target.value })}
-                    className="bg-[#F4F4F5] border-[#E4E4E7] text-xs"
-                  />
-                  <Input
-                    placeholder="Company / Organization"
-                    value={newExp.organization}
-                    onChange={(e) => setNewExp({ ...newExp, organization: e.target.value })}
-                    className="bg-[#F4F4F5] border-[#E4E4E7] text-xs"
-                  />
+                  ))}
                 </div>
-                <Button
-                  type="button"
-                  variant="outline"
-                  size="sm"
-                  onClick={() => {
-                    if (newExp.title) {
-                      setExperiences((prev) => [...prev, { id: String(Date.now()), ...newExp }]);
-                      setNewExp({ title: "", organization: "", dates: "", description: "" });
-                    }
-                  }}
-                  className="rounded-full text-xs font-semibold border-[#E4E4E7]"
-                >
-                  <Plus className="h-3.5 w-3.5 mr-1" /> Add Experience Item
-                </Button>
-              </div>
-            )}
-          </SpotlightCard>
-
-          {/* ── C. EDUCATION SECTION (LinkedIn Style List) ────────────────────── */}
-          <SpotlightCard className="bg-white border-[#E4E4E7] shadow-xs p-6 space-y-4 rounded-2xl">
-            <div className="flex items-center justify-between border-b border-[#E4E4E7] pb-3">
-              <div className="flex items-center gap-2">
-                <GraduationCap className="h-4 w-4 text-[#141414]" />
-                <h3 className="text-base font-bold text-[#141414] tracking-tight">Education</h3>
-              </div>
-              <button
-                type="button"
-                onClick={handleEnterEdit}
-                className="p-1.5 text-neutral-400 hover:text-black rounded-lg hover:bg-neutral-100"
-                title="Edit education"
-                aria-label="Edit education"
-              >
-                <Edit3 className="h-3.5 w-3.5" />
-              </button>
+              )}
             </div>
+          )}
 
-            {/* List / Empty State */}
-            {educationList.length === 0 ? (
-              <div className="p-8 text-center rounded-xl bg-neutral-50 border border-dashed border-[#E4E4E7] space-y-1">
-                <p className="text-xs font-semibold text-neutral-600">Nothing added yet</p>
-                <p className="text-[11px] text-neutral-400">
-                  {/* TODO: Wire to backend candidate education API once endpoint is available */}
-                  Academic degrees and credentials will appear here.
-                </p>
-              </div>
-            ) : (
-              <div className="space-y-4">
-                {educationList.map((edu, idx) => (
-                  <div key={edu.id || idx} className="flex gap-3.5 items-start">
-                    <div className="w-10 h-10 rounded-xl bg-neutral-100 border border-neutral-200 flex items-center justify-center font-bold text-sm text-[#141414] shrink-0">
-                      {edu.organization ? edu.organization[0].toUpperCase() : "U"}
-                    </div>
-                    <div className="flex-1 space-y-1">
-                      <h4 className="text-sm font-bold text-[#141414]">{edu.title}</h4>
-                      <p className="text-xs text-neutral-700 font-medium">{edu.organization}</p>
-                      <p className="text-[11px] text-neutral-400">{edu.dates}</p>
-                      <p className="text-xs text-neutral-600 leading-relaxed">{edu.description}</p>
-                    </div>
+          {/* ── 4. PROJECTS & ARTIFACTS ──────────────────────────────────────── */}
+          {(activeTab === "profile" || activeTab === "projects") && (
+            <div className="bg-white rounded-2xl border border-neutral-200/90 shadow-xs p-6 space-y-4">
+              <div className="flex items-center justify-between border-b border-neutral-100 pb-3">
+                <div className="flex items-center gap-2.5">
+                  <div className="w-8 h-8 rounded-xl bg-neutral-100 border border-neutral-200 flex items-center justify-center text-neutral-800">
+                    <FolderGit2 className="h-4 w-4" />
                   </div>
-                ))}
-              </div>
-            )}
-
-            {/* Edit Mode Addition Controls */}
-            {isEditing && (
-              <div className="pt-2 border-t border-[#E4E4E7] space-y-3">
-                <span className="text-[10px] uppercase font-bold text-neutral-400 block tracking-wider">
-                  Add Education Record (Draft)
-                </span>
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-                  <Input
-                    placeholder="Degree / Credential"
-                    value={newEdu.title}
-                    onChange={(e) => setNewEdu({ ...newEdu, title: e.target.value })}
-                    className="bg-[#F4F4F5] border-[#E4E4E7] text-xs"
-                  />
-                  <Input
-                    placeholder="School / University"
-                    value={newEdu.organization}
-                    onChange={(e) => setNewEdu({ ...newEdu, organization: e.target.value })}
-                    className="bg-[#F4F4F5] border-[#E4E4E7] text-xs"
-                  />
+                  <div>
+                    <h3 className="text-sm font-bold text-[#111827] tracking-tight">Projects & Engineering Blueprints</h3>
+                    <p className="text-[11px] text-neutral-500">Repositories, architecture diagrams, and deployed systems</p>
+                  </div>
                 </div>
-                <Button
-                  type="button"
-                  variant="outline"
-                  size="sm"
-                  onClick={() => {
-                    if (newEdu.title) {
-                      setEducationList((prev) => [...prev, { id: String(Date.now()), ...newEdu }]);
-                      setNewEdu({ title: "", organization: "", dates: "", description: "" });
-                    }
-                  }}
-                  className="rounded-full text-xs font-semibold border-[#E4E4E7]"
-                >
-                  <Plus className="h-3.5 w-3.5 mr-1" /> Add Education Item
-                </Button>
+                {!isEditing && (
+                  <button
+                    type="button"
+                    onClick={handleEnterEdit}
+                    className="p-1.5 text-neutral-400 hover:text-black rounded-lg hover:bg-neutral-100"
+                    title="Edit projects"
+                  >
+                    <Edit3 className="h-3.5 w-3.5" />
+                  </button>
+                )}
               </div>
-            )}
-          </SpotlightCard>
 
-          {/* ── C. PROJECTS SECTION (LinkedIn Style List) ─────────────────────── */}
-          <SpotlightCard className="bg-white border-[#E4E4E7] shadow-xs p-6 space-y-4 rounded-2xl">
-            <div className="flex items-center justify-between border-b border-[#E4E4E7] pb-3">
-              <div className="flex items-center gap-2">
-                <FolderGit2 className="h-4 w-4 text-[#141414]" />
-                <h3 className="text-base font-bold text-[#141414] tracking-tight">Featured Technical Projects</h3>
-              </div>
-              <button
-                type="button"
-                onClick={handleEnterEdit}
-                className="p-1.5 text-neutral-400 hover:text-black rounded-lg hover:bg-neutral-100"
-                title="Edit projects"
-                aria-label="Edit projects"
-              >
-                <Edit3 className="h-3.5 w-3.5" />
-              </button>
-            </div>
-
-            {/* List / Empty State */}
-            {projectsList.length === 0 ? (
-              <div className="p-8 text-center rounded-xl bg-neutral-50 border border-dashed border-[#E4E4E7] space-y-1">
-                <p className="text-xs font-semibold text-neutral-600">Nothing added yet</p>
-                <p className="text-[11px] text-neutral-400">
-                  {/* TODO: Wire to backend candidate projects API once endpoint is available */}
-                  Production repositories and featured architectures will appear here.
-                </p>
-              </div>
-            ) : (
-              <div className="space-y-4">
-                {projectsList.map((proj, idx) => (
-                  <div key={proj.id || idx} className="flex gap-3.5 items-start">
-                    <div className="w-10 h-10 rounded-xl bg-neutral-100 border border-neutral-200 flex items-center justify-center font-bold text-sm text-[#141414] shrink-0">
-                      <FolderGit2 className="h-4 w-4 text-neutral-700" />
-                    </div>
-                    <div className="flex-1 space-y-1">
+              {projectsList.length === 0 ? (
+                <div className="p-6 text-center text-neutral-400 text-xs italic bg-neutral-50 rounded-xl border border-dashed border-neutral-200">
+                  No standalone projects attached yet.
+                </div>
+              ) : (
+                <div className="space-y-3">
+                  {projectsList.map((proj, idx) => (
+                    <div key={proj.id || idx} className="p-4 rounded-xl bg-neutral-50/70 border border-neutral-200/80 space-y-2">
                       <div className="flex items-center justify-between">
-                        <h4 className="text-sm font-bold text-[#141414]">{proj.title}</h4>
+                        <h4 className="text-xs font-bold text-[#111827]">{proj.title}</h4>
                         {proj.link && (
                           <a
                             href={proj.link}
                             target="_blank"
                             rel="noopener noreferrer"
-                            className="text-xs text-neutral-600 hover:text-black flex items-center gap-1 font-medium"
+                            className="text-xs text-neutral-700 hover:text-black flex items-center gap-1 font-semibold"
                           >
-                            <span>View project</span>
+                            <span>Repository</span>
                             <ExternalLink className="h-3 w-3" />
                           </a>
                         )}
                       </div>
                       <p className="text-xs text-neutral-600 leading-relaxed">{proj.description}</p>
                     </div>
-                  </div>
-                ))}
-              </div>
-            )}
-
-            {/* Edit Mode Addition Controls */}
-            {isEditing && (
-              <div className="pt-2 border-t border-[#E4E4E7] space-y-3">
-                <span className="text-[10px] uppercase font-bold text-neutral-400 block tracking-wider">
-                  Add Project Record (Draft)
-                </span>
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-                  <Input
-                    placeholder="Project Name"
-                    value={newProj.title}
-                    onChange={(e) => setNewProj({ ...newProj, title: e.target.value })}
-                    className="bg-[#F4F4F5] border-[#E4E4E7] text-xs"
-                  />
-                  <Input
-                    placeholder="Repository / Architecture URL"
-                    value={newProj.link}
-                    onChange={(e) => setNewProj({ ...newProj, link: e.target.value })}
-                    className="bg-[#F4F4F5] border-[#E4E4E7] text-xs"
-                  />
+                  ))}
                 </div>
-                <Button
-                  type="button"
-                  variant="outline"
-                  size="sm"
-                  onClick={() => {
-                    if (newProj.title) {
-                      setProjectsList((prev) => [...prev, { id: String(Date.now()), ...newProj }]);
-                      setNewProj({ title: "", organization: "", dates: "", description: "", link: "" });
-                    }
-                  }}
-                  className="rounded-full text-xs font-semibold border-[#E4E4E7]"
-                >
-                  <Plus className="h-3.5 w-3.5 mr-1" /> Add Project Item
-                </Button>
-              </div>
-            )}
-          </SpotlightCard>
-
-          {/* ── VERIFIED ACHIEVEMENTS (Existing Data Contract) ─────────────────── */}
-          <SpotlightCard className="bg-white border-[#E4E4E7] shadow-xs p-6 space-y-4 rounded-2xl">
-            <div className="flex items-center justify-between border-b border-[#E4E4E7] pb-3">
-              <div className="flex items-center gap-2">
-                <Award className="h-4 w-4 text-[#141414]" />
-                <h3 className="text-base font-bold text-[#141414] tracking-tight">Verified Career Highlights & Key Achievements</h3>
-              </div>
-              {!isEditing && (
-                <button
-                  type="button"
-                  onClick={handleEnterEdit}
-                  className="p-1.5 text-neutral-400 hover:text-black rounded-lg hover:bg-neutral-100"
-                  title="Edit achievements"
-                  aria-label="Edit achievements"
-                >
-                  <Edit3 className="h-3.5 w-3.5" />
-                </button>
               )}
             </div>
+          )}
 
-            {/* In Edit Mode: Addition Input */}
-            {isEditing && (
-              <div className="flex gap-2">
-                <Input
-                  value={newAchievement}
-                  onChange={(e) => setNewAchievement(e.target.value)}
-                  placeholder="e.g. Architected Kubernetes cluster supporting 50k DAU with zero SLA breaches..."
-                  className="bg-[#F4F4F5] border-[#E4E4E7] text-[#141414] rounded-xl text-xs"
-                />
-                <Button
-                  type="button"
-                  onClick={handleAddAchievement}
-                  variant="outline"
-                  className="shrink-0 font-semibold rounded-full border-[#E4E4E7] hover:bg-neutral-100 text-xs"
-                >
-                  <Plus className="h-4 w-4 mr-1" /> Add
-                </Button>
-              </div>
-            )}
-
-            {/* List of achievements */}
-            <div className="space-y-2 pt-1">
-              {achievements.length === 0 ? (
-                <p className="text-xs text-neutral-400 italic">No accomplishments logged yet.</p>
-              ) : (
-                achievements.map((item, index) => (
-                  <div
-                    key={index}
-                    className="flex items-center justify-between p-3.5 rounded-xl bg-neutral-50 border border-neutral-200/80 text-xs text-[#141414] font-medium"
-                  >
-                    <span>• {item}</span>
-                    {isEditing && (
-                      <Button
-                        type="button"
-                        variant="ghost"
-                        size="sm"
-                        onClick={() => handleRemoveAchievement(index)}
-                        className="text-neutral-400 hover:text-black hover:bg-neutral-200 h-7 w-7 p-0 rounded-full"
-                      >
-                        <Trash2 className="h-3.5 w-3.5" />
-                      </Button>
-                    )}
+          {/* ── 5. CULTURE & WORKPLACE DYNAMICS ──────────────────────────────── */}
+          {(activeTab === "profile" || activeTab === "culture") && (
+            <div className="bg-white rounded-2xl border border-neutral-200/90 shadow-xs p-6 space-y-4">
+              <div className="flex items-center justify-between border-b border-neutral-100 pb-3">
+                <div className="flex items-center gap-2.5">
+                  <div className="w-8 h-8 rounded-xl bg-neutral-100 border border-neutral-200 flex items-center justify-center text-neutral-800">
+                    <Compass className="h-4 w-4" />
                   </div>
-                ))
+                  <div>
+                    <h3 className="text-sm font-bold text-[#111827] tracking-tight">Working Style & Culture Preferences</h3>
+                    <p className="text-[11px] text-neutral-500">Evaluated via cosine vector similarity against organizational engineering DNA</p>
+                  </div>
+                </div>
+                {!isEditing && (
+                  <button
+                    type="button"
+                    onClick={handleEnterEdit}
+                    className="p-1.5 text-neutral-400 hover:text-black rounded-lg hover:bg-neutral-100"
+                    title="Edit working style"
+                  >
+                    <Edit3 className="h-3.5 w-3.5" />
+                  </button>
+                )}
+              </div>
+
+              {!isEditing ? (
+                <div className="space-y-2.5">
+                  {CULTURE_ITEMS.map((item) => {
+                    const val = culture[item.id as keyof CulturePreferences] || 5;
+
+                    return (
+                      <div
+                        key={item.id}
+                        className="p-3.5 rounded-xl bg-neutral-50/70 border border-neutral-200/80 space-y-2"
+                      >
+                        <div className="flex items-center justify-between text-xs">
+                          <div>
+                            <span className="font-bold text-[#111827] block">{item.label}</span>
+                            <span className="text-[11px] text-neutral-500">{item.desc}</span>
+                          </div>
+                          <span className="font-bold text-[#111827] bg-white px-2.5 py-0.5 rounded-full border border-neutral-200 shrink-0">
+                            {val} / 10
+                          </span>
+                        </div>
+                        <div className="w-full bg-neutral-200/80 h-1.5 rounded-full overflow-hidden">
+                          <div
+                            className="bg-[#111827] h-full rounded-full transition-all duration-300"
+                            style={{ width: `${val * 10}%` }}
+                          />
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              ) : (
+                <CulturePreferenceForm preferences={culture} onChange={setCulture} />
               )}
             </div>
-          </SpotlightCard>
+          )}
         </div>
 
-        {/* ── F. RIGHT SIDEBAR (Desktop only, stacks on mobile) ──────────────── */}
-        <div className="lg:col-span-4 space-y-6">
-          {/* Profile Strength Card (Computed strictly from existing scores) */}
-          <SpotlightCard className="bg-white border-[#E4E4E7] shadow-xs p-6 space-y-4 rounded-2xl">
-            <div className="flex items-center justify-between border-b border-[#E4E4E7] pb-3">
-              <span className="text-xs font-bold text-[#141414] uppercase tracking-wider flex items-center gap-1.5">
-                <TrendingUp className="h-4 w-4 text-[#141414]" /> Profile Status
-              </span>
-              <span className="text-xs font-black text-[#141414] bg-neutral-100 px-2.5 py-0.5 rounded-full border border-neutral-200">
-                {profilePercentage}% Complete
-              </span>
-            </div>
+        {/* ── RIGHT COLUMN: DYNAMIC CARDS (SIGNAL VELOCITY & NEXT STEP) ───────── */}
+        <div className="lg:col-span-4 space-y-5">
+          {/* 1. DYNAMIC CAREER SIGNAL SCORE CARD */}
+          <div className="bg-white rounded-2xl border border-neutral-200/90 shadow-xs p-5 space-y-4">
+            <h3 className="text-sm font-bold text-[#111827]">Career Signal Velocity</h3>
 
             <div className="space-y-3 text-xs">
-              <div className="p-3 bg-neutral-50 rounded-xl border border-[#E4E4E7] space-y-1">
-                <span className="text-[10px] uppercase font-bold text-neutral-400 tracking-wider block">
-                  Average Technical Depth
-                </span>
-                <span className="text-xl font-black text-[#141414] block">
-                  {avgScore} / 10
-                </span>
-                <span className="text-[11px] text-neutral-500">
-                  Across all 12 RADIX competency axes
-                </span>
+              {/* Row 1: Signal Points */}
+              <div className="flex items-center justify-between p-2 rounded-lg hover:bg-neutral-50 transition-colors">
+                <div className="flex items-center gap-3">
+                  <div className="w-7 h-7 rounded-lg bg-blue-50 text-blue-600 flex items-center justify-center">
+                    <MessageSquare className="h-4 w-4" />
+                  </div>
+                  <span className="font-extrabold text-[#111827] text-sm" suppressHydrationWarning>
+                    {dynamicSignalScore}
+                  </span>
+                </div>
+                <span className="text-neutral-500 text-[11px] font-medium">Signal Points</span>
               </div>
 
-              {strongestCategory && (
-                <div className="p-3 bg-neutral-50 rounded-xl border border-[#E4E4E7] space-y-1">
-                  <span className="text-[10px] uppercase font-bold text-neutral-400 tracking-wider block">
-                    Strongest Discipline
-                  </span>
-                  <span className="font-bold text-[#141414] block">
-                    {strongestCategory.label} (L{strongestCategory.score})
-                  </span>
-                  <span className="text-[11px] text-neutral-500">
-                    Highest calibrated competency rating
-                  </span>
-                </div>
-              )}
-
-              {growthCategory && (
-                <div className="p-3 bg-neutral-50 rounded-xl border border-[#E4E4E7] space-y-1">
-                  <span className="text-[10px] uppercase font-bold text-neutral-400 tracking-wider block">
-                    Remediation Growth Area
-                  </span>
-                  <span className="font-bold text-neutral-800 block">
-                    {growthCategory.label} (L{growthCategory.score})
-                  </span>
-                  <span className="text-[11px] text-neutral-500">
-                    Recommended target for benchmark elevation
-                  </span>
-                </div>
-              )}
-            </div>
-          </SpotlightCard>
-
-          {/* Top Skills Chips (Top 5 Competencies strictly computed from scores) */}
-          <SpotlightCard className="bg-white border-[#E4E4E7] shadow-xs p-6 space-y-4 rounded-2xl">
-            <div className="flex items-center justify-between border-b border-[#E4E4E7] pb-3">
-              <span className="text-xs font-bold text-[#141414] uppercase tracking-wider flex items-center gap-1.5">
-                <Sparkles className="h-4 w-4 text-[#141414]" /> Top 5 Competencies
-              </span>
-              <span className="text-[10px] text-neutral-400 font-semibold">Ranked</span>
-            </div>
-
-            <div className="space-y-2">
-              {sortedCategories.slice(0, 5).map((item, idx) => (
-                <div
-                  key={item.id}
-                  className="flex items-center justify-between p-2.5 rounded-xl bg-neutral-50 border border-neutral-200/80 text-xs"
-                >
-                  <div className="flex items-center gap-2">
-                    <span className="w-5 h-5 rounded-full bg-neutral-200 text-neutral-800 font-bold text-[10px] flex items-center justify-center">
-                      {idx + 1}
-                    </span>
-                    <span className="font-semibold text-[#141414]">{item.label}</span>
+              {/* Row 2: Skills Indexed */}
+              <div className="flex items-center justify-between p-2 rounded-lg hover:bg-neutral-50 transition-colors">
+                <div className="flex items-center gap-3">
+                  <div className="w-7 h-7 rounded-lg bg-emerald-50 text-emerald-600 flex items-center justify-center">
+                    <Repeat className="h-4 w-4" />
                   </div>
-                  <span className="font-bold text-[#141414] bg-white px-2 py-0.5 rounded-full border border-neutral-200 text-[11px]">
-                    L{item.score}
+                  <span className="font-extrabold text-[#111827] text-sm">
+                    {skillsList.length || Object.keys(skills).length}
                   </span>
                 </div>
-              ))}
+                <span className="text-neutral-500 text-[11px] font-medium">Skills Verified</span>
+              </div>
+
+              {/* Row 3: Blueprints */}
+              <div className="flex items-center justify-between p-2 rounded-lg hover:bg-neutral-50 transition-colors">
+                <div className="flex items-center gap-3">
+                  <div className="w-7 h-7 rounded-lg bg-amber-50 text-amber-600 flex items-center justify-center">
+                    <Tv className="h-4 w-4" />
+                  </div>
+                  <span className="font-extrabold text-[#111827] text-sm">
+                    {projectsList.length}
+                  </span>
+                </div>
+                <span className="text-neutral-500 text-[11px] font-medium">Projects Deployed</span>
+              </div>
+
+              {/* Row 4: Readiness Velocity */}
+              <div className="flex items-center justify-between p-2 rounded-lg hover:bg-neutral-50 transition-colors">
+                <div className="flex items-center gap-3">
+                  <div className="w-7 h-7 rounded-lg bg-teal-50 text-teal-600 flex items-center justify-center">
+                    <Users2 className="h-4 w-4" />
+                  </div>
+                  <span className="font-extrabold text-[#111827] text-sm">
+                    {profilePercentage}%
+                  </span>
+                </div>
+                <span className="text-neutral-500 text-[11px] font-medium">Readiness Index</span>
+              </div>
             </div>
-          </SpotlightCard>
+          </div>
+
+          {/* 2. TARGET BENCHMARK NEXT STEP */}
+          <div className="bg-[#141414] rounded-2xl border border-neutral-800 text-white p-5 space-y-3 shadow-md">
+            <div className="flex items-center gap-2">
+              <ShieldCheck className="h-4 w-4 text-emerald-400" />
+              <h4 className="text-xs font-bold uppercase tracking-wider text-white">Next Step</h4>
+            </div>
+            <p className="text-xs text-neutral-300 leading-relaxed">
+              Compare your calibrated specification against tier-1 benchmark bars at Google, Microsoft, Meta, and Amazon.
+            </p>
+            <div className="pt-1">
+              <Link href="/talent-check">
+                <Button size="sm" className="w-full bg-white text-black hover:bg-neutral-100 font-semibold text-xs rounded-xl justify-between">
+                  <span>Open Talent Check</span>
+                  <ArrowRight className="h-3.5 w-3.5" />
+                </Button>
+              </Link>
+            </div>
+          </div>
         </div>
       </div>
 
-      {/* ── G. STICKY BOTTOM BAR (Appears during Edit Mode) ─────────────────── */}
+      {/* ── STICKY BOTTOM BAR (DURING EDIT MODE) ───────────────────────────── */}
       {isEditing && (
-        <div className="fixed bottom-0 inset-x-0 z-40 bg-white/95 backdrop-blur-md border-t border-[#E4E4E7] p-4 shadow-lg animate-fadeIn">
+        <div className="fixed bottom-0 inset-x-0 z-40 bg-white/95 backdrop-blur-md border-t border-neutral-200 p-4 shadow-2xl animate-fadeIn">
           <div className="max-w-6xl mx-auto flex items-center justify-between px-4">
-            <div className="flex items-center gap-2 text-xs font-semibold text-neutral-600">
-              <span className="w-2 h-2 rounded-full bg-[#141414] animate-pulse" />
+            <div className="flex items-center gap-2 text-xs font-semibold text-neutral-700">
+              <span className="w-2.5 h-2.5 rounded-full bg-emerald-500 animate-pulse" />
               <span>Editing Profile Specification</span>
             </div>
             <div className="flex items-center gap-3">
@@ -1112,7 +1372,7 @@ export function ProfileForm({ initialProfile, onSave, isSaving }: ProfileFormPro
                 variant="outline"
                 onClick={handleCancel}
                 disabled={isSaving}
-                className="rounded-full px-5 text-xs font-semibold border-[#E4E4E7] hover:bg-neutral-100"
+                className="rounded-full px-5 text-xs font-semibold border-neutral-300 hover:bg-neutral-100"
               >
                 Cancel
               </Button>

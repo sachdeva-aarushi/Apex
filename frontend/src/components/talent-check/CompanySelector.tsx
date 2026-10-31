@@ -77,7 +77,7 @@ export function CompanySelector({
     <div className="space-y-3.5">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
         <label className="text-[11px] font-bold uppercase tracking-wider text-neutral-500 flex items-center gap-1.5">
-          <Building2 className="h-3.5 w-3.5 text-[#BE185D]" />
+          <Building2 className="h-3.5 w-3.5 text-[#141414]" />
           <span>Select Target Organization Benchmark</span>
         </label>
 

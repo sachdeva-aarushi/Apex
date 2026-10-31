@@ -74,7 +74,7 @@ export function ReadinessRadar({ radarData, companyName = "Company Benchmark" }:
                       </p>
                       <div className="flex justify-between items-center text-neutral-300">
                         <span className="flex items-center gap-1.5">
-                          <span className="w-2 h-2 rounded-full bg-[#BE185D]" />
+                          <span className="w-2 h-2 rounded-full bg-emerald-500" />
                           Your Rating:
                         </span>
                         <span className="font-bold text-white">{data.candidate}/10</span>
@@ -109,8 +109,8 @@ export function ReadinessRadar({ radarData, companyName = "Company Benchmark" }:
             <Radar
               name="Your Candidate Profile"
               dataKey="candidate"
-              stroke="#BE185D"
-              fill="#BE185D"
+              stroke="#10B981"
+              fill="#10B981"
               fillOpacity={0.28}
               strokeWidth={2.5}
             />

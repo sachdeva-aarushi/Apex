@@ -13,6 +13,7 @@ from dotenv import load_dotenv
 # Routers
 from app.routers.pathly import router as pathly_router
 from app.routers import interview
+from app.routers.job_discovery import router as job_discovery_router
 from app.routers import (
     jd_router,
     resume_router,
@@ -82,6 +83,7 @@ app.include_router(chat_router)
 app.include_router(companies_router)
 app.include_router(pathly_router)
 app.include_router(interview.router)
+app.include_router(job_discovery_router)
 
 # Mount backward-compatible un-prefixed aliases for frontend fetchApi
 from app.routers.resume_parser import upload_resume
