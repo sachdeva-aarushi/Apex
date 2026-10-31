@@ -22,7 +22,7 @@ export function ApexFloatingAssistant() {
   const pathname = usePathname();
 
   // Hide the floating AI assistant on the Landing Page ("/") and Auth/Login pages ("/auth/*")
-  const isHidden = !pathname || pathname === "/" || pathname.startsWith("/auth") || pathname.startsWith("/chat");
+  const isHidden = !pathname || pathname === "/" || pathname.startsWith("/auth") || pathname.startsWith("/chat") || pathname.startsWith("/interview");
 
   const [isOpen, setIsOpen] = useState(false);
   const [input, setInput] = useState("");

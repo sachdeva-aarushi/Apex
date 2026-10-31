@@ -110,7 +110,7 @@ export function ProfileForm({ initialProfile, onSave, isSaving }: ProfileFormPro
   const [showAllSkills, setShowAllSkills] = useState(false);
   const [savedSuccess, setSavedSuccess] = useState(false);
   const [copiedId, setCopiedId] = useState(false);
-  const [activeTab, setActiveTab] = useState<"profile" | "skills" | "experience" | "projects" | "culture">("profile");
+  const [activeTab, setActiveTab] = useState<"profile" | "skills" | "experience" | "education" | "projects" | "achievements" | "culture">("profile");
 
   // Dynamic candidate data states
   const [userName, setUserName] = useState<string>(initialProfile?.name || "Candidate");
@@ -163,6 +163,7 @@ export function ProfileForm({ initialProfile, onSave, isSaving }: ProfileFormPro
   const [draftSkills, setDraftSkills] = useState(skills);
   const [draftSkillsList, setDraftSkillsList] = useState(skillsList);
   const [draftExperiences, setDraftExperiences] = useState(experiences);
+  const [draftEducationList, setDraftEducationList] = useState(educationList);
   const [draftCulture, setDraftCulture] = useState(culture);
   const [draftAchievements, setDraftAchievements] = useState(achievements);
 
@@ -338,6 +339,7 @@ export function ProfileForm({ initialProfile, onSave, isSaving }: ProfileFormPro
     setDraftSkills({ ...skills });
     setDraftSkillsList([...skillsList]);
     setDraftExperiences([...experiences]);
+    setDraftEducationList([...educationList]);
     setDraftCulture({ ...culture });
     setDraftAchievements([...achievements]);
     setIsEditing(true);
@@ -350,9 +352,34 @@ export function ProfileForm({ initialProfile, onSave, isSaving }: ProfileFormPro
     setSkills(draftSkills);
     setSkillsList(draftSkillsList);
     setExperiences(draftExperiences);
+    setEducationList(draftEducationList);
     setCulture(draftCulture);
     setAchievements(draftAchievements);
     setIsEditing(false);
+  };
+
+  // Education item handlers
+  const handleAddEducation = () => {
+    setEducationList((prev) => [
+      ...prev,
+      {
+        id: String(Date.now()),
+        title: "",
+        organization: "",
+        dates: "",
+        description: "",
+      },
+    ]);
+  };
+
+  const handleUpdateEducation = (id: string, field: keyof LocalSectionItem, value: string) => {
+    setEducationList((prev) =>
+      prev.map((item) => (item.id === id ? { ...item, [field]: value } : item))
+    );
+  };
+
+  const handleRemoveEducation = (id: string) => {
+    setEducationList((prev) => prev.filter((item) => item.id !== id));
   };
 
   // Interactive About section tag handlers
@@ -468,10 +495,12 @@ export function ProfileForm({ initialProfile, onSave, isSaving }: ProfileFormPro
       name: userName,
       email: baseProfile.email || user?.email || undefined,
       location: userLocation,
-      education: baseProfile.education || [],
-      education_details: (baseProfile.education_details && baseProfile.education_details.length > 0)
-        ? baseProfile.education_details
-        : educationList.map((e) => ({ degree: e.title, institution: e.organization, graduation_year: e.dates, field_of_study: e.description })),
+      education: educationList.length > 0
+        ? educationList.map((e) => e.title).filter(Boolean)
+        : (baseProfile.education || []),
+      education_details: educationList.length > 0
+        ? educationList.map((e) => ({ degree: e.title, institution: e.organization, graduation_year: e.dates, field_of_study: e.description }))
+        : (baseProfile.education_details || []),
       work_experience: experiences.length > 0
         ? experiences.map((e) => ({ title: e.title, company: e.organization, start_date: e.dates, description: e.description }))
         : (baseProfile.work_experience || []),
@@ -696,7 +725,9 @@ export function ProfileForm({ initialProfile, onSave, isSaving }: ProfileFormPro
               { id: "profile", label: "Profile" },
               { id: "skills", label: "Competencies" },
               { id: "experience", label: "Experience" },
+              { id: "education", label: "Education" },
               { id: "projects", label: "Projects" },
+              { id: "achievements", label: "Achievements & Features" },
               { id: "culture", label: "Culture & DNA" },
             ].map((tab) => {
               const isActive = activeTab === tab.id;
@@ -1160,6 +1191,145 @@ export function ProfileForm({ initialProfile, onSave, isSaving }: ProfileFormPro
             </div>
           )}
 
+          {/* ── 4. EDUCATION & ACADEMIC BACKGROUND ────────────────────────────── */}
+          {(activeTab === "profile" || activeTab === "education") && (
+            <div className="bg-white rounded-2xl border border-neutral-200/90 shadow-xs p-6 space-y-4">
+              <div className="flex items-center justify-between border-b border-neutral-100 pb-3">
+                <div className="flex items-center gap-2.5">
+                  <div className="w-8 h-8 rounded-xl bg-neutral-100 border border-neutral-200 flex items-center justify-center text-neutral-800">
+                    <GraduationCap className="h-4 w-4" />
+                  </div>
+                  <div>
+                    <h3 className="text-sm font-bold text-[#111827] tracking-tight">Education & Academic Background</h3>
+                    <p className="text-[11px] text-neutral-500">Academic degrees, university tenure, and verified credentials</p>
+                  </div>
+                </div>
+                {!isEditing && (
+                  <button
+                    type="button"
+                    onClick={handleEnterEdit}
+                    className="p-1.5 text-neutral-400 hover:text-black rounded-lg hover:bg-neutral-100 transition-colors"
+                    title="Edit education"
+                  >
+                    <Edit3 className="h-3.5 w-3.5" />
+                  </button>
+                )}
+              </div>
+
+              {!isEditing ? (
+                educationList.length === 0 ? (
+                  <div className="p-6 text-center text-neutral-400 text-xs italic bg-neutral-50 rounded-xl border border-dashed border-neutral-200">
+                    No academic degrees or certifications listed. Upload a resume via Resume Parser or add manually in Edit Mode.
+                  </div>
+                ) : (
+                  <div className="space-y-3.5">
+                    {educationList.map((edu, idx) => (
+                      <div key={edu.id || idx} className="p-4 rounded-xl bg-neutral-50/70 border border-neutral-200/80 space-y-2">
+                        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-1">
+                          <div>
+                            <h4 className="text-xs font-bold text-[#111827]">{edu.title || "Degree / Program"}</h4>
+                            {edu.organization && (
+                              <p className="text-[11px] font-semibold text-neutral-600">{edu.organization}</p>
+                            )}
+                          </div>
+                          {edu.dates && (
+                            <span className="text-[10px] font-medium text-neutral-500 bg-white px-2.5 py-0.5 rounded-md border border-neutral-200 w-fit">
+                              {edu.dates}
+                            </span>
+                          )}
+                        </div>
+                        {edu.description && (
+                          <p className="text-xs text-neutral-600 leading-relaxed">{edu.description}</p>
+                        )}
+                      </div>
+                    ))}
+                  </div>
+                )
+              ) : (
+                <div className="space-y-4">
+                  {educationList.map((edu, idx) => (
+                    <div key={edu.id || idx} className="p-4 rounded-xl bg-neutral-50/80 border border-neutral-200 space-y-3 relative">
+                      <div className="flex items-center justify-between">
+                        <span className="text-[11px] font-bold text-neutral-500 uppercase tracking-wider">
+                          Education #{idx + 1}
+                        </span>
+                        <button
+                          type="button"
+                          onClick={() => handleRemoveEducation(edu.id)}
+                          className="text-neutral-400 hover:text-red-500 p-1 rounded-md transition-colors"
+                          title="Remove degree"
+                        >
+                          <Trash2 className="h-3.5 w-3.5" />
+                        </button>
+                      </div>
+
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        <div className="space-y-1">
+                          <label className="text-[10px] font-bold uppercase tracking-wider text-neutral-600">
+                            Degree / Program
+                          </label>
+                          <Input
+                            value={edu.title}
+                            onChange={(e) => handleUpdateEducation(edu.id, "title", e.target.value)}
+                            placeholder="e.g. Bachelor of Technology in Computer Science"
+                            className="h-8 text-xs bg-white border-neutral-200"
+                          />
+                        </div>
+                        <div className="space-y-1">
+                          <label className="text-[10px] font-bold uppercase tracking-wider text-neutral-600">
+                            Institution / University
+                          </label>
+                          <Input
+                            value={edu.organization}
+                            onChange={(e) => handleUpdateEducation(edu.id, "organization", e.target.value)}
+                            placeholder="e.g. Delhi Technological University / Stanford"
+                            className="h-8 text-xs bg-white border-neutral-200"
+                          />
+                        </div>
+                      </div>
+
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        <div className="space-y-1">
+                          <label className="text-[10px] font-bold uppercase tracking-wider text-neutral-600">
+                            Year / Duration
+                          </label>
+                          <Input
+                            value={edu.dates}
+                            onChange={(e) => handleUpdateEducation(edu.id, "dates", e.target.value)}
+                            placeholder="e.g. 2020 - 2024"
+                            className="h-8 text-xs bg-white border-neutral-200"
+                          />
+                        </div>
+                        <div className="space-y-1">
+                          <label className="text-[10px] font-bold uppercase tracking-wider text-neutral-600">
+                            Field of Study / Honors / Details
+                          </label>
+                          <Input
+                            value={edu.description}
+                            onChange={(e) => handleUpdateEducation(edu.id, "description", e.target.value)}
+                            placeholder="e.g. Specialization in AI & Distributed Systems"
+                            className="h-8 text-xs bg-white border-neutral-200"
+                          />
+                        </div>
+                      </div>
+                    </div>
+                  ))}
+
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    onClick={handleAddEducation}
+                    className="w-full text-xs font-semibold py-2 border-dashed border-neutral-300 hover:border-neutral-400 gap-1.5"
+                  >
+                    <Plus className="h-3.5 w-3.5" />
+                    <span>Add Education / Degree</span>
+                  </Button>
+                </div>
+              )}
+            </div>
+          )}
+
           {/* ── 4. PROJECTS & ARTIFACTS ──────────────────────────────────────── */}
           {(activeTab === "profile" || activeTab === "projects") && (
             <div className="bg-white rounded-2xl border border-neutral-200/90 shadow-xs p-6 space-y-4">
@@ -1215,7 +1385,116 @@ export function ProfileForm({ initialProfile, onSave, isSaving }: ProfileFormPro
             </div>
           )}
 
-          {/* ── 5. CULTURE & WORKPLACE DYNAMICS ──────────────────────────────── */}
+          {/* ── 5. ACHIEVEMENTS & KEY TECHNICAL FEATURES ────────────────────── */}
+          {(activeTab === "profile" || activeTab === "achievements") && (
+            <div className="bg-white rounded-2xl border border-neutral-200/90 shadow-xs p-6 space-y-4">
+              <div className="flex items-center justify-between border-b border-neutral-100 pb-3">
+                <div className="flex items-center gap-2.5">
+                  <div className="w-8 h-8 rounded-xl bg-neutral-100 border border-neutral-200 flex items-center justify-center text-neutral-800">
+                    <Award className="h-4 w-4 text-neutral-800" />
+                  </div>
+                  <div>
+                    <h3 className="text-sm font-bold text-[#111827] tracking-tight">Achievements & Key Features</h3>
+                    <p className="text-[11px] text-neutral-500">Distinguished honors, patents, architectural breakthroughs, and high-impact deliverables</p>
+                  </div>
+                </div>
+                {!isEditing && (
+                  <button
+                    type="button"
+                    onClick={handleEnterEdit}
+                    className="p-1.5 text-neutral-400 hover:text-black rounded-lg hover:bg-neutral-100 transition-colors"
+                    title="Edit achievements"
+                  >
+                    <Edit3 className="h-3.5 w-3.5" />
+                  </button>
+                )}
+              </div>
+
+              {!isEditing ? (
+                achievements.length === 0 ? (
+                  <div className="p-6 text-center text-neutral-400 text-xs italic bg-neutral-50 rounded-xl border border-dashed border-neutral-200">
+                    No achievements or key features recorded yet. Add your patents, awards, and architectural highlights in Edit Mode.
+                  </div>
+                ) : (
+                  <div className="grid grid-cols-1 gap-2.5">
+                    {achievements.map((item, idx) => (
+                      <div
+                        key={idx}
+                        className="flex items-start gap-3 p-3.5 rounded-xl bg-neutral-50/70 border border-neutral-200/80 hover:bg-white hover:border-neutral-300 transition-all duration-200"
+                      >
+                        <div className="w-6 h-6 rounded-lg bg-pink-100/70 border border-pink-200/80 flex items-center justify-center text-pink-700 shrink-0 mt-0.5">
+                          <Sparkles className="w-3.5 h-3.5" />
+                        </div>
+                        <div className="space-y-0.5 flex-1 min-w-0">
+                          <p className="text-xs font-semibold text-[#111827] leading-relaxed">
+                            {item}
+                          </p>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                )
+              ) : (
+                <div className="space-y-3.5">
+                  <div className="space-y-2">
+                    {achievements.map((item, idx) => (
+                      <div
+                        key={idx}
+                        className="flex items-center gap-2 p-2.5 rounded-xl bg-neutral-50/80 border border-neutral-200"
+                      >
+                        <div className="w-5 h-5 rounded-md bg-neutral-200 text-neutral-700 flex items-center justify-center text-[10px] font-bold shrink-0">
+                          {idx + 1}
+                        </div>
+                        <Input
+                          value={item}
+                          onChange={(e) => {
+                            const val = e.target.value;
+                            setAchievements((prev) => prev.map((a, i) => (i === idx ? val : a)));
+                          }}
+                          className="h-8 text-xs bg-white border-neutral-200 flex-1"
+                          placeholder="e.g. Architected streaming ingestion pipeline processing 2M events/sec"
+                        />
+                        <button
+                          type="button"
+                          onClick={() => handleRemoveAchievement(idx)}
+                          className="text-neutral-400 hover:text-red-500 p-1.5 rounded-md transition-colors shrink-0"
+                          title="Remove item"
+                        >
+                          <Trash2 className="h-3.5 w-3.5" />
+                        </button>
+                      </div>
+                    ))}
+                  </div>
+
+                  <div className="flex items-center gap-2 pt-1">
+                    <Input
+                      value={newAchievement}
+                      onChange={(e) => setNewAchievement(e.target.value)}
+                      onKeyDown={(e) => {
+                        if (e.key === "Enter") {
+                          e.preventDefault();
+                          handleAddAchievement();
+                        }
+                      }}
+                      placeholder="Add an achievement, patent, award, or key technical highlight..."
+                      className="h-9 text-xs bg-neutral-50/70 border-neutral-200"
+                    />
+                    <Button
+                      type="button"
+                      size="sm"
+                      onClick={handleAddAchievement}
+                      className="h-9 px-4 text-xs bg-neutral-900 hover:bg-black text-white shrink-0 font-semibold rounded-lg shadow-2xs gap-1"
+                    >
+                      <Plus className="h-3.5 w-3.5" />
+                      <span>Add</span>
+                    </Button>
+                  </div>
+                </div>
+              )}
+            </div>
+          )}
+
+          {/* ── 6. CULTURE & WORKPLACE DYNAMICS ──────────────────────────────── */}
           {(activeTab === "profile" || activeTab === "culture") && (
             <div className="bg-white rounded-2xl border border-neutral-200/90 shadow-xs p-6 space-y-4">
               <div className="flex items-center justify-between border-b border-neutral-100 pb-3">

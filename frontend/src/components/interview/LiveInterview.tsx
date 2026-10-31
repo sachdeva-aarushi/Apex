@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useState, useEffect, useRef, useCallback } from "react";
-import InterviewOrb from "./InterviewOrb";
+import CrystalizedBall from "./CrystalizedBall";
 import { createDeepgramSTT, DeepgramSTT } from "@/lib/deepgram";
 import { speakText, stopSpeaking } from "@/lib/elevenlabs";
 import { Button } from "@/components/ui/button";
@@ -374,9 +374,9 @@ export default function LiveInterview({
   };
 
   return (
-    <div className="fixed inset-0 z-50 bg-[#09090B] text-white flex flex-col justify-between p-6 sm:p-10 select-none animate-fadeIn">
+    <div className="fixed inset-0 z-50 bg-[#09090B] text-white flex flex-col justify-between px-4 py-3 sm:px-8 sm:py-5 select-none animate-fadeIn overflow-hidden">
       {/* 1. Header Information */}
-      <div className="flex items-center justify-between border-b border-neutral-800/80 pb-4">
+      <div className="shrink-0 flex items-center justify-between border-b border-neutral-800/80 pb-3">
         <div className="flex items-center gap-3">
           <div className="w-10 h-10 rounded-xl bg-indigo-500/10 border border-indigo-500/20 flex items-center justify-center text-indigo-400">
             <Sparkles className="h-5 w-5" />
@@ -405,12 +405,24 @@ export default function LiveInterview({
       </div>
 
       {/* 2. Central Interview Orb & Question Display */}
-      <div className="flex-1 flex flex-col items-center justify-center max-w-3xl mx-auto w-full my-auto text-center space-y-6">
-        <InterviewOrb state={orbState} audioLevel={audioLevel} />
+      <div className="flex-1 min-h-0 flex flex-col items-center justify-center max-w-3xl mx-auto w-full my-auto text-center space-y-3 py-1">
+        <div className="w-full max-w-[340px] sm:max-w-[380px] h-[220px] sm:h-[260px] md:h-[280px] relative mx-auto shrink-0 flex items-center justify-center">
+          <CrystalizedBall
+            preset="plasma"
+            color="#F25BD0"
+            size={0.8}
+            crackle={0.85}
+            fill={0.5}
+            interactive
+            hoverStrength={0.7}
+            state={orbState}
+            audioLevel={audioLevel}
+          />
+        </div>
 
         {/* Current Question from Alex */}
-        <div className="space-y-4 px-4 w-full">
-          <h2 className="text-xl sm:text-2xl font-semibold text-neutral-100 tracking-tight leading-relaxed max-w-2xl mx-auto">
+        <div className="space-y-3 px-4 w-full">
+          <h2 className="text-lg sm:text-xl md:text-2xl font-semibold text-neutral-100 tracking-tight leading-relaxed max-w-2xl mx-auto">
             &ldquo;{currentQuestion}&rdquo;
           </h2>
 
@@ -471,12 +483,12 @@ export default function LiveInterview({
                 onChange={(e) => setManualText(e.target.value)}
                 placeholder="Type your answer to Alex here..."
                 disabled={orbState === "thinking" || orbState === "speaking"}
-                className="flex-1 bg-neutral-900/90 border border-neutral-700 rounded-xl px-4 py-2.5 text-sm text-white focus:outline-none focus:border-indigo-500 placeholder:text-neutral-500"
+                className="flex-1 bg-neutral-900/90 border border-neutral-700 rounded-xl px-4 py-2.5 text-sm text-white focus:outline-none focus:border-pink-500 placeholder:text-neutral-500"
               />
               <Button
                 type="submit"
                 disabled={!manualText.trim() || orbState === "thinking" || orbState === "speaking"}
-                className="rounded-xl px-4 bg-indigo-600 hover:bg-indigo-700 text-white font-medium"
+                className="rounded-xl px-4 bg-pink-600 hover:bg-pink-700 text-white font-medium"
               >
                 <Send className="h-4 w-4" />
               </Button>
@@ -486,7 +498,7 @@ export default function LiveInterview({
       </div>
 
       {/* 3. Bottom Controls */}
-      <div className="flex flex-wrap items-center justify-between gap-3 border-t border-neutral-800/80 pt-4">
+      <div className="shrink-0 flex flex-wrap items-center justify-between gap-3 border-t border-neutral-800/80 pt-3 z-20">
         {/* Left Side: Mic & Text toggles */}
         <div className="flex items-center gap-2">
           {/* Mute Toggle */}
@@ -511,7 +523,7 @@ export default function LiveInterview({
             variant="outline"
             className={`rounded-full h-11 px-4 gap-2 font-semibold text-xs border transition-all ${
               showTextInput
-                ? "bg-indigo-600/30 text-indigo-300 border-indigo-500/50"
+                ? "bg-pink-600/20 text-pink-300 border-pink-500/40"
                 : "bg-neutral-900 hover:bg-neutral-800 text-neutral-400 border-neutral-800"
             }`}
           >
