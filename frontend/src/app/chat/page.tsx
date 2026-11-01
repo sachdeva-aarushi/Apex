@@ -71,6 +71,10 @@ const DEFAULT_COMPANIES = [
 
 const SUGGESTIONS = [
   {
+    title: "Bhai roadmap bana do (Hinglish)",
+    prompt: "Bhai mera skill gaps analyze karke ek solid 8-week ka Hinglish preparation roadmap bana do!",
+  },
+  {
     title: "Close my skill gaps",
     prompt: "Analyze my current skills and suggest a roadmap to close my most important skill gaps.",
   },
@@ -89,6 +93,9 @@ const SUGGESTIONS = [
 ];
 
 const DEMO_REPLIES: Record<string, string> = {
+  "Bhai roadmap bana do (Hinglish)":
+    `**Arre bhai tension bilkul mat lo!** 🚀\n\nChalo milke tumhara ek solid **8-Week Actionable Roadmap** set karte hain taaki top tech companies ke interview rounds aaram se crack ho sakein:\n\n| Week | Focus Area | Goal | Action Item |\n|------|------------|------|-------------|\n| **W1–2** | Core DSA & Problem Solving | Blind 75 questions | Roz 2–3 questions solve karo (Arrays, Hashmaps, Two Pointers) |\n| **W3–4** | System Design Basics | Scalability & Caching | TinyURL aur Chat App ka architecture diagram banao, Redis & Sharding seekho |\n| **W5** | Cloud & DevOps | Docker & K8s | Apne project ko containerize karke AWS/GCP pe deploy karo |\n| **W6** | Database Internals | Indexing & ACID | SQL query optimization aur transactions deep dive |\n| **W7** | Company Round Prep | Mock Interviews | Alex ke saath 3 mock technical interviews practice karo |\n| **W8** | Resume & HR Polish | STAR Method | High-impact metrics highlight karo resume mein |\n\nKoi specific topic pe doubt ho toh seedha pucho, main step-by-step clear kar doonga! 💪`,
+
   "Close my skill gaps":
     `**Skill Gap Closure Plan** 🎯\n\nBased on your profile, here are the top gaps to close and how to close them:\n\n| Priority | Skill | Current | Target | Action |\n|----------|-------|---------|--------|--------|\n| 🔴 High | System Design | Basic | Advanced | Study "Designing Data-Intensive Applications" + 2 mock interviews/week |\n| 🔴 High | Cloud (AWS/GCP) | Intermediate | Advanced | Complete AWS Solutions Architect cert (4 weeks) |\n| 🟡 Med | Docker & K8s | Beginner | Intermediate | Build 2 containerised side projects |\n| 🟡 Med | LeetCode DSA | Medium | Hard | Solve 5 problems/day, focus on DP & Graphs |\n| 🟢 Low | Communication | Good | Strong | 1 mock behavioural interview/week |\n\n**Estimated total closure time: 8–10 weeks at 15 hrs/week.**\nStart with System Design and Cloud — they give you the biggest ROI for senior roles.`,
 
@@ -429,7 +436,7 @@ export default function PathlyChatPage() {
                         value={inputMessage}
                         onChange={(e) => setInputMessage(e.target.value)}
                         onKeyDown={handleKeyDown}
-                        placeholder="Type your prompt here..."
+                        placeholder="Type your prompt here... (Ask in English ya Hinglish!)"
                         className="w-full bg-transparent text-sm sm:text-base text-neutral-900 placeholder:text-neutral-400 focus:outline-none mb-5 font-normal"
                       />
 
@@ -580,7 +587,7 @@ export default function PathlyChatPage() {
                         value={inputMessage}
                         onChange={(e) => setInputMessage(e.target.value)}
                         onKeyDown={handleKeyDown}
-                        placeholder="Type your message to Pathly..."
+                        placeholder="Type your message to Pathly... (English ya Hinglish dono chalega!)"
                         className="w-full bg-transparent text-xs sm:text-sm text-neutral-900 placeholder:text-neutral-400 focus:outline-none mb-3 font-normal"
                       />
 

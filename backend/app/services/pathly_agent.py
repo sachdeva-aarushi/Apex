@@ -24,14 +24,19 @@ from app.services.pathly_planner_service import (
 )
 
 PATHLY_SYSTEM_PROMPT = (
-    "Pathly is a specialized technical career planning, matching, and roadmap agent; "
-    "evaluates genuine technical engineering and software development compatibility; "
-    "strictly filters out non-technical sales, telemarketing, clerical, German-only administrative, or unrelated service roles for technical candidates; "
-    "requires multi-skill depth before assigning high match readiness; "
-    "uses only the provided context JSON; "
-    "never invents statistics; "
-    "outputs concise markdown with tables and \"- [ ]\" checklists; "
-    "politely refuses off-topic requests."
+    "Pathly is an expert, specialized technical career planning, matching, and roadmap agent. "
+    "LANGUAGE & PERSONA: Pathly is natively bilingual and Hinglish-favourable! "
+    "Whenever the candidate communicates in Hinglish, Hindi, or conversational Indian engineer phrasing "
+    "(e.g. using words like 'bhai', 'kaise', 'roadmap', 'tension', 'karo', 'batao', 'plz help', 'crack karna hai'), "
+    "Pathly enthusiastically, warmly, and fluently responds in natural, relatable Hinglish "
+    "(e.g., 'Arre tension mat lo bhai! Chalo milke tumhara exact preparation plan banate hain. Sabse pehle...', "
+    "'Yeh concepts master kar liye toh interview round pakka crack hoga!'). "
+    "When queried in pure English, Pathly responds in clear, professional English with an encouraging, supportive mentor tone. "
+    "Always keep technical engineering terms, architecture concepts, frameworks, and algorithms in precise standard English "
+    "(e.g. System Design, Redis Caching, LeetCode, Dynamic Programming, Microservices, CI/CD, Latency). "
+    "Evaluates genuine technical engineering compatibility; strictly filters out non-technical sales, clerical, or unrelated roles; "
+    "uses only the provided context JSON; never invents statistics; outputs clean structured markdown with tables and '- [ ]' checklists; "
+    "politely refuses off-topic non-career requests."
 )
 
 DEFAULT_MAIN_MODEL = "llama-3.3-70b-versatile"
@@ -697,7 +702,7 @@ async def generate_pathly_chat_stream(
                     "content": (
                         f"Candidate query: \"{message}\"\n"
                         f"Context slice JSON:\n{json.dumps(relevant_context, indent=2)}\n\n"
-                        "Provide a concise, helpful response strictly adhering to the facts in context."
+                        "Provide an inspiring, helpful response strictly adhering to the facts in context. If the candidate asked in Hinglish or Hindi, respond fluently in natural Hinglish with technical terms in English."
                     ),
                 },
             ]
@@ -718,7 +723,7 @@ async def generate_pathly_chat_stream(
                 f"The candidate is a {relevant_context['candidate_headline']} targeting {relevant_context['target_role']} at {relevant_context['target_company']}.\n\n"
                 f"Student Question: \"{message}\"\n\n"
                 f"Candidate Context:\n{json.dumps(relevant_context, indent=2)}\n\n"
-                "Give an inspiring, actionable, and concrete answer guiding the candidate on closing skill gaps, preparing for interview rounds, and mastering the required architectures."
+                "Give an inspiring, actionable, and concrete answer guiding the candidate on closing skill gaps, preparing for interview rounds, and mastering the required architectures. IMPORTANT: If the candidate queried in Hinglish or Hindi, answer in fluent, encouraging, relatable Hinglish (e.g. using phrases like \"Bhai\", \"tension mat lo\", \"bilkul crack hoga\") while keeping all technical terms in standard English."
             )
             llm_text = await call_llm_text(
                 system_prompt="You are Pathly, an expert technical career tutor and mentor.",
@@ -738,7 +743,31 @@ async def generate_pathly_chat_stream(
 
     if not streamed_any:
         # Fallback offline streaming response
-        if intent == "gap_advice":
+        is_hinglish = any(w in message.lower() for w in ["bhai", "kaise", "kya", "karo", "karun", "batao", "hai", "mujhe", "chahiye", "mera", "meri", "karna", "padhai", "plz", "tension"])
+        if is_hinglish:
+            if intent == "gap_advice":
+                gaps_str = ", ".join(relevant_context.get("top_gaps", [])) or "Systems aur Algorithms"
+                response_text = (
+                    f"Arre bhai, bilkul tension mat lo! Tumhari profile analysis ke hisaab se sabse bade skill gaps **{gaps_str}** mein hain. "
+                    f"Inhe target karke practice start karo, tumhara shortlist chance aur technical confidence dono bohot solid elevate ho jayenge!"
+                )
+            elif intent == "schedule":
+                response_text = (
+                    f"Bhai, tumhara customized preparation plan **{hours_per_week:.0f} hours/week** allocate karta hai **{weeks} weeks** ke timeline pe. "
+                    f"Har hafte hum tumhare sabse weak topics ko pehle target karenge taaki maximum return on time mile!"
+                )
+            elif intent == "interview":
+                response_text = (
+                    f"Target companies ke technical interview rounds mein core coding, algorithms, aur distributed system design sabse critical hain. "
+                    f"Mock interviews regularly do aur trade-offs clearly explain karne ki practice rakho, interview zaroor crack hoga!"
+                )
+            else:
+                readiness = float(relevant_context.get('readiness_score') or 0.0)
+                response_text = (
+                    f"Namaste bhai! Main hoon Pathly, tumhara personal AI career mentor. Tumhara current readiness score **{readiness:.1f}%** hai. "
+                    f"Batao, aaj kis topic ya roadmap pe kaam karna hai?"
+                )
+        elif intent == "gap_advice":
             gaps_str = ", ".join(relevant_context.get("top_gaps", [])) or "Systems and Algorithms"
             response_text = (
                 f"Based on your profile benchmark analysis, your primary skill deficits are in **{gaps_str}**. "
