@@ -14,7 +14,9 @@ import {
   Mic,
   Settings,
   Menu,
-  X,
+  X,
+  BookOpen,
+  Radio,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 
@@ -59,6 +61,16 @@ const navigationItems = [
     href: "/profile",
     icon: Cpu,
   },
+  {
+    name: "The Helper",
+    href: "/helper",
+    icon: BookOpen,
+  },
+  {
+    name: "Chat Room",
+    href: "/chat-room",
+    icon: Radio,
+  },
 ];
 
 export function Sidebar() {

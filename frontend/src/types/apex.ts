@@ -184,3 +184,47 @@ export interface CompanyOption {
   id?: string;
   name?: string;
 }
+// --- The Helper — Video Learning Assistant ---------------------------------
+
+export interface TopicEntry {
+  topic: string;
+  start_seconds: number;
+  end_seconds: number;
+  summary: string;
+}
+
+export interface TimestampResult {
+  start_seconds: number;
+  end_seconds: number;
+  label: string;
+  formatted_start: string;
+  formatted_end: string;
+}
+
+export interface TranscribeResponse {
+  video_id: string;
+  total_segments: number;
+  topics: TopicEntry[];
+  raw_transcript: Array<{ text: string; start: number; duration: number }>;
+}
+
+export interface AskHelperResponse {
+  answer: string;
+  timestamps: TimestampResult[];
+  brief: string;
+}
+
+export interface VideoLink {
+  video_url: string;
+  video_id: string;
+  lecture_topic: string;
+}
+
+export interface HelperChatMessage {
+  id: string;
+  role: 'user' | 'assistant';
+  content: string;
+  timestamps?: TimestampResult[];
+  brief?: string;
+}
+
