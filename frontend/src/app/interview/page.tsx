@@ -31,9 +31,9 @@ export default function InterviewPage() {
   const [activeFeedback, setActiveFeedback] = useState<SessionFeedbackData | null>(null);
 
   const deepgramApiKey =
-    process.env.NEXT_PUBLIC_DEEPGRAM_API_KEY || "b643a2c7c699c03aba460dc32ac37a487b35e413";
+    process.env.NEXT_PUBLIC_DEEPGRAM_API_KEY || "";
   const elevenlabsApiKey =
-    process.env.NEXT_PUBLIC_ELEVENLABS_API_KEY || "sk_f0e84574c3da5a9f2f3bc25407fa048fbc7396eb321ed217";
+    process.env.NEXT_PUBLIC_ELEVENLABS_API_KEY || "";
   const elevenlabsVoiceId =
     process.env.NEXT_PUBLIC_ELEVENLABS_VOICE_ID || "pNInz6obpgDQGcFmaJgB";
 

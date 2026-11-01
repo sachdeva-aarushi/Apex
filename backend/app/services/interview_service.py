@@ -54,12 +54,12 @@ async def _call_interview_llm(system: str, user: str, max_tokens: int = 150) -> 
     groq_api_key = (
         os.getenv("INTERVIEW_GROQ_API_KEY")
         or os.getenv("GROQ_API_KEY")
-        or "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"
+        or ""
     )
     nvidia_api_key = (
         os.getenv("INTERVIEW_NVIDIA_API_KEY")
         or os.getenv("NVIDIA_API_KEY")
-        or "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"
+        or ""
     )
 
     # 1. Attempt Groq with available working models

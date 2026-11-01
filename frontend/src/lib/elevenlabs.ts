@@ -310,7 +310,7 @@ export async function speakText(
   const cleanKey =
     elevenlabsApiKey?.trim() ||
     process.env.NEXT_PUBLIC_ELEVENLABS_API_KEY ||
-    "sk_f0e84574c3da5a9f2f3bc25407fa048fbc7396eb321ed217";
+    "";
   const cleanVoice =
     elevenlabsVoiceId?.trim() ||
     process.env.NEXT_PUBLIC_ELEVENLABS_VOICE_ID ||

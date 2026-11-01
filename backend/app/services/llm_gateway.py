@@ -17,8 +17,13 @@ logger = logging.getLogger(__name__)
 
 GROQ_API_KEY = os.getenv("GROQ_API_KEY", "")
 GEMINI_API_KEY = os.getenv("GEMINI_API_KEY", "")
-GROQ_MODELS = ["qwen/qwen3.8-27b", "openai/gpt-oss-20b"]
-GEMINI_MODEL = "gemini-3.8-flash"
+GROQ_MODELS = [
+    os.getenv("PATHLY_MODEL", "llama-3.3-70b-versatile"),
+    os.getenv("PATHLY_ROUTER_MODEL", "llama-3.1-8b-instant"),
+    "llama-3.3-70b-versatile",
+    "llama-3.1-8b-instant",
+]
+GEMINI_MODEL = os.getenv("GEMINI_MODEL", "gemini-1.5-flash")
 
 
 def clean_json_string(raw: str) -> str:

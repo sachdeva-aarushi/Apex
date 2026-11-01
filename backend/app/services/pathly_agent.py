@@ -34,8 +34,8 @@ PATHLY_SYSTEM_PROMPT = (
     "politely refuses off-topic requests."
 )
 
-DEFAULT_MAIN_MODEL = "qwen/qwen3.8-27b"
-DEFAULT_ROUTER_MODEL = "openai/gpt-oss-20b"
+DEFAULT_MAIN_MODEL = "llama-3.3-70b-versatile"
+DEFAULT_ROUTER_MODEL = "llama-3.1-8b-instant"
 
 VALID_INTENTS = {"plan", "gap_advice", "schedule", "interview", "compare", "general"}
 

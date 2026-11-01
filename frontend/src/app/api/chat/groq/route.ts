@@ -3,11 +3,11 @@ import { NextRequest, NextResponse } from "next/server";
 const FLOATING_AI_API_KEY =
   process.env.FLOATING_AI_API_KEY ||
   process.env.GROQ_API_KEY ||
-  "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";
+  "";
 const FLOATING_AI_MODEL =
   process.env.FLOATING_AI_MODEL ||
   process.env.GROQ_MODEL ||
-  "qwen/qwen3.8-27b";
+  "llama-3.3-70b-versatile";
 
 const APEX_SYSTEM_PROMPT = `You are the APEX AI Concierge & Senior Career Strategist, the embedded intelligence assistant for the APEX Career Platform (https://apex.ai).
 
@@ -84,6 +84,13 @@ APEX transforms candidate career preparation from unstructured "keyword guessing
 
 export async function POST(req: NextRequest) {
   try {
+    if (!FLOATING_AI_API_KEY) {
+      return NextResponse.json(
+        { error: "GROQ_API_KEY is not configured in environment variables. Please set it in .env.local or backend/.env." },
+        { status: 500 }
+      );
+    }
+
     const { messages } = await req.json();
 
     if (!Array.isArray(messages) || messages.length === 0) {
