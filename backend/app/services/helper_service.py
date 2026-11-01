@@ -65,27 +65,6 @@ def _seconds_to_hms(seconds: float) -> str:
     return f"{m}:{sec:02d}"
 
 
-def _chunk_transcript(transcript: List[Dict[str, Any]], max_chars: int = 5000) -> List[str]:
-    """
-    Join transcript segments into text chunks no larger than max_chars.
-    Each line: [HH:MM:SS] text
-    """
-    chunks: List[str] = []
-    current: List[str] = []
-    current_len = 0
-    for entry in transcript:
-        line = f"[{_seconds_to_hms(entry['start'])}] {entry['text']}"
-        if current_len + len(line) > max_chars and current:
-            chunks.append("\n".join(current))
-            current = []
-            current_len = 0
-        current.append(line)
-        current_len += len(line) + 1
-    if current:
-        chunks.append("\n".join(current))
-    return chunks
-
-
 def _clean_json(raw: str) -> str:
     """Strip markdown fences and extract the first valid JSON array or object."""
     text = raw.strip()
@@ -93,7 +72,6 @@ def _clean_json(raw: str) -> str:
     if m:
         text = m.group(1).strip()
     else:
-        # Try to find array first, then object
         arr_start = text.find("[")
         obj_start = text.find("{")
         if arr_start != -1 and (obj_start == -1 or arr_start < obj_start):
@@ -104,58 +82,23 @@ def _clean_json(raw: str) -> str:
             end = text.rfind("}")
             if end != -1:
                 text = text[obj_start : end + 1]
-    # Remove trailing commas
     text = re.sub(r",\s*([\}\]])", r"\1", text)
     return text
 
 
 # ─────────────────────────────────────────────
-# LLM Gateway Call (NVIDIA NIM primary, Groq fallback)
+# LLM Gateway Call (Fast timeout: Groq / NVIDIA NIM)
 # ─────────────────────────────────────────────
 
-async def _call_llm(system_prompt: str, user_prompt: str, max_tokens: int = 2048) -> str:
-    """Call NVIDIA NIM primary with automatic model fallback, then Groq."""
-    # 1. Try NVIDIA NIM live models
-    if NVIDIA_API_KEY:
-        headers = {
-            "Authorization": f"Bearer {NVIDIA_API_KEY}",
-            "Content-Type": "application/json",
-            "Accept": "application/json",
-        }
-        async with httpx.AsyncClient(timeout=25.0) as client:
-            for model in NIM_MODELS:
-                try:
-                    payload = {
-                        "model": model,
-                        "messages": [
-                            {"role": "system", "content": system_prompt},
-                            {"role": "user", "content": user_prompt},
-                        ],
-                        "max_tokens": max_tokens,
-                        "temperature": 0.3,
-                    }
-                    r = await client.post(
-                        f"{NVIDIA_BASE_URL}/chat/completions",
-                        json=payload,
-                        headers=headers,
-                    )
-                    if r.status_code == 200:
-                        data = r.json()
-                        msg = data.get("choices", [{}])[0].get("message", {})
-                        content = msg.get("content") or msg.get("reasoning_content") or ""
-                        if content.strip():
-                            logger.info(f"[Helper] NIM call succeeded with {model}")
-                            return content
-                except Exception as e:
-                    logger.debug(f"[Helper] NIM model {model} note: {e}")
-
-    # 2. Try Groq fallback
+async def _call_llm(system_prompt: str, user_prompt: str, max_tokens: int = 1500) -> str:
+    """Fast concurrent / fallback call across Groq and NVIDIA NIM."""
+    # 1. Try Groq first for sub-second responses if available
     if GROQ_API_KEY:
         groq_headers = {
             "Authorization": f"Bearer {GROQ_API_KEY}",
             "Content-Type": "application/json",
         }
-        async with httpx.AsyncClient(timeout=15.0) as client:
+        async with httpx.AsyncClient(timeout=8.0) as client:
             for model in GROQ_MODELS:
                 try:
                     payload = {
@@ -173,13 +116,43 @@ async def _call_llm(system_prompt: str, user_prompt: str, max_tokens: int = 2048
                         headers=groq_headers,
                     )
                     if r.status_code == 200:
-                        data = r.json()
-                        content = data.get("choices", [{}])[0].get("message", {}).get("content", "")
+                        content = r.json().get("choices", [{}])[0].get("message", {}).get("content", "")
                         if content.strip():
-                            logger.info(f"[Helper] Groq fallback succeeded with {model}")
                             return content
                 except Exception as e:
                     logger.debug(f"[Helper] Groq model {model} note: {e}")
+
+    # 2. Try NVIDIA NIM live models
+    if NVIDIA_API_KEY:
+        headers = {
+            "Authorization": f"Bearer {NVIDIA_API_KEY}",
+            "Content-Type": "application/json",
+            "Accept": "application/json",
+        }
+        async with httpx.AsyncClient(timeout=10.0) as client:
+            for model in NIM_MODELS:
+                try:
+                    payload = {
+                        "model": model,
+                        "messages": [
+                            {"role": "system", "content": system_prompt},
+                            {"role": "user", "content": user_prompt},
+                        ],
+                        "max_tokens": max_tokens,
+                        "temperature": 0.3,
+                    }
+                    r = await client.post(
+                        f"{NVIDIA_BASE_URL}/chat/completions",
+                        json=payload,
+                        headers=headers,
+                    )
+                    if r.status_code == 200:
+                        msg = r.json().get("choices", [{}])[0].get("message", {})
+                        content = msg.get("content") or msg.get("reasoning_content") or ""
+                        if content.strip():
+                            return content
+                except Exception as e:
+                    logger.debug(f"[Helper] NIM model {model} note: {e}")
 
     return ""
 
@@ -201,7 +174,7 @@ async def fetch_transcript(video_url: str) -> Dict[str, Any]:
     # 1. Fetch metadata (video title, author) from oEmbed
     title = f"YouTube Video ({video_id})"
     try:
-        async with httpx.AsyncClient(timeout=6.0) as client:
+        async with httpx.AsyncClient(timeout=4.0) as client:
             oembed_resp = await client.get(
                 f"https://www.youtube.com/oembed?url=https://www.youtube.com/watch?v={video_id}&format=json"
             )
@@ -295,61 +268,60 @@ async def fetch_transcript(video_url: str) -> Dict[str, Any]:
 
 async def extract_topics(transcript: List[Dict[str, Any]], video_id: str) -> List[Dict[str, Any]]:
     """
-    Send transcript chunks to NVIDIA NIM / Groq and extract topics with timestamps.
-    Includes milestone fallback so topics are always populated with real timestamps.
-    Returns: [{topic, start_seconds, end_seconds, summary}]
+    Fast topic extraction: builds a condensed video syllabus and asks the LLM in a single pass.
+    Falls back instantly to milestone clustering so the response is fast (< 2-3s).
     """
-    chunks = _chunk_transcript(transcript, max_chars=5000)
-    all_topics: List[Dict[str, Any]] = []
     total_duration = transcript[-1]["start"] + transcript[-1].get("duration", 0) if transcript else 0
+    all_topics: List[Dict[str, Any]] = []
+
+    # Sample ~12 evenly spaced milestone snippets across the entire video
+    sample_step = max(1, len(transcript) // 12)
+    sampled_lines = []
+    for i in range(0, len(transcript), sample_step):
+        s = transcript[i]
+        sampled_lines.append(f"[{_seconds_to_hms(s['start'])}] {s['text']}")
+
+    sampled_context = "\n".join(sampled_lines[:15])
 
     system_prompt = (
-        "You are a video content analyzer. Your job is to identify the main topics discussed in a video transcript. "
-        "Return a JSON array of topic objects. Each object must have exactly these fields:\n"
-        "- topic (string): clear, concise topic name\n"
-        "- start_seconds (number): when this topic begins (in seconds from video start)\n"
-        "- end_seconds (number): when this topic ends (approximate)\n"
-        "- summary (string): 1-2 sentence explanation of what was covered\n\n"
-        "Return ONLY a valid JSON array, no markdown fences, no extra text."
+        "You are an expert video content analyzer. Identify 5 to 7 key lecture topics with timestamps from this video outline.\n"
+        "Return a JSON array of objects with exactly:\n"
+        "- topic (string): concise topic name\n"
+        "- start_seconds (number): beginning timestamp in seconds\n"
+        "- end_seconds (number): ending timestamp in seconds\n"
+        "- summary (string): 1-2 sentence explanation\n"
+        "Return ONLY a valid JSON array."
     )
+    user_prompt = f"Video timeline samples:\n{sampled_context}"
 
-    for i, chunk in enumerate(chunks[:5]):  # cap chunks for fast turnaround
-        user_prompt = (
-            f"Analyze this transcript chunk (chunk {i+1}/{len(chunks)}) and identify all distinct topics discussed. "
-            f"Timestamps are in [MM:SS] or [HH:MM:SS] format — convert them to total seconds.\n\n"
-            f"Transcript:\n{chunk}"
-        )
-        try:
-            raw = await _call_llm(system_prompt, user_prompt, max_tokens=1500)
-            if raw:
-                parsed = json.loads(_clean_json(raw))
-                if isinstance(parsed, list):
-                    all_topics.extend(parsed)
-        except Exception as e:
-            logger.debug(f"[Helper] Topic extraction chunk {i+1} note: {e}")
+    try:
+        raw = await _call_llm(system_prompt, user_prompt, max_tokens=1000)
+        if raw:
+            parsed = json.loads(_clean_json(raw))
+            if isinstance(parsed, list):
+                all_topics = parsed
+    except Exception as e:
+        logger.debug(f"[Helper] Fast LLM topic extraction note: {e}")
 
-    # Fallback to milestone clustering from transcript if LLM extraction returned 0
+    # Fallback to milestone clustering from transcript if LLM extraction returned empty
     if not all_topics and transcript:
-        num_milestones = min(7, max(3, len(transcript) // 30))
+        num_milestones = min(7, max(4, len(transcript) // 40))
         step = len(transcript) // num_milestones if num_milestones > 0 else 1
         for idx in range(num_milestones):
             seg_idx = min(idx * step, len(transcript) - 1)
             seg = transcript[seg_idx]
             next_seg_idx = min((idx + 1) * step, len(transcript) - 1)
             next_seg = transcript[next_seg_idx]
-            
-            # Combine next 5 snippet sentences for summary
             snippet = " ".join(s.get("text", "") for s in transcript[seg_idx : min(seg_idx + 6, len(transcript))])
             all_topics.append({
-                "topic": f"Part {idx + 1}: {_seconds_to_hms(seg['start'])} Milestone",
+                "topic": f"Part {idx + 1}: {_seconds_to_hms(seg['start'])}",
                 "start_seconds": float(seg["start"]),
                 "end_seconds": float(next_seg["start"]) if next_seg_idx > seg_idx else float(seg["start"] + 120),
                 "summary": snippet[:150] + ("..." if len(snippet) > 150 else ""),
             })
 
-    # Deduplicate by topic name
-    seen: set = set()
     unique_topics: List[Dict[str, Any]] = []
+    seen = set()
     for t in all_topics:
         key = str(t.get("topic", "")).lower().strip()
         if key and key not in seen:
@@ -361,7 +333,6 @@ async def extract_topics(transcript: List[Dict[str, Any]], video_id: str) -> Lis
                 "summary": t.get("summary", ""),
             })
 
-    # Sort by start time
     unique_topics.sort(key=lambda x: x["start_seconds"])
     return unique_topics
 
@@ -382,7 +353,6 @@ async def answer_question(
         for t in topics
     )
 
-    # Find relevant transcript segments near matched topics
     relevant_transcript = ""
     question_lower = question.lower()
     for t in topics:
@@ -401,33 +371,29 @@ async def answer_question(
 
     system_prompt = (
         "You are a helpful video learning assistant. A student is watching a video and has a question. "
-        "Your job is to:\n"
-        "1. Answer the question clearly and concisely based on what the video covered\n"
-        "2. Identify the exact timestamps in the video where this topic was discussed\n"
-        "3. Provide a quick brief/recap of that concept from the video\n\n"
-        "Return a JSON object with exactly these fields:\n"
-        "- answer (string): direct, helpful answer to the question\n"
-        "- timestamps (array): list of objects with {start_seconds (number), end_seconds (number), label (string)}\n"
-        "- brief (string): 2-3 sentence recap of the concept as taught in the video\n\n"
-        "Return ONLY valid JSON, no markdown."
+        "Answer clearly based on the video content, and identify the exact timestamps where it is discussed.\n"
+        "Return a JSON object with:\n"
+        "- answer (string): direct, clear answer\n"
+        "- timestamps (array): objects with {start_seconds (number), end_seconds (number), label (string)}\n"
+        "- brief (string): 2-sentence recap\n"
+        "Return ONLY valid JSON."
     )
 
     user_prompt = (
         f"Student question: {question}\n\n"
-        f"Video topics with timestamps:\n{topics_str}\n\n"
-        f"Relevant transcript segments:\n{relevant_transcript[:4000]}"
+        f"Topics with timestamps:\n{topics_str}\n\n"
+        f"Relevant transcript:\n{relevant_transcript[:3500]}"
     )
 
     parsed = {}
     try:
-        raw = await _call_llm(system_prompt, user_prompt, max_tokens=1200)
+        raw = await _call_llm(system_prompt, user_prompt, max_tokens=1000)
         if raw:
             parsed = json.loads(_clean_json(raw))
     except Exception as e:
-        logger.error(f"[Helper] answer_question LLM call note: {e}")
+        logger.debug(f"[Helper] answer_question LLM call note: {e}")
 
     if not parsed or not parsed.get("answer"):
-        # Match closest topic for smart fallback
         best_topic = topics[0] if topics else None
         for t in topics:
             if any(w in t["topic"].lower() for w in question_lower.split() if len(w) > 3):
@@ -437,12 +403,11 @@ async def answer_question(
         start_sec = best_topic["start_seconds"] if best_topic else 0.0
         parsed = {
             "answer": f"Based on this lesson, this topic is covered around {_seconds_to_hms(start_sec)}. "
-                      f"{best_topic.get('summary', 'Refer to this segment for practical code examples.') if best_topic else ''}",
+                      f"{best_topic.get('summary', 'Refer to this timestamp for code examples.') if best_topic else ''}",
             "timestamps": [{"start_seconds": start_sec, "end_seconds": start_sec + 90, "label": best_topic["topic"] if best_topic else "Lecture Start"}],
             "brief": best_topic.get("summary", "Key concept covered in this section.") if best_topic else "",
         }
 
-    # Normalise timestamps
     ts_list = []
     for ts in parsed.get("timestamps", []):
         s = float(ts.get("start_seconds", 0))
@@ -476,7 +441,6 @@ async def link_video_to_lecture(
     if candidate_id not in _video_links:
         _video_links[candidate_id] = []
 
-    # Prevent duplicate links
     existing = [
         lk for lk in _video_links[candidate_id]
         if lk["video_url"] == video_url and lk["lecture_topic"] == lecture_topic
