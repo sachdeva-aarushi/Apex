@@ -36,3 +36,4 @@ services:
         sync: false
       - key: RAG_STORAGE_BACKEND
         value: local
+
