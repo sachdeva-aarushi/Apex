@@ -9,7 +9,7 @@ import {
   VideoLink,
 } from "@/types/apex";
 
-const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000";
+const API_BASE_URL = (process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000").replace(/\/+$/, "");
 
 async function post<T>(endpoint: string, body: unknown): Promise<T> {
   const res = await fetch(`${API_BASE_URL}${endpoint}`, {

@@ -1,7 +1,7 @@
 import { useState, useCallback } from "react";
 import { ChatMessage } from "@/types/apex";
 
-const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000";
+const API_BASE_URL = (process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000").replace(/\/+$/, "");
 
 export function useChat(candidateId: string = "demo-candidate-123") {
   const [messages, setMessages] = useState<ChatMessage[]>([

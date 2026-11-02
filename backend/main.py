@@ -49,9 +49,8 @@ app = FastAPI(
     lifespan=lifespan,
 )
 
-# CORS configuration -- allow all localhost ports for local dev
+# CORS configuration -- allow localhost, custom frontend URL, and all Vercel domains
 origins = [
-    FRONTEND_URL,
     "http://localhost:3000",
     "http://127.0.0.1:3000",
     "http://localhost:3001",
@@ -62,11 +61,27 @@ origins = [
     "http://127.0.0.1:4000",
 ]
 
+# Support comma-separated FRONTEND_URL from environment and trim trailing slashes
+if FRONTEND_URL:
+    for url in FRONTEND_URL.split(","):
+        trimmed = url.strip().rstrip("/")
+        if trimmed and trimmed not in origins:
+            origins.append(trimmed)
+
+# Also support ADDITIONAL_ALLOWED_ORIGINS
+additional_origins = os.getenv("ADDITIONAL_ALLOWED_ORIGINS", "")
+if additional_origins:
+    for url in additional_origins.split(","):
+        trimmed = url.strip().rstrip("/")
+        if trimmed and trimmed not in origins:
+            origins.append(trimmed)
+
 app.add_middleware(
     CORSMiddleware,
     allow_origins=origins,
+    allow_origin_regex=r"^https://.*\.vercel\.app$",
     allow_credentials=True,
-    allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
+    allow_methods=["*"],
     allow_headers=["*"],
     expose_headers=["*"],
     max_age=3600,

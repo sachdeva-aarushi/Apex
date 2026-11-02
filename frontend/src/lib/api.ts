@@ -10,7 +10,7 @@ import {
   TalentCheckResult,
 } from "@/types/apex";
 
-const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000";
+const API_BASE_URL = (process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000").replace(/\/+$/, "");
 
 interface RequestOptions extends RequestInit {
   token?: string;

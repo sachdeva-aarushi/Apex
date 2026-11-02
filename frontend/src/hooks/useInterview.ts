@@ -29,7 +29,7 @@ export function useInterview(): UseInterviewReturn {
   const startInterview = useCallback(async (config: InterviewConfig) => {
     setIsStarting(true);
     try {
-      const apiUrl = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000";
+      const apiUrl = (process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000").replace(/\/+$/, "");
       const res = await fetch(`${apiUrl}/interview/start`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },

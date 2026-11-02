@@ -116,7 +116,7 @@ export async function publishToNtfy(params: {
   }
 
   // Fallback to backend proxy endpoint
-  const backendBase = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000";
+  const backendBase = (process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000").replace(/\/+$/, "");
   const proxyRes = await fetch(`${backendBase}/chat-room/publish`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
@@ -167,7 +167,7 @@ export async function fetchNtfyHistory(
 
   // Fallback to backend proxy
   try {
-    const backendBase = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000";
+    const backendBase = (process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000").replace(/\/+$/, "");
     const proxyRes = await fetch(`${backendBase}/chat-room/history?topic=${topic}&since=${since}`);
     if (proxyRes.ok) {
       const data = await proxyRes.json();
