@@ -120,6 +120,16 @@ app.include_router(legacy_resume_router)
 app.include_router(legacy_jd_router)
 
 
+@app.get("/", tags=["System"])
+async def root():
+    """Root ping endpoint for cloud health checks (Render, Vercel)."""
+    return {
+        "status": "healthy",
+        "service": "RADIX Career Intelligence Platform",
+        "version": "1.0.0",
+    }
+
+
 @app.get("/health", tags=["System"])
 async def health_check():
     """Service health and readiness check."""

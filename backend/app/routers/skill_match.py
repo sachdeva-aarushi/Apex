@@ -13,8 +13,6 @@ logger = logging.getLogger(__name__)
 
 router = APIRouter(prefix="/skill-match", tags=["Skill Match"])
 
-embedding_svc = get_embedding_service()
-
 
 class SkillMatchRequest(BaseModel):
     """Payload schema for skill match requests."""
@@ -40,6 +38,7 @@ async def match_skills(
         SkillMatchResult with computed score and gap recommendations.
     """
     try:
+        embedding_svc = get_embedding_service()
         result = await run_skill_match(
             candidate_skills=body.candidate_skills,
             jd_skills=body.jd_skills,
